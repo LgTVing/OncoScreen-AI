@@ -17,3 +17,4 @@ def test_retrieval_eval_never_returns_forbidden_sources_and_keeps_top1():
     assert report.total >= 20
     assert report.forbidden_rate == 0.0, report.failures
     assert report.top1_accuracy == 1.0, report.failures
+    assert report.hit_at_3 == 1.0, report.failures  # sau khi nhập vinh-data (baseline trước đó: 68%)

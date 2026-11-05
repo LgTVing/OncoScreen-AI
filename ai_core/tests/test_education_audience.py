@@ -29,3 +29,8 @@ def test_education_excludes_clinician_documents(tmp_path, monkeypatch):
     finally:
         corpus.load_docs.cache_clear()
         corpus.load_chunks.cache_clear()
+
+
+def test_education_lists_general_guidance_before_high_risk_guidance():
+    sources = [s.doc_id for s in get_education_content(CancerType.breast).sources]
+    assert sources.index("breast_uspstf_2024") < sources.index("breast_nccn_2025_high_risk")

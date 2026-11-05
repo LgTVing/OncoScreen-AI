@@ -21,7 +21,9 @@ def test_rrf_rewards_agreement():
 
 def test_lexical_retrieval_without_vector_store():
     result = retrieve("chụp nhũ ảnh bao lâu một lần", dense=False)
-    assert result.mode == "lexical" and result.sources[0].doc_id == "breast_uspstf_2024"
+    # Không lọc đối tượng (đường của Copilot): tài liệu chuyên môn NCI PDQ có thể xếp trên; thứ hạng cho người dân
+    # được kiểm ở retrieval_cases.json (N01: top-1 phải là breast_uspstf_2024).
+    assert result.mode == "lexical" and "breast_uspstf_2024" in [s.doc_id for s in result.sources[:3]]
 
 
 def test_metadata_filters():

@@ -20,7 +20,8 @@ def _warning_signs() -> list[str]:
 def get_education_content(cancer_type: CancerType) -> EducationContent:
     sources: list[Source] = []
     sections: list[str] = []
-    for doc in load_docs().values():
+    # Khuyến nghị chung trước, tài liệu cho nhóm nguy cơ cao sau (người đọc phần lớn thuộc nhóm nguy cơ trung bình).
+    for doc in sorted(load_docs().values(), key=lambda d: d.meta.get("risk_level") == "high"):
         if doc.meta.get("cancer_type") != cancer_type.value or doc.meta.get("audience") == "clinician":
             continue  # trang giáo dục dành cho người dân: bỏ tài liệu chuyên môn (thường bằng tiếng Anh)
         first = next(iter(doc.sections))

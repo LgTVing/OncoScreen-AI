@@ -28,6 +28,8 @@ Không có tài liệu tầm soát nào cho **dạ dày** (không tìm thấy tr
    `<cancer_type>_<source>_<year>`. Loại khỏi Navigator: KB chẩn đoán QĐ 1514, bộ eval NCCN xử trí nốt/HCC, và các file KB do LLM sinh.
 3. Tài liệu `other-*` (miệng, da: Grade I; BRCA) giữ ở dạng tham khảo `other`. Không sinh luật/khuyến nghị tầm soát từ đó.
 
+**Đã thực hiện (05/11/2026, task #5):** nhập 11 tài liệu theo đúng phạm vi trên, kèm metadata `audience`, bộ lọc nguy cơ và eval retrieval. Chi tiết: `docs/05_AGENT_RELIABILITY.md` §3.1, §3.3, §7.
+
 ## Điều kiện để xem xét lại
 Chỉ mở PR `contract/*` thêm một loại mới khi có **đồng thời**:
 - (a) Một nguồn tầm soát chính thức cho người không triệu chứng (ưu tiên Bộ Y tế Việt Nam), đủ để viết luật
