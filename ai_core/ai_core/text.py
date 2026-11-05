@@ -85,3 +85,76 @@ def subject_is_relative(folded: str, start: int) -> bool:
 def clause_after(folded: str, end: int) -> str:
     """Phần mệnh đề (tách theo dấu câu) đứng sau vị trí `end`."""
     return _CLAUSE_SPLIT.split(folded[end : end + _CLAUSE_WINDOW])[0]
+
+
+# --------------------------------------------------------------------------- viết tắt & chủ đề trong câu hỏi (P3)
+
+# Viết tắt thường gặp khi người dân hỏi về tầm soát. Chỉ khớp chữ HOA cho "K"/"UT"/"VN" vì "k" thường = "không".
+_ABBREVIATIONS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern), repl)
+    for pattern, repl in (
+        (r"\bK\b", "ung thư"),
+        (r"\bUT\b", "ung thư"),
+        (r"(?i)\bVGB\b", "viêm gan B"),
+        (r"(?i)\bVGC\b", "viêm gan C"),
+        (r"(?i)\bCTC\b", "cổ tử cung"),
+        (r"(?i)\b(?:ĐTT|DTT)\b", "đại trực tràng"),
+        (r"(?i)\bTTL\b", "tuyến tiền liệt"),
+        (r"(?i)\bXN\b", "xét nghiệm"),
+        (r"(?i)\bBYT\b", "Bộ Y tế"),
+        (r"\bVN\b", "Việt Nam"),
+        (r"\b(\d{1,3})\s?t\b", r"\1 tuổi"),
+    )
+)
+
+
+def expand_abbreviations(text: str) -> str:
+    """"Mình nữ, 45t, mẹ bị K vú" → "Mình nữ, 45 tuổi, mẹ bị ung thư vú"; "bị VGB" → "bị viêm gan B"."""
+    text = unicodedata.normalize("NFC", text)
+    for pattern, repl in _ABBREVIATIONS:
+        text = pattern.sub(repl, text)
+    return text
+
+
+# Từ khoá nhận diện loại ung thư người hỏi nhắc tới. So khớp trên văn bản CÓ dấu (NFC, chữ thường) kèm biến thể không
+# dấu: bỏ dấu trước sẽ khớp nhầm ("gần" → "gan", "vụ" → "vu").
+_CANCER_TOPICS: dict[str, tuple[str, ...]] = {
+    "breast": ("vú", "nhũ ảnh", "x-quang vú", "x quang vú", "mammography", "brca", "vu", "nhu anh"),
+    "cervical": ("cổ tử cung", "phết tế bào", "pap", "hpv", "co tu cung", "phet te bao"),
+    "colorectal": ("đại tràng", "đại trực tràng", "trực tràng", "máu ẩn", "lynch", "polyp", "fit",
+                   "dai trang", "dai truc trang", "truc trang", "mau an", "noi soi ruot", "nội soi ruột"),
+    "liver": ("gan", "afp", "viem gan", "xo gan"),
+    "lung": ("phổi", "ldct", "ct liều thấp", "phoi", "ct lieu thap"),
+    "prostate": ("tuyến tiền liệt", "tiền liệt tuyến", "psa", "tuyen tien liet", "tien liet tuyen"),
+}
+_TOPIC_PATTERNS = {
+    cancer: re.compile(r"(?<!\w)(?:" + "|".join(re.escape(w) for w in words) + r")(?!\w)")
+    for cancer, words in _CANCER_TOPICS.items()
+}
+
+
+def mentioned_cancer_types(text: str) -> set[str]:
+    """Loại ung thư được nhắc rõ trong câu hỏi (giá trị `CancerType`).
+
+    Ví dụ: "nội soi đại tràng có đau không" → {"colorectal"}."""
+    lowered = unicodedata.normalize("NFC", text).casefold()
+    return {cancer for cancer, pattern in _TOPIC_PATTERNS.items() if pattern.search(lowered)}
+
+
+# Người dân diễn đạt "tác hại" theo nhiều cách; tài liệu dùng "tác hại", "dương tính giả", "bức xạ".
+_SYNONYMS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern, re.IGNORECASE), extra)
+    for pattern, extra in (
+        (r"(?<!\w)(có hại|hại gì|rủi ro|nguy hiểm|biến chứng|hạn chế|co hai|rui ro|nguy hiem|bien chung|han che)(?!\w)",
+         "tác hại dương tính giả chẩn đoán quá mức"),
+        (r"(?<!\w)(báo sai|sai không|báo nhầm|nhầm|bao sai|bao nham)(?!\w)", "dương tính giả"),
+        (r"(?<!\w)(tia xạ|tia x|phóng xạ|tia xa|phong xa)(?!\w)", "bức xạ"),
+    )
+)
+
+
+def expand_synonyms(query: str) -> str:
+    """Thêm từ đồng nghĩa trong tài liệu vào truy vấn tìm kiếm (không đổi câu hỏi gốc của người dùng)."""
+    lowered = unicodedata.normalize("NFC", query).casefold()
+    extras = [extra for pattern, extra in _SYNONYMS if pattern.search(lowered)]
+    return " ".join([query, *extras]) if extras else query

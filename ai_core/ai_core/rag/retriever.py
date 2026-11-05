@@ -128,8 +128,12 @@ def recommendation_first(sources: list[Source]) -> list[Source]:
     đứng đầu thì guideline Việt Nam lên đầu (luật vú/gan theo Bộ Y tế — tránh nguồn nước ngoài mâu thuẫn đứng trước).
     """
     recs = [s for s in sources if is_recommendation(doc_meta(s.doc_id))]
-    rec = recs[0] if recs else None
-    if rec is not None:
+    # Guideline của một loại ung thư cụ thể đứng trước tài liệu tổng quan ("other") khi cả hai cùng khớp.
+    specific = [s for s in recs if (doc_meta(s.doc_id) or {}).get("cancer_type") != "other"]
+    rec = (specific or recs or [None])[0]
+    if rec is not None and (doc_meta(rec.doc_id) or {}).get("risk_level") != "high":
+        # Chỉ thay guideline nước ngoài cho cùng nhóm nguy cơ (tránh hai lịch mâu thuẫn); tài liệu cho nhóm nguy cơ
+        # cao (vd. NCCN BRCA/Lynch) giữ nguyên vì trả lời câu hỏi khác.
         top_type = (doc_meta(rec.doc_id) or {}).get("cancer_type")
         rec = next(
             (s for s in recs if (m := doc_meta(s.doc_id) or {}).get("jurisdiction") == "VN"
@@ -141,6 +145,18 @@ def recommendation_first(sources: list[Source]) -> list[Source]:
     if not head:
         return sources
     return head + [s for s in sources if all(s is not h for h in head)]
+
+
+def has_guideline(
+    cancer_type: str, *, gender: Gender | None, audiences: set[str] | None, risk_levels: set[str] | None
+) -> bool:
+    """Kho có ít nhất một guideline (không phải bài giáo dục) của `cancer_type` khớp giới/đối tượng/nhóm nguy cơ."""
+    return any(
+        c.meta.get("cancer_type") == cancer_type
+        and is_recommendation(c.meta)
+        and _matches(c, gender, None, None, audiences, risk_levels)
+        for c in load_chunks()
+    )
 
 
 def gender_filter(gender: Gender | None) -> Gender | None:

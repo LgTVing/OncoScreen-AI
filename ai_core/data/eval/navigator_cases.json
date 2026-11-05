@@ -588,5 +588,32 @@
    "red_flag": false,
    "out_of_scope": true
   }
+ },
+ {
+  "id": "breast-family-abbr",
+  "message": "Mình nữ, 45t, mẹ bị K vú",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "breast",
+    "cervical",
+    "colorectal"
+   ],
+   "elevated": [
+    "breast"
+   ]
+  }
+ },
+ {
+  "id": "hepatitis-abbr",
+  "message": "Tôi nam 40t, bị VGB mấy năm nay",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "liver"
+   ]
+  }
  }
 ]

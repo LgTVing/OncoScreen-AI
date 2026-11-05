@@ -31,10 +31,18 @@ from ai_core.guardrails.safety import (
 )
 from ai_core.observability import new_trace_id, traced
 from ai_core.prompts import NAVIGATOR_PROMPT, NAVIGATOR_SYSTEM_PROMPT
-from ai_core.rag.retriever import doc_meta, excluded_by_age, gender_filter, is_recommendation, retrieve
+from ai_core.rag.retriever import (
+    doc_meta,
+    excluded_by_age,
+    gender_filter,
+    has_guideline,
+    is_recommendation,
+    retrieve,
+)
 from ai_core.schemas import (
     Answer,
     BookingHint,
+    CancerType,
     ChatTurn,
     Gender,
     IntakeProfile,
@@ -46,7 +54,7 @@ from ai_core.schemas import (
     ScreeningSuggestion,
     Source,
 )
-from ai_core.text import fold
+from ai_core.text import expand_abbreviations, expand_synonyms, fold, mentioned_cancer_types
 from ai_core.tools import intake as intake_tool
 from ai_core.tools.eligibility import LABEL_VI, evaluate
 from ai_core.tools.red_flag_detector import flags_for_codes, relative_codes_from_text, result_for_codes
@@ -185,7 +193,8 @@ class NavigatorAgent:
     ) -> NavigatorReply:
         state = self._graph.invoke(
             NavigatorState(
-                message=(message or "").strip() or None,
+                # Chuẩn hoá viết tắt ("K vú", "VGB", "45t") trước mọi bước: intake, red-flag, truy xuất.
+                message=expand_abbreviations((message or "").strip()) or None,
                 answers=answers,
                 # Lượt cũ có dấu hiệu injection không được đưa vào prompt (chống injection qua lịch sử).
                 history=[t for t in history if not looks_like_prompt_injection(t.content)][-8:],
@@ -274,32 +283,47 @@ class NavigatorAgent:
         mốc tuổi sắp tới), hoặc bị loại vì nguy cơ mà không có tài liệu nguy cơ trung bình cùng loại ung thư.
         """
         topics = " ".join(LABEL_VI[s.cancer_type] for s in state.get("suggestions", []))
-        query = f"{state['message']} {topics}".strip()
+        query = expand_synonyms(f"{state['message']} {topics}".strip())
         intake = state["intake"]
         gender = gender_filter(intake.gender)
         open_risk = has_risk_context(intake, state.get("message") or "")
         risk_levels = None if open_risk else AVERAGE_RISK_LEVELS
-        common = {"gender": gender, "audiences": PATIENT_AUDIENCE, "dense": self.dense}
+        # Câu hỏi nhắc rõ loại ung thư → chỉ lấy nguồn của loại đó (+ tổng quan), tránh lấy nhầm mục "tác hại" của
+        # loại ung thư khác.
+        named = {CancerType(c) for c in mentioned_cancer_types(state.get("message") or "")}
+        common = {"gender": gender, "audiences": PATIENT_AUDIENCE, "cancer_types": named or None, "dense": self.dense}
         result = retrieve(query, age=intake.age, risk_levels=risk_levels, **common)
         age_filter = "applied" if intake.age is not None else "unknown"
         risk_filter = "open" if open_risk else "applied"
         if intake.age is not None or not open_risk:
-            broad = retrieve(query, **common)
-            # Quy tắc nới chỉ xét KHUYẾN NGHỊ (guideline): bài giáo dục (cách làm/chuẩn bị/tác hại) không thay được
-            # guideline nên không được tính là "đã có tài liệu cùng loại".
-            top = next((s.doc_id for s in broad.sources if is_recommendation(doc_meta(s.doc_id))), None)
-            meta = doc_meta(top) if top else None
+            broad = retrieve(query, **common)  # chỉ lọc giới + đối tượng (+ loại ung thư được nhắc)
+
+            def allowed(meta: dict) -> bool:
+                return open_risk or meta.get("risk_level") in AVERAGE_RISK_LEVELS | {"any"}
+
+            # Chỉ xét guideline của một loại ung thư cụ thể (bỏ bài giáo dục và tài liệu tổng quan "other").
+            specific = [
+                (s.doc_id, m)
+                for s in broad.sources
+                if is_recommendation(m := doc_meta(s.doc_id)) and m.get("cancer_type") != "other"
+            ]
+            # Nới tuổi: guideline phù hợp nhóm nguy cơ, liên quan nhất, bị loại CHỈ vì tuổi (câu hỏi về mốc tuổi tới).
+            best_allowed = next((doc_id for doc_id, m in specific if allowed(m)), None)
+            # Chỉ nới khi câu hỏi nhắc rõ một loại ung thư (tên hoặc phương pháp: "nội soi đại tràng", "nhũ ảnh");
+            # câu hỏi chung "Tôi nên tầm soát những gì?" giữ lọc tuổi.
             relax_age = bool(
-                intake.age is not None and top and not top.startswith("other_") and excluded_by_age(top, intake.age)
+                intake.age is not None and named and best_allowed and excluded_by_age(best_allowed, intake.age)
             )
-            strict_top = next(
-                (m for s in result.sources if is_recommendation(m := doc_meta(s.doc_id))), None
-            )
+            # Nới nguy cơ: loại ung thư được hỏi KHÔNG có guideline nguy cơ trung bình nào trong kho (vd. phổi, gan) —
+            # dựa trên sự tồn tại trong kho thay vì thứ hạng, để không dao động theo cách đặt câu hỏi.
+            # Loại ung thư cần xét: loại người hỏi nhắc rõ, nếu không thì loại của guideline liên quan nhất.
+            check_types = {c.value for c in named} or ({specific[0][1].get("cancer_type")} if specific else set())
             relax_risk = bool(
                 not open_risk
-                and meta
-                and meta.get("risk_level") not in AVERAGE_RISK_LEVELS | {"any"}
-                and (strict_top is None or strict_top.get("cancer_type") != meta.get("cancer_type"))
+                and any(
+                    not has_guideline(t, gender=gender, audiences=PATIENT_AUDIENCE, risk_levels=risk_levels)
+                    for t in check_types
+                )
             )
             if relax_age or relax_risk:
                 result = retrieve(
@@ -319,6 +343,7 @@ class NavigatorAgent:
                 "gender_filter": gender is not None,
                 "age_filter": age_filter,
                 "risk_filter": risk_filter,
+                "topic_filter": bool(named),
             },
         }
 
