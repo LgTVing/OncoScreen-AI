@@ -7,7 +7,10 @@ trace ghi `mode=lexical` để quan sát được.
 from __future__ import annotations
 
 import logging
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
+from functools import lru_cache
 
 from ai_core.config import settings
 from ai_core.rag.corpus import Chunk, load_chunks
@@ -16,6 +19,45 @@ from ai_core.schemas import CancerType, Gender, Source
 
 logger = logging.getLogger(__name__)
 RRF_K = 60
+BM25_CACHE_SIZE = 32  # số tổ hợp bộ lọc (giới × tuổi × đối tượng × nguy cơ) giữ chỉ mục BM25 sẵn
+
+# Chỉ mục BM25 dựng một lần cho mỗi "pool" chunk sau lọc metadata, thay vì dựng lại ở mọi truy vấn.
+# Khoá gồm (chunk.id, hash(text)) nên đổi nội dung kho (ingest, test dùng thư mục tạm) không dùng nhầm chỉ mục cũ.
+_bm25_cache: OrderedDict[tuple, BM25] = OrderedDict()
+_token_cache: dict[tuple[str, int], list[str]] = {}
+_cache_lock = threading.Lock()
+
+
+def _chunk_tokens(chunk: Chunk) -> list[str]:
+    key = (chunk.id, hash(chunk.text))
+    tokens = _token_cache.get(key)
+    if tokens is None:
+        tokens = tokenize(chunk.text)
+        _token_cache[key] = tokens
+    return tokens
+
+
+def _bm25_for(pool: list[Chunk]) -> BM25:
+    key = tuple((c.id, hash(c.text)) for c in pool)
+    with _cache_lock:
+        index = _bm25_cache.get(key)
+        if index is not None:
+            _bm25_cache.move_to_end(key)
+            return index
+    index = BM25([_chunk_tokens(c) for c in pool])
+    with _cache_lock:
+        _bm25_cache[key] = index
+        while len(_bm25_cache) > BM25_CACHE_SIZE:
+            _bm25_cache.popitem(last=False)
+    return index
+
+
+def reset_caches() -> None:
+    """Gọi sau khi kho guideline/vector store thay đổi (ingest)."""
+    with _cache_lock:
+        _bm25_cache.clear()
+        _token_cache.clear()
+    _collection.cache_clear()
 
 
 @dataclass
@@ -60,16 +102,25 @@ def gender_filter(gender: Gender | None) -> Gender | None:
     return gender if gender in {Gender.female, Gender.male} else None
 
 
-def _dense_ids(query: str, gender: Gender | None, n: int) -> list[str]:
+@lru_cache(maxsize=4)
+def _collection(path: str):
+    """Mở Chroma một lần cho mỗi thư mục (trước đây mở PersistentClient ở mọi truy vấn).
+
+    Lỗi (chưa ingest) không được cache, nên ingest xong là truy vấn kế tiếp dùng được ngay.
+    """
     import chromadb
 
     from ai_core.rag.embeddings import get_embedding_function
     from ai_core.rag.ingest import COLLECTION
 
-    client = chromadb.PersistentClient(path=str(settings.vector_store_dir))
+    client = chromadb.PersistentClient(path=path)
     if COLLECTION not in {c.name for c in client.list_collections()}:
         raise LookupError("collection chưa được ingest")
-    col = client.get_collection(COLLECTION, embedding_function=get_embedding_function())
+    return client.get_collection(COLLECTION, embedding_function=get_embedding_function())
+
+
+def _dense_ids(query: str, gender: Gender | None, n: int) -> list[str]:
+    col = _collection(str(settings.vector_store_dir))
     count = col.count()
     if count == 0:
         raise LookupError("collection rỗng")
@@ -93,8 +144,7 @@ def retrieve(
         return RetrievalResult(sources=[], mode="empty", dense_status="skipped")
     by_id = {c.id: c for c in pool}
 
-    bm25 = BM25([tokenize(c.text) for c in pool])
-    scores = bm25.scores(tokenize(query))
+    scores = _bm25_for(pool).scores(tokenize(query))
     lexical = [c.id for c, s in sorted(zip(pool, scores, strict=True), key=lambda x: -x[1]) if s > 0][: k * 3]
 
     dense_ids: list[str] = []

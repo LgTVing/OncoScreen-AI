@@ -38,3 +38,45 @@ def test_dense_failure_degrades_to_lexical(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "vector_store_dir", tmp_path)
     result = retrieve("nội soi đại tràng", dense=True)
     assert result.dense_status == "unavailable" and result.mode == "lexical" and result.sources
+
+
+def test_bm25_index_is_cached_per_filter_pool_and_results_unchanged():
+    from ai_core.rag import retriever as r
+    from ai_core.rag.lexical import BM25
+
+    r.reset_caches()
+    first = retrieve("nội soi đại tràng mỗi 10 năm", gender=Gender.male, dense=False)
+    assert len(r._bm25_cache) == 1
+    second = retrieve("nội soi đại tràng mỗi 10 năm", gender=Gender.male, dense=False)
+    assert len(r._bm25_cache) == 1  # cùng bộ lọc → dùng lại chỉ mục
+    assert [s.model_dump() for s in first.sources] == [s.model_dump() for s in second.sources]
+    retrieve("nội soi đại tràng mỗi 10 năm", gender=Gender.female, dense=False)
+    assert len(r._bm25_cache) == 2  # bộ lọc khác → chỉ mục riêng
+
+    # Đối chiếu với BM25 dựng mới hoàn toàn: điểm phải giống hệt
+    pool = [c for c in load_chunks() if r._matches(c, Gender.male, None, None)]
+    fresh = BM25([tokenize(c.text) for c in pool]).scores(tokenize("nội soi đại tràng"))
+    assert r._bm25_for(pool).scores(tokenize("nội soi đại tràng")) == fresh
+
+
+def test_bm25_cache_key_changes_when_chunk_text_changes():
+    from dataclasses import replace
+
+    from ai_core.rag import retriever as r
+
+    r.reset_caches()
+    pool = list(load_chunks())[:3]
+    original = r._bm25_for(pool)
+    edited = [replace(pool[0], text=pool[0].text + " thay đổi"), *pool[1:]]
+    assert r._bm25_for(edited) is not original
+    assert r._bm25_for(pool) is original
+
+
+def test_bm25_cache_is_bounded():
+    from ai_core.rag import retriever as r
+
+    r.reset_caches()
+    chunks = list(load_chunks())
+    for i in range(r.BM25_CACHE_SIZE + 5):
+        r._bm25_for(chunks[: (i % len(chunks)) + 1] + chunks[:1] * (i // len(chunks)))
+    assert len(r._bm25_cache) <= r.BM25_CACHE_SIZE

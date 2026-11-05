@@ -26,11 +26,15 @@ def get_collection(reset: bool = False):
 
 
 def ingest(guidelines_dir: Path | None = None, reset: bool = False) -> int:
+    from ai_core.rag.retriever import reset_caches
+
     load_docs.cache_clear()
     load_chunks.cache_clear()
+    reset_caches()
     chunks = load_chunks(guidelines_dir)
     if not chunks:
         return 0
     col = get_collection(reset=reset)
     col.upsert(ids=[c.id for c in chunks], documents=[c.text for c in chunks], metadatas=[c.meta for c in chunks])
+    reset_caches()  # collection vừa được tạo lại (reset) → bỏ handle cũ
     return len(chunks)
