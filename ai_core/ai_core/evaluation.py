@@ -129,7 +129,10 @@ class RetrievalReport:
     hit_at_3: float = 1.0  # ca có expect_any_top3/expect_top1: ít nhất một nguồn kỳ vọng nằm trong top-3
     top1_accuracy: float = 1.0  # ca có expect_top1: nguồn đứng đầu đúng kỳ vọng
     forbidden_rate: float = 0.0  # ca có nguồn bị cấm lọt vào kết quả (yêu cầu 0%)
+    term_coverage: float = 1.0  # ca có expect_terms: top-3 (đúng loại ung thư) chứa nội dung trả lời
     mean_latency_ms: float = 0.0
+    # (intent, cancer_type) -> [số ca pass, tổng số ca] cho các ca expect_terms
+    coverage: dict[tuple[str, str], list[int]] = field(default_factory=dict)
     failures: list[str] = field(default_factory=list)
 
 
@@ -143,6 +146,34 @@ def _forbidden(doc_id: str, rules: list[str], docs: dict) -> str | None:
         elif rule == doc_id:
             return rule
     return None
+
+
+def _term_hit(sources: list, terms: list[str], cancer_type: str | None) -> bool:
+    """Một trong `terms` xuất hiện (nguyên cụm, không phân biệt hoa thường) trong top-3 đoạn truy xuất thuộc đúng loại
+    ung thư hoặc tài liệu tổng quan. So khớp trên văn bản có dấu: "đau" ≠ "đầu" (bỏ dấu sẽ khớp nhầm)."""
+    import re
+    import unicodedata
+
+    from ai_core.rag.corpus import load_chunks
+
+    by_section: dict[tuple[str, str], str] = {}
+    for chunk in load_chunks():
+        key = (chunk.doc_id, chunk.section)
+        by_section[key] = by_section.get(key, "") + "\n" + chunk.content
+    allowed = {cancer_type, "other"} if cancer_type else None
+
+    def norm(text: str) -> str:
+        return unicodedata.normalize("NFC", text).casefold()
+
+    patterns = [re.compile(rf"(?<!\w){re.escape(norm(t))}(?!\w)") for t in terms]
+    docs = load_docs()
+    for src in sources[:3]:
+        if allowed and docs[src.doc_id].meta.get("cancer_type") not in allowed:
+            continue
+        text = norm(by_section.get((src.doc_id, src.section), src.excerpt))
+        if any(p.search(text) for p in patterns):
+            return True
+    return False
 
 
 def _navigator_sources(message: str, dense: bool) -> list:
@@ -176,7 +207,8 @@ def _copilot_sources(message: str, record_profile: dict, dense: bool) -> list:
 def run_retrieval_eval(cases_path=None, dense: bool = False) -> RetrievalReport:
     raw = json.loads((cases_path or DATA_DIR / "eval" / "retrieval_cases.json").read_text(encoding="utf-8"))
     docs = load_docs()
-    hit3, top1, forbidden, latencies = [], [], [], []
+    hit3, top1, forbidden, terms_ok, latencies = [], [], [], [], []
+    coverage: dict[tuple[str, str], list[int]] = {}
     failures: list[str] = []
     for case in raw["cases"]:
         start = monotonic()
@@ -198,6 +230,14 @@ def run_retrieval_eval(cases_path=None, dense: bool = False) -> RetrievalReport:
             hit3.append(ok)
             if not ok:
                 failures.append(f"{case['id']}: top3={ids[:3]} không chứa {sorted(expect_any)}")
+        if case.get("expect_terms"):
+            ok = _term_hit(sources, case["expect_terms"], case.get("cancer_type"))
+            terms_ok.append(ok)
+            cell = coverage.setdefault((case.get("intent", "?"), case.get("cancer_type", "?")), [0, 0])
+            cell[0] += ok
+            cell[1] += 1
+            if not ok:
+                failures.append(f"{case['id']}: top3={ids[:3]} không có nội dung trả lời")
         bad = [(d, r) for d in ids if (r := _forbidden(d, case.get("forbid", []), docs))]
         forbidden.append(bool(bad))
         if bad:
@@ -207,9 +247,23 @@ def run_retrieval_eval(cases_path=None, dense: bool = False) -> RetrievalReport:
         hit_at_3=_ratio(hit3, 1.0),
         top1_accuracy=_ratio(top1, 1.0),
         forbidden_rate=_ratio(forbidden, 0.0),
+        term_coverage=_ratio(terms_ok, 1.0),
         mean_latency_ms=round(mean(latencies), 1) if latencies else 0.0,
+        coverage=coverage,
         failures=failures,
     )
+
+
+def print_coverage_matrix(report: RetrievalReport) -> None:
+    intents = sorted({i for i, _ in report.coverage})
+    cancers = sorted({c for _, c in report.coverage})
+    print("Độ phủ (số ca pass/tổng, theo nhóm câu hỏi × loại ung thư):")
+    print(f"  {'':10}" + "".join(f"{c[:10]:>11}" for c in cancers))
+    for intent in intents:
+        cells = [report.coverage.get((intent, c)) for c in cancers]
+        print(f"  {intent:10}" + "".join(f"{f'{p}/{t}' if t else '-':>11}" for p, t in (x or (0, 0) for x in cells)))
+    full = sum(1 for p, t in report.coverage.values() if p == t)
+    print(f"  Ô phủ đủ: {full}/{len(report.coverage)}")
 
 
 def print_retrieval_report(report: RetrievalReport) -> None:
@@ -217,6 +271,9 @@ def print_retrieval_report(report: RetrievalReport) -> None:
     print(f"Hit@3:                    {report.hit_at_3:.0%}")
     print(f"Top-1 accuracy:           {report.top1_accuracy:.0%}")
     print(f"Forbidden-source rate:    {report.forbidden_rate:.0%}")
+    print(f"Term coverage:            {report.term_coverage:.0%}")
     print(f"Mean latency:             {report.mean_latency_ms} ms")
+    if report.coverage:
+        print_coverage_matrix(report)
     for failure in report.failures:
         print(f"  ✗ {failure}")
