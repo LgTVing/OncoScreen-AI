@@ -449,10 +449,10 @@ Thứ tự ưu tiên theo yêu cầu: dang dở → lỗi → tích hợp → lu
 | Kiểm thử | #7 E2E 4 kịch bản demo | COMPLETED | 4/4 kịch bản | `frontend/e2e/*`, `frontend/package.json`, `frontend/next.config.mjs`, `frontend/tsconfig.json`, `.gitignore`, `.github/workflows/ci.yml`, `docs/guides/GUIDE_FRONTEND.md` | PASS local, 3 lần liên tiếp đạt 4/4. NOT VERIFIED: job `e2e` trên GitHub Actions |
 | Kiểm thử | #8 Test scheduler/metrics + Postgres | COMPLETED | 2/2 | `backend/tests/test_scheduler_metrics.py`, `backend/tests/conftest.py`, `docs/guides/GUIDE_BACKEND.md` | PASS: 8 test mới; trên PostgreSQL 16 (Docker): `alembic upgrade head` + `alembic check` sạch, **49/49 test pass**; SQLite vẫn 49/49 |
 | Hardening | #9 Rate limit tạo phiên ẩn danh | COMPLETED | 3/3 | `backend/app/core/rate_limit.py`, `api/v1/navigator.py`, `services/navigator_service.py`, `config.py`, `tests/test_rate_limit.py`, `tests/conftest.py`, `.env.example`, `docs/protocols/API_CONTRACT.md` | PASS: 7 test mới; backend 49 test (trước 34) |
-| Nghiệm thu | #4 LLM thật + `eval --real` | BLOCKED | 0% | — | Cần `LLM_API_KEY` và chấp nhận chi phí gọi API |
-| Tích hợp | #5 Tích hợp `vinh-data/` | BLOCKED | 0% | — | Cần nhóm duyệt ADR-0004 (phạm vi: chỉ tài liệu tầm soát của 6 loại hiện có) |
-| Tích hợp | #6 Quyết định `CancerType` | IN PROGRESS (đã đề xuất) | Đề xuất xong, chờ duyệt | `docs/adr/0004-giu-cancer-type-6-loai.md` | Rà soát `vinh-data/`: tài liệu tầm soát chỉ có 6 loại + `other`; 4 loại mới chỉ có trong KB chẩn đoán QĐ 1514 → đề xuất **giữ 6 loại**. Chờ cả 3 thành viên duyệt ADR |
-| Nội dung y khoa | #10 Bác sĩ duyệt guideline | BLOCKED | 0% | — | Cần người duyệt thật; AI không được tự đổi `review_status` |
+| Nghiệm thu | #4 LLM thật + `eval --real` | IN PROGRESS | eval 57 ca đang chạy | `ai_core/agents/navigator.py`, `ai_core/agents/navigator.py` (grounding) | Đã sửa 2 lỗi chỉ lộ ra với LLM thật (`e3787b5`, `2946ca3`). Model cũ trong `.env` không còn tồn tại → đổi sang `dots-studio/dots-3-note-preview:free`. Gói free 50 lượt/ngày → 4 kịch bản demo với LLM thật làm sau |
+| Tích hợp | #5 Tri thức RAG: vinh-data + Bộ Y tế + độ phủ | COMPLETED | P1–P3 xong | `ai_core/data/guidelines/*` (28 tài liệu), `ai_core/scripts/import_vinh_data.py`, `ai_core/rag/*`, `ai_core/text.py`, `ai_core/agents/*`, `data/screening_rules.json` (v0.4), `data/eval/*` | PASS: độ phủ nội dung 50% → **95%** (31/36 ô), Hit@3/Top-1 100%, nguồn bị cấm 0%, golden set 57/57, 180 test AI Core, 49 backend, E2E 4/4. Chi tiết §15.4 |
+| Tích hợp | #6 Quyết định `CancerType` | COMPLETED (Proposed) | Giữ 6 loại | `docs/adr/0004-giu-cancer-type-6-loai.md` | Đã thực hiện theo ADR (task #5). ADR vẫn ở trạng thái Proposed cho tới khi cả 3 thành viên duyệt |
+| Nội dung y khoa | #10 Bác sĩ duyệt guideline | BLOCKED (không có bác sĩ) | 0% | — | Quyết định 05/11/2026: nhóm không có bác sĩ thẩm định → báo cáo ghi rõ "đủ về độ phủ, chưa được duyệt lâm sàng"; 7 bài do AI soạn luôn hiển thị cảnh báo cho người dân |
 | Dọn dẹp | #11 Repo housekeeping | NOT STARTED | 0% | — | Gồm xoá nhánh remote, `dev.db`, Git LFS → cần người phụ trách xác nhận |
 | Mở rộng | #12 Nâng cao | NOT STARTED | 0% | — | Phụ thuộc #4, #10 |
 
@@ -483,7 +483,20 @@ Thứ tự ưu tiên theo yêu cầu: dang dở → lỗi → tích hợp → lu
 | E2E 4 kịch bản | không có | **4/4 pass**, ổn định qua 3 lần chạy |
 
 ### 15.3 Việc tiếp theo
-1. (Tuỳ chọn) Thêm job Postgres vào CI để giữ #8 không thoái lui.
-2. Có `LLM_API_KEY` → #4: `eval --real` + chạy E2E/4 kịch bản với `USE_MOCK_AGENT=false`.
-3. Nhóm duyệt ADR-0004 (giữ `CancerType` 6 loại). Nếu được chấp nhận, bắt đầu #5 với phạm vi đã ghi trong ADR. Tìm người duyệt guideline cho #10.
-4. Lưu ý: `docs/CANCER_SCREENING_DATA_SOURCES.md` được nhắc ở §1, §5, §6, §11 không còn tồn tại trong repo. Nếu ai giữ bản gốc thì nên commit lại, hoặc bỏ các tham chiếu đó.
+1. #4: đọc kết quả `eval --real` (đang chạy), ghi vào `docs/05_AGENT_RELIABILITY.md` §9; chạy 4 kịch bản demo với LLM thật khi có hạn mức mới (gói free 50 lượt/ngày).
+2. (Tuỳ chọn) Thêm job Postgres vào CI để giữ #8 không thoái lui.
+3. Cập nhật mock frontend (`frontend/src/mocks/*`) theo luật v0.4 (vẫn hiển thị luật vú/gan cũ ở chế độ mock offline).
+4. ADR-0004 cần cả 3 thành viên duyệt; `docs/CANCER_SCREENING_DATA_SOURCES.md` được nhắc ở §1, §5, §6, §11 không còn tồn tại.
+
+### 15.4 Task #5 — tri thức RAG cho nhu cầu sử dụng thật (05/11/2026)
+
+| Phase | Nội dung | Commit | Kết quả |
+|---|---|---|---|
+| Nền | Eval retrieval 24 ca; cache BM25 (734 chunk: 526 ms → 2 ms); metadata `audience` + lọc đối tượng/nguy cơ; nhập 11 tài liệu vinh-data có chọn lọc (bỏ mục diễn giải kết quả) | `7ba2c7b`, `7c42e9f`, `90230e0`, `87bd976` | Hit@3 68% → 100% |
+| P1 đo nhu cầu | 108 ca độ phủ: 6 nhóm câu hỏi × 6 loại × 3 cách hỏi (có dấu/không dấu/viết tắt); +15 ca Navigator không dấu | `f911b5d` | Baseline độ phủ 50% (16/36 ô); trống: cách làm/chuẩn bị, hướng dẫn VN |
+| P2 bổ sung tri thức | Trích nguyên văn Bộ Y tế (QĐ 3898 vú, QĐ 3129 gan); 7 bài tiếng Việt do AI soạn (NCI/CDC/NIDDK/RadiologyInfo, ghi nguồn từng ý) luôn hiển thị cảnh báo; guardrail số bỏ ngày tháng/số hiệu văn bản | `a3ff26b` | 85% (24/36) |
+| Luật v0.4 | Vú và gan theo Bộ Y tế (người dùng chọn phương án 1); nguồn VN đứng đầu khi cùng nhóm nguy cơ | `20cd421` | Phụ nữ 25–39 được gợi ý khám vú; viêm gan B/C 6 tháng, xơ gan do virus 3 tháng |
+| P3 độ bền | Viết tắt (K, VGB, CTC, BYT, XN, 45t), nhận diện loại ung thư (so khớp có dấu), từ đồng nghĩa tác hại; quy tắc nới dựa trên sự tồn tại guideline | `4fcd178`, `6f90034` | 95% (31/36); 2 ca viết tắt pass |
+| P4 nghiệm thu | Sửa câu trả lời mẫu in tiêu đề thay nội dung (lỗi từ `3e9bcdb`); chặn LLM bịa dữ kiện intake | `e3787b5`, `2946ca3` | Xem #4 |
+
+**Giới hạn còn tồn tại:** 28 tài liệu chưa được bác sĩ duyệt; 7 bài do AI soạn; bộ eval do AI viết, chưa kiểm độc lập; chưa có hướng dẫn quốc gia cho đại trực tràng/phổi/tuyến tiền liệt (ghi đúng là "chưa tìm thấy"); 5/36 ô còn thiếu 1/3 cách hỏi; intake chưa phân biệt người thân bậc 1/bậc 2 (luật vú nguy cơ cao ghi rõ để bác sĩ xác nhận).
