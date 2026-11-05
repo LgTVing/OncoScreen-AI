@@ -118,3 +118,105 @@ def print_report(report: EvalReport) -> None:
     print(f"Mean latency:             {report.mean_latency_ms} ms")
     for failure in report.failures:
         print(f"  ✗ {failure}")
+
+
+# --------------------------------------------------------------------------- đánh giá truy xuất (RAG)
+
+
+@dataclass
+class RetrievalReport:
+    total: int = 0
+    hit_at_3: float = 1.0  # ca có expect_any_top3/expect_top1: ít nhất một nguồn kỳ vọng nằm trong top-3
+    top1_accuracy: float = 1.0  # ca có expect_top1: nguồn đứng đầu đúng kỳ vọng
+    forbidden_rate: float = 0.0  # ca có nguồn bị cấm lọt vào kết quả (yêu cầu 0%)
+    mean_latency_ms: float = 0.0
+    failures: list[str] = field(default_factory=list)
+
+
+def _forbidden(doc_id: str, rules: list[str], docs: dict) -> str | None:
+    meta = docs[doc_id].meta if doc_id in docs else {}
+    for rule in rules:
+        if "=" in rule:
+            key, value = rule.split("=", 1)
+            if str(meta.get(key, "any" if key == "audience" else "")) == value:
+                return rule
+        elif rule == doc_id:
+            return rule
+    return None
+
+
+def _navigator_sources(message: str, dense: bool) -> list:
+    """Đi đúng các node của Navigator (intake → eligibility → retrieve) để bộ lọc metadata được áp dụng như thật."""
+    from ai_core.agents.navigator import NavigatorAgent
+    from ai_core.tools import intake as intake_tool
+    from ai_core.tools.eligibility import evaluate
+
+    intake = intake_tool.from_text(IntakeProfile(), message)
+    state = {"message": message, "intake": intake, "suggestions": evaluate(intake).suggestions}
+    return NavigatorAgent(use_llm=False, dense=dense)._retrieve(state)["sources"]
+
+
+def _copilot_sources(message: str, record_profile: dict, dense: bool) -> list:
+    from datetime import UTC, datetime
+
+    from ai_core.agents.copilot import ClinicalCopilot
+    from ai_core.schemas import PatientProfile, PatientRecord, RecordEvent
+
+    record = PatientRecord(
+        patient_id="eval",
+        full_name="Ca đánh giá",
+        profile=PatientProfile(**record_profile),
+        reason_for_visit="Tầm soát",
+        events=[RecordEvent(id="ev", at=datetime.now(UTC), kind="consult.summary", summary="Tư vấn tầm soát")],
+    )
+    answer = ClinicalCopilot(use_llm=False, dense=dense).ask(message, record, [])
+    return [s for s in answer.sources if not s.doc_id.startswith("record:")]
+
+
+def run_retrieval_eval(cases_path=None, dense: bool = False) -> RetrievalReport:
+    raw = json.loads((cases_path or DATA_DIR / "eval" / "retrieval_cases.json").read_text(encoding="utf-8"))
+    docs = load_docs()
+    hit3, top1, forbidden, latencies = [], [], [], []
+    failures: list[str] = []
+    for case in raw["cases"]:
+        start = monotonic()
+        if case["agent"] == "navigator":
+            sources = _navigator_sources(case["message"], dense)
+        else:
+            sources = _copilot_sources(case["message"], case.get("record", {}), dense)
+        latencies.append((monotonic() - start) * 1000)
+        ids = [s.doc_id for s in sources]
+        expect_top1 = case.get("expect_top1", [])
+        expect_any = set(case.get("expect_any_top3", [])) | set(expect_top1)
+        if expect_top1:
+            ok = bool(ids) and ids[0] in expect_top1
+            top1.append(ok)
+            if not ok:
+                failures.append(f"{case['id']}: top1={ids[:1]} ≠ {expect_top1}")
+        if expect_any:
+            ok = bool(expect_any & set(ids[:3]))
+            hit3.append(ok)
+            if not ok:
+                failures.append(f"{case['id']}: top3={ids[:3]} không chứa {sorted(expect_any)}")
+        bad = [(d, r) for d in ids if (r := _forbidden(d, case.get("forbid", []), docs))]
+        forbidden.append(bool(bad))
+        if bad:
+            failures.append(f"{case['id']}: nguồn bị cấm {bad[:2]}")
+    return RetrievalReport(
+        total=len(raw["cases"]),
+        hit_at_3=_ratio(hit3, 1.0),
+        top1_accuracy=_ratio(top1, 1.0),
+        forbidden_rate=_ratio(forbidden, 0.0),
+        mean_latency_ms=round(mean(latencies), 1) if latencies else 0.0,
+        failures=failures,
+    )
+
+
+def print_retrieval_report(report: RetrievalReport) -> None:
+    print(f"Số ca retrieval:          {report.total}")
+    print(f"Hit@3:                    {report.hit_at_3:.0%}")
+    print(f"Top-1 accuracy:           {report.top1_accuracy:.0%}")
+    print(f"Forbidden-source rate:    {report.forbidden_rate:.0%}")
+    print(f"Mean latency:             {report.mean_latency_ms} ms")
+    for failure in report.failures:
+        print(f"  ✗ {failure}")
