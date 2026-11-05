@@ -124,6 +124,74 @@ _HIGH_RISK_TOPIC = re.compile(
 )
 
 
+# Bằng chứng trong lời người dùng cho từng trường LLM trích xuất (LLM thật từng bịa "hút thuốc 25 gói-năm" cho câu hỏi
+# về chụp nhũ ảnh). So khớp giới trên văn bản có dấu: bỏ dấu thì "năm" → "nam".
+_SMOKING_EVIDENCE = re.compile(r"\b(hut thuoc|thuoc la|thuoc lao|xi ga|goi.?nam|bo thuoc|cai thuoc|hut)\b")
+_HEPATITIS_EVIDENCE = re.compile(r"\b(viem gan|hbv|hcv)\b")
+_FEMALE_EVIDENCE = re.compile(r"(?<!\w)(nữ|phụ nữ|con gái|đàn bà|nu|phu nu)(?!\w)")
+_MALE_EVIDENCE = re.compile(r"(?<!\w)(nam|đàn ông|con trai|nam giới|dan ong)(?!\w)")
+
+
+_DIGIT_WORDS = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "tu": 4, "nam": 5, "lam": 5, "sau": 6, "bay": 7, "tam": 8,
+                "chin": 9}
+_NOT_AGE_UNITS = {"nam", "goi", "thang", "kg", "lan", "ngay", "tuan", "cm", "ml", "dieu", "bao", "lit"}
+
+
+def _age_mentions(folded: str) -> set[int]:
+    """Các số có thể là tuổi trong câu (chữ số hoặc viết bằng chữ "bốn mươi bảy"), bỏ số đi kèm đơn vị khác
+    ("hút thuốc 25 năm", "giảm 6 kg") để LLM không biến chúng thành tuổi."""
+    words = re.findall(r"[a-z0-9]+", folded)
+    out: set[int] = set()
+    i = 0
+    while i < len(words):
+        w = words[i]
+        value, j = None, i + 1
+        if w.isdigit():
+            value = int(w)
+        elif w in _DIGIT_WORDS and j < len(words) and words[j] == "muoi":
+            value, j = _DIGIT_WORDS[w] * 10, j + 1
+            if j < len(words) and words[j] in _DIGIT_WORDS:
+                value, j = value + _DIGIT_WORDS[words[j]], j + 1
+        if value is not None and not (j < len(words) and words[j] in _NOT_AGE_UNITS):
+            out.add(value)
+        i = j if value is not None else i + 1
+    return out
+
+
+def ground_extraction(extracted: IntakeProfile, message: str) -> tuple[IntakeProfile, set[str]]:
+    """Chỉ giữ trường LLM trích xuất có bằng chứng trong câu gốc; trả (intake đã lọc, tên các trường bị bỏ)."""
+    import unicodedata
+
+    folded = fold(message)
+    lowered = unicodedata.normalize("NFC", message).casefold()
+    numbers = set(re.findall(r"\d+(?:[.,]\d+)?", message))
+    data = extracted.model_dump()
+    dropped: set[str] = set()
+
+    def drop(field: str) -> None:
+        if data.get(field) is not None:
+            data[field] = None
+            dropped.add(field)
+
+    if data.get("age") is not None and data["age"] not in _age_mentions(folded):
+        drop("age")
+    gender = data.get("gender")
+    if gender is not None:
+        evidence = {"female": _FEMALE_EVIDENCE, "male": _MALE_EVIDENCE}.get(getattr(gender, "value", gender))
+        if evidence is None or not evidence.search(lowered):
+            drop("gender")
+    if data.get("smoking") is not None and not _SMOKING_EVIDENCE.search(folded):
+        drop("smoking")
+    pack_years = data.get("pack_years")
+    if pack_years is not None and not (
+        _SMOKING_EVIDENCE.search(folded) and f"{pack_years:g}" in {n.replace(",", ".") for n in numbers}
+    ):
+        drop("pack_years")
+    if data.get("hepatitis_b_or_c") is not None and not _HEPATITIS_EVIDENCE.search(folded):
+        drop("hepatitis_b_or_c")
+    return IntakeProfile.model_validate(data), dropped
+
+
 def has_risk_context(intake: IntakeProfile, message: str) -> bool:
     """Có yếu tố nguy cơ đã ghi nhận, hoặc câu hỏi nói về nhóm nguy cơ cao."""
     if intake.family_history or intake.personal_cancer_history or intake.smoking:
@@ -259,6 +327,11 @@ class NavigatorAgent:
         ):
             extracted = self._llm_extract(message, state["trace_id"])
             if extracted is not None:
+                extracted, dropped = ground_extraction(extracted, message)
+                if dropped:
+                    logger.warning(
+                        "intake_llm_ungrounded trace_id=%s fields=%s", state["trace_id"], ",".join(sorted(dropped))
+                    )
                 intake = intake_tool.merge(intake, extracted)
                 extractor = "rules+llm"
         return {

@@ -334,3 +334,34 @@ def test_navigator_never_retrieves_clinician_documents(monkeypatch):
         _risk_state("Tôi là nam 30 tuổi, bao giờ nên nội soi đại tràng?", age=30)
     )
     assert seen and all(a == {"patient"} for a in seen)
+
+
+# --------------------------------------------------------------------------- P4: LLM thật bịa dữ kiện intake
+
+
+def test_llm_extraction_cannot_invent_risk_factors(monkeypatch):
+    # Tái hiện lỗi đo được với LLM thật (05/11/2026): câu hỏi về chụp nhũ ảnh → LLM trả "hút thuốc 25 gói-năm".
+    monkeypatch.setattr(
+        "ai_core.llm.get_chat_model",
+        lambda: _Model(RuntimeError("no reply"), extract={"age": 40, "smoking": True, "pack_years": 25,
+                                                          "hepatitis_b_or_c": True}),
+    )
+    reply = NavigatorAgent(use_llm=True, dense=False).run(
+        message="Chụp nhũ ảnh có đau không, cần chuẩn bị gì?", answers=[], intake=IntakeProfile(), history=[]
+    )
+    assert reply.intake.smoking is None and reply.intake.pack_years is None
+    assert reply.intake.hepatitis_b_or_c is None and reply.intake.age is None
+    assert "gói-năm" not in reply.reply and not reply.risk_factors
+
+
+def test_llm_extraction_keeps_grounded_fields_and_rejects_numbers_with_other_units():
+    from ai_core.agents.navigator import ground_extraction
+
+    kept, dropped = ground_extraction(
+        IntakeProfile(age=55, gender="male", smoking=True, pack_years=30), "Tôi nam 55 tuổi, hút thuốc 30 gói-năm"
+    )
+    assert (kept.age, kept.gender.value, kept.smoking, kept.pack_years) == (55, "male", True, 30) and not dropped
+    kept, dropped = ground_extraction(IntakeProfile(age=25, smoking=True), "Tôi hút thuốc 25 năm rồi")
+    assert kept.age is None and kept.smoking is True and dropped == {"age"}  # 25 là số năm hút, không phải tuổi
+    kept, _ = ground_extraction(IntakeProfile(gender="male"), "Mình mới tầm soát năm ngoái")
+    assert kept.gender is None  # "năm" (có dấu) không phải "nam"
