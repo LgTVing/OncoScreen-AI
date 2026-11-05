@@ -158,3 +158,17 @@ def expand_synonyms(query: str) -> str:
     lowered = unicodedata.normalize("NFC", query).casefold()
     extras = [extra for pattern, extra in _SYNONYMS if pattern.search(lowered)]
     return " ".join([query, *extras]) if extras else query
+
+
+# Câu hỏi về CÁCH LÀM / CHUẨN BỊ / TÁC HẠI (cần bài giải thích), khác "khi nào / có nên / bao lâu" (cần guideline).
+_EXPLANATION_CUES = re.compile(
+    r"(?<!\w)(chuẩn bị|chuan bi|có đau|co dau|đau không|dau khong|quy trình|quy trinh|diễn ra|dien ra|kiêng|kieng|"
+    r"nhịn ăn|nhin an|làm thế nào|lam the nao|như thế nào|như nào|có hại|co hai|tác hại|tac hai|rủi ro|rui ro|"
+    r"biến chứng|bien chung|nguy hiểm|nguy hiem|tia xạ|tia xa|báo sai|bao sai|dương tính giả|hạn chế|han che|"
+    r"mất bao lâu|mat bao lau)(?!\w)"
+)
+
+
+def is_explanation_question(text: str) -> bool:
+    """"Nội soi có đau không, cần chuẩn bị gì?" → True; "Bao lâu nội soi một lần?" → False."""
+    return bool(_EXPLANATION_CUES.search(unicodedata.normalize("NFC", text).casefold()))

@@ -157,12 +157,14 @@
    "agent": "navigator",
    "message": "Chụp CT liều thấp có hại vì tia xạ không?",
    "expect_any_top3": [
-    "lung_uspstf_2021"
+    "lung_uspstf_2021",
+    "lung_oncoscreen_2026_procedure"
    ],
    "forbid": [
     "audience=clinician",
     "language=en"
-   ]
+   ],
+   "note": "Câu hỏi về tác hại: bài giải thích (dương tính giả, chẩn đoán quá mức, bức xạ) được phép đứng đầu."
   },
   {
    "id": "N14",

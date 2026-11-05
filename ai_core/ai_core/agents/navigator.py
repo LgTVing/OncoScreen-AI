@@ -54,7 +54,13 @@ from ai_core.schemas import (
     ScreeningSuggestion,
     Source,
 )
-from ai_core.text import expand_abbreviations, expand_synonyms, fold, mentioned_cancer_types
+from ai_core.text import (
+    expand_abbreviations,
+    expand_synonyms,
+    fold,
+    is_explanation_question,
+    mentioned_cancer_types,
+)
 from ai_core.tools import intake as intake_tool
 from ai_core.tools.eligibility import LABEL_VI, evaluate
 from ai_core.tools.red_flag_detector import flags_for_codes, relative_codes_from_text, result_for_codes
@@ -291,7 +297,14 @@ class NavigatorAgent:
         # Câu hỏi nhắc rõ loại ung thư → chỉ lấy nguồn của loại đó (+ tổng quan), tránh lấy nhầm mục "tác hại" của
         # loại ung thư khác.
         named = {CancerType(c) for c in mentioned_cancer_types(state.get("message") or "")}
-        common = {"gender": gender, "audiences": PATIENT_AUDIENCE, "cancer_types": named or None, "dense": self.dense}
+        common = {
+            "gender": gender,
+            "audiences": PATIENT_AUDIENCE,
+            "cancer_types": named or None,
+            "dense": self.dense,
+            # Câu hỏi về cách làm/chuẩn bị/tác hại: bài giải thích liên quan nhất đứng đầu (không xếp guideline lên).
+            "prefer_recommendation": not is_explanation_question(state.get("message") or ""),
+        }
         result = retrieve(query, age=intake.age, risk_levels=risk_levels, **common)
         age_filter = "applied" if intake.age is not None else "unknown"
         risk_filter = "open" if open_risk else "applied"
@@ -447,7 +460,9 @@ class NavigatorAgent:
         retrieved = [s for s in state.get("sources", []) if s.doc_id not in {x.doc_id for x in sources}]
         if message and not state.get("out_of_scope") and retrieved:
             top = retrieved[0]
-            excerpt = top.excerpt.split("\n")[0][:300]
+            # Dòng nội dung đầu tiên: chunk bắt đầu bằng dòng tiêu đề "## <mục>" — không phải nội dung trả lời.
+            lines = [ln.strip() for ln in top.excerpt.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+            excerpt = (lines[0] if lines else top.excerpt)[:300]
             parts.append(f"Thông tin liên quan từ {top.title} ({top.section}): {excerpt}")
             sources.append(top)
         if missing:

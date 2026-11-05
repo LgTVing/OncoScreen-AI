@@ -202,10 +202,13 @@ def retrieve(
     exclude_types: set[str] | None = None,
     k: int | None = None,
     dense: bool = True,
+    prefer_recommendation: bool = True,
 ) -> RetrievalResult:
     """`audiences`: chỉ lấy tài liệu cho đối tượng này (+ `any`), vd. Navigator chỉ {"patient"}.
     `risk_levels`: chỉ lấy tài liệu thuộc nhóm nguy cơ này (+ `any`). None = không lọc.
-    `exclude_types`: bỏ các `document_type` này, vd. Copilot bỏ bài giáo dục cho người dân."""
+    `exclude_types`: bỏ các `document_type` này, vd. Copilot bỏ bài giáo dục cho người dân.
+    `prefer_recommendation`: xếp guideline lên đầu (câu hỏi "khi nào/có nên"); False giữ thứ hạng liên quan (câu hỏi
+    về cách làm/chuẩn bị/tác hại cần bài giải thích đứng đầu)."""
     k = k or settings.rag_top_k
     pool = [c for c in load_chunks() if _matches(c, gender, age, cancer_types, audiences, risk_levels, exclude_types)]
     if not pool or not query.strip():
@@ -246,6 +249,7 @@ def retrieve(
         )
         if len(sources) >= k:
             break
-    sources = recommendation_first(sources)
+    if prefer_recommendation:
+        sources = recommendation_first(sources)
     mode = "empty" if not sources else ("hybrid" if dense_ids else "lexical")
     return RetrievalResult(sources=sources, mode=mode, dense_status=dense_status)

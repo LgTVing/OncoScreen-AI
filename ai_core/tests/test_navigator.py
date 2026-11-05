@@ -307,7 +307,7 @@ def test_average_risk_question_does_not_use_high_risk_guidelines():
 
 def test_risk_filter_relaxes_when_only_high_risk_guideline_covers_the_cancer():
     # Phổi chỉ có guideline cho nhóm nguy cơ cao (USPSTF: người hút thuốc) → vẫn phải trả lời được câu hỏi chung.
-    out = NavigatorAgent(use_llm=False, dense=False)._retrieve(_risk_state("Chụp CT liều thấp có hại vì tia xạ không?"))
+    out = NavigatorAgent(use_llm=False, dense=False)._retrieve(_risk_state("Ai cần chụp CT phổi liều thấp?"))
     assert out["trace_attrs"]["risk_filter"] == "relaxed"
     assert out["sources"][0].doc_id == "lung_uspstf_2021"
 
