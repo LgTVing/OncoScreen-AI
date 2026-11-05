@@ -130,3 +130,36 @@ def test_dates_and_document_numbers_in_evidence_do_not_ground_invented_intervals
     assert ungrounded_numbers("Nên làm xét nghiệm mỗi 9 năm.", evidence)  # 9 chỉ nằm trong số hiệu thông tư
     # Trích số hiệu văn bản trong câu trả lời không bị coi là bịa số
     assert not ungrounded_numbers("Theo QĐ 3898/QĐ-BYT ngày 12/02/2026, xem thêm Thông tư 09/2023/TT-BYT.", evidence)
+
+
+def test_foreign_script_in_llm_output_is_blocked():
+    # Đo với LLM thật (dots-3-note-preview): "...lịch 筛查 theo hướng dẫn..." — chữ Hán lẫn vào câu tiếng Việt.
+    from ai_core.guardrails.safety import foreign_script_chars, unsafe_output
+
+    assert unsafe_output("Dưới đây là lịch筛查 theo hướng dẫn của Bộ Y tế.") == "foreign_script"
+    assert unsafe_output("Скрининг mỗi năm") == "foreign_script"  # Cyrillic
+    assert unsafe_output("검진 mỗi năm") == "foreign_script"  # Hangul
+    # Tiếng Việt đầy đủ dấu, ký hiệu và chữ Hy Lạp trong thuật ngữ y khoa vẫn hợp lệ
+    ok = "Phụ nữ 40–70 tuổi: khám lâm sàng ≥ 1 lần/năm • xét nghiệm α-fetoprotein (AFP) — theo Bộ Y tế."
+    assert foreign_script_chars(ok) == [] and unsafe_output(ok) is None
+
+
+def test_navigator_falls_back_when_llm_mixes_scripts(monkeypatch):
+    from ai_core.agents.navigator import NavigatorAgent
+    from ai_core.schemas import IntakeProfile
+
+    class _S:
+        def invoke(self, _messages):
+            return {"reply": "Theo hướng dẫn, phụ nữ nên 筛查 định kỳ.", "source_ids": ["breast_moh_2025"]}
+
+    class _M:
+        def with_structured_output(self, _schema):
+            return _S()
+
+    monkeypatch.setattr("ai_core.llm.get_chat_model", lambda: _M())
+    reply = NavigatorAgent(use_llm=True, dense=False).run(
+        message="Chụp nhũ ảnh bao lâu một lần?", answers=[], intake=IntakeProfile(age=45, gender="female"), history=[]
+    )
+    respond = next(e for e in reply.trace_events if e["node"] == "respond")
+    assert respond["generator"] == "template_fallback" and respond["guard"] == "foreign_script"
+    assert "筛" not in reply.reply

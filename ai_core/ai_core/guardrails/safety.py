@@ -123,8 +123,27 @@ def find_treatment_advice(text: str) -> list[str]:
     return _hits(_TREATMENT, text, [_NEGATED_ADVICE])
 
 
+# Hệ chữ không thể có trong câu trả lời tiếng Việt. Đo với LLM thật (05/11/2026): model trả "lịch 筛查"
+# (Hán: "tầm soát") lẫn giữa câu tiếng Việt và vẫn qua các guardrail khác. Giữ chữ Hy Lạp (thuật ngữ y khoa như "α-fetoprotein").
+_FOREIGN_SCRIPTS = ("CJK", "HIRAGANA", "KATAKANA", "HANGUL", "CYRILLIC", "ARABIC", "THAI", "HEBREW", "DEVANAGARI")
+
+
+def foreign_script_chars(text: str) -> list[str]:
+    """Các ký tự thuộc hệ chữ ngoài tiếng Việt/Latin (vd. chữ Hán lẫn vào câu trả lời)."""
+    out: list[str] = []
+    for ch in text:
+        if ord(ch) < 0x0370:  # Latin, Latin mở rộng, dấu thanh tiếng Việt, ký hiệu thông dụng
+            continue
+        name = unicodedata.name(ch, "")
+        if name.startswith(_FOREIGN_SCRIPTS):
+            out.append(ch)
+    return out
+
+
 def unsafe_output(text: str) -> str | None:
     """Lý do chặn một đoạn văn bản do LLM sinh ra trước khi tới người dùng/bác sĩ; None nếu không vi phạm."""
+    if foreign_script_chars(text):
+        return "foreign_script"
     if find_diagnosis_language(text):
         return "diagnosis_language"
     if find_treatment_advice(text):
