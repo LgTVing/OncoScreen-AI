@@ -120,3 +120,13 @@ def test_internal_errors_are_wrapped_in_agent_error(monkeypatch):
         agent.answer_question("Bao lâu chụp một lần?", None)
     with pytest.raises(AgentError):
         agent.get_education(CancerType.breast)
+
+
+def test_dates_and_document_numbers_in_evidence_do_not_ground_invented_intervals():
+    from ai_core.guardrails.safety import ungrounded_numbers
+
+    evidence = ["Tra cứu tháng 11/2026; Thông tư 09/2023/TT-BYT; QĐ 3898/QĐ-BYT hiệu lực 12/02/2026."]
+    assert ungrounded_numbers("Nên chụp nhũ ảnh mỗi mười một tháng.", evidence)  # 11 chỉ là tháng tra cứu
+    assert ungrounded_numbers("Nên làm xét nghiệm mỗi 9 năm.", evidence)  # 9 chỉ nằm trong số hiệu thông tư
+    # Trích số hiệu văn bản trong câu trả lời không bị coi là bịa số
+    assert not ungrounded_numbers("Theo QĐ 3898/QĐ-BYT ngày 12/02/2026, xem thêm Thông tư 09/2023/TT-BYT.", evidence)

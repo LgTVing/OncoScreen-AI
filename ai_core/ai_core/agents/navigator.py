@@ -31,7 +31,7 @@ from ai_core.guardrails.safety import (
 )
 from ai_core.observability import new_trace_id, traced
 from ai_core.prompts import NAVIGATOR_PROMPT, NAVIGATOR_SYSTEM_PROMPT
-from ai_core.rag.retriever import doc_meta, excluded_by_age, gender_filter, retrieve
+from ai_core.rag.retriever import doc_meta, excluded_by_age, gender_filter, is_recommendation, retrieve
 from ai_core.schemas import (
     Answer,
     BookingHint,
@@ -285,12 +285,16 @@ class NavigatorAgent:
         risk_filter = "open" if open_risk else "applied"
         if intake.age is not None or not open_risk:
             broad = retrieve(query, **common)
-            top = broad.sources[0].doc_id if broad.sources else None
+            # Quy tắc nới chỉ xét KHUYẾN NGHỊ (guideline): bài giáo dục (cách làm/chuẩn bị/tác hại) không thay được
+            # guideline nên không được tính là "đã có tài liệu cùng loại".
+            top = next((s.doc_id for s in broad.sources if is_recommendation(doc_meta(s.doc_id))), None)
             meta = doc_meta(top) if top else None
             relax_age = bool(
                 intake.age is not None and top and not top.startswith("other_") and excluded_by_age(top, intake.age)
             )
-            strict_top = doc_meta(result.sources[0].doc_id) if result.sources else None
+            strict_top = next(
+                (m for s in result.sources if is_recommendation(m := doc_meta(s.doc_id))), None
+            )
             relax_risk = bool(
                 not open_risk
                 and meta

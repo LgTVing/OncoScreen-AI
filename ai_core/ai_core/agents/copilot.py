@@ -59,6 +59,10 @@ _NO_RED_FLAG_SCAN = {"encounter.finalized"}
 _GENDER_VI = {Gender.female: "nữ", Gender.male: "nam", Gender.other: "giới tính khác"}
 
 
+# Bài giáo dục cho người dân (cách làm/chuẩn bị) không phải bằng chứng lâm sàng → Copilot không trích.
+CLINICIAN_EXCLUDED_TYPES = {"patient_education"}
+
+
 class CopilotState(TypedDict, total=False):
     record: PatientRecord
     intake: IntakeProfile
@@ -208,7 +212,10 @@ class ClinicalCopilot:
         if not types:
             return {"sources": [], "trace_attrs": {"source_count": 0, "mode": "skipped"}}
         query = "tầm soát " + " ".join(LABEL_VI[t] for t in types) + " đối tượng ngoại lệ lưu ý"
-        result = retrieve(query, gender=state["intake"].gender, cancer_types=types, dense=self.dense)
+        result = retrieve(
+            query, gender=state["intake"].gender, cancer_types=types, exclude_types=CLINICIAN_EXCLUDED_TYPES,
+            dense=self.dense,
+        )
         return {
             "sources": result.sources,
             "trace_attrs": {"source_count": len(result.sources), "mode": result.mode, "dense": result.dense_status},
@@ -346,7 +353,7 @@ class ClinicalCopilot:
         # Lọc theo giới của bệnh nhân (như _retrieve); không lọc tuổi vì bác sĩ hay hỏi mốc tuổi sắp tới.
         from_profile = intake_tool.from_profile(record.profile) if record.profile else None
         gender = gender_filter(intake_tool.merge(from_profile, record.intake).gender)
-        guideline = retrieve(question, gender=gender, dense=self.dense).sources
+        guideline = retrieve(question, gender=gender, exclude_types=CLINICIAN_EXCLUDED_TYPES, dense=self.dense).sources
         candidates = guideline + record_sources(record)
         scores = BM25([tokenize(f"{s.title} {s.section} {s.excerpt}") for s in candidates]).scores(tokenize(question))
         ranked = [s for s, sc in sorted(zip(candidates, scores, strict=True), key=lambda x: -x[1]) if sc > 0][:6]

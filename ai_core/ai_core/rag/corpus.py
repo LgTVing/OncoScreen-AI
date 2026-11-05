@@ -19,6 +19,18 @@ MAX_CHUNK_WORDS = 400
 CHUNK_OVERLAP_WORDS = 40
 REQUIRED_META = {"cancer_type", "source", "url", "gender", "risk_level", "language"}
 AUDIENCES = {"patient", "clinician", "any"}  # không khai báo = "any" (dùng cho cả người dân và bác sĩ)
+# editor: bản biên tập của nhóm · source_excerpt: trích nguyên văn văn bản gốc · ai_summary: bản tóm tắt do AI soạn
+AUTHORED_BY = {"editor", "source_excerpt", "ai_summary"}
+AI_SUMMARY_NOTICE = "bản tóm tắt tham khảo do AI biên soạn, chưa được bác sĩ thẩm định"
+
+
+def display_title(meta: dict, fallback: str = "") -> str:
+    """Tiêu đề nguồn hiển thị cho người dùng. Bản do AI soạn luôn kèm cảnh báo (không có bác sĩ duyệt nội dung).
+
+    Chỉ dùng khi tạo `Source`; KHÔNG đưa vào văn bản được đánh chỉ mục (header chunk) để không làm nhiễu tìm kiếm.
+    """
+    title = str(meta.get("source", fallback))
+    return f"{title} ({AI_SUMMARY_NOTICE})" if meta.get("authored_by") == "ai_summary" else title
 
 
 @dataclass(frozen=True)
@@ -83,6 +95,10 @@ def validate_metadata(path: Path, raw: dict) -> dict:
         raise ValueError(f"{path}: gender không hợp lệ")
     if raw["risk_level"] not in {"average", "elevated", "high", "any"}:
         raise ValueError(f"{path}: risk_level không hợp lệ")
+    if raw.get("authored_by", "editor") not in AUTHORED_BY:
+        raise ValueError(f"{path}: authored_by không hợp lệ")
+    if raw.get("authored_by") == "ai_summary" and raw.get("review_status") != "draft":
+        raise ValueError(f"{path}: bản do AI soạn phải giữ review_status: draft cho tới khi có bác sĩ duyệt")
     audience = raw.get("audience", "any")
     if audience not in AUDIENCES:
         raise ValueError(f"{path}: audience không hợp lệ")
@@ -145,4 +161,7 @@ def source_for(doc_id: str, section: str | None = None, max_chars: int = 800) ->
     if section is None:
         section = next(iter(doc.sections))
     text = doc.sections[section]
-    return Source(doc_id=doc_id, title=doc.title, section=section, excerpt=text[:max_chars], url=doc.meta.get("url"))
+    return Source(
+        doc_id=doc_id, title=display_title(doc.meta, doc_id), section=section, excerpt=text[:max_chars],
+        url=doc.meta.get("url"),
+    )

@@ -20,18 +20,22 @@ def test_rrf_rewards_agreement():
 
 
 def test_lexical_retrieval_without_vector_store():
-    result = retrieve("chụp nhũ ảnh bao lâu một lần", dense=False)
-    # Không lọc đối tượng (đường của Copilot): tài liệu chuyên môn NCI PDQ có thể xếp trên; thứ hạng cho người dân
-    # được kiểm ở retrieval_cases.json (N01: top-1 phải là breast_uspstf_2024).
-    assert result.mode == "lexical" and "breast_uspstf_2024" in [s.doc_id for s in result.sources[:3]]
+    # Đường của Copilot (bỏ bài giáo dục): không có vector store vẫn trả về guideline ung thư vú, khuyến nghị đứng đầu.
+    result = retrieve("chụp nhũ ảnh bao lâu một lần", exclude_types={"patient_education"}, dense=False)
+    metas = {c.doc_id: c.meta for c in load_chunks()}
+    assert result.mode == "lexical"
+    assert all(metas[s.doc_id]["cancer_type"] == "breast" for s in result.sources[:3])
+    assert {"breast_uspstf_2024", "breast_moh_2025"} <= {s.doc_id for s in result.sources}
+    # Thứ hạng cho người dân được khoá ở retrieval_cases.json (N01: top-1 phải là breast_uspstf_2024).
 
 
 def test_metadata_filters():
     result = retrieve("tầm soát", gender=Gender.male, cancer_types={CancerType.prostate}, dense=False)
-    assert result.sources and {s.doc_id for s in result.sources} <= {
-        "prostate_uspstf_2018",
-        "other_who_screening_guide_2022",
-    }
+    metas = {c.doc_id: c.meta for c in load_chunks()}
+    assert result.sources
+    for source in result.sources:  # kiểm theo metadata: kho có thể thêm tài liệu tuyến tiền liệt mới
+        assert metas[source.doc_id]["cancer_type"] in {"prostate", "other"}
+        assert metas[source.doc_id]["gender"] in {"male", "any"}
 
 
 def test_dense_failure_degrades_to_lexical(monkeypatch, tmp_path):

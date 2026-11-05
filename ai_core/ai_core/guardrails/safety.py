@@ -171,11 +171,22 @@ def _spelled_numbers(text: str) -> list[str]:
     return out
 
 
+# Ngày tháng và số hiệu văn bản ("12/02/2026", "11/2026", "09/2023/TT-BYT", "3898/QĐ-BYT") không phải mốc tầm soát:
+# bỏ khỏi cả bằng chứng lẫn câu trả lời trước khi đối chiếu, để "tháng 11/2026" trong nguồn không hợp thức hoá
+# một câu bịa "mỗi mười một tháng", và việc trích số hiệu văn bản không bị coi là bịa số.
+_IDENTIFIER = re.compile(
+    r"\b\d+/\d{4}/[A-ZĐ]{2,}-[A-ZĐ]+\b|\b\d+/QĐ-[A-ZĐ]+\b|\b\d{1,2}/\d{1,2}/\d{4}\b|\b\d{1,2}/\d{4}\b"
+    r"|\b\d{4}-\d{2}-\d{2}\b",
+    re.IGNORECASE,
+)
+
+
 def ungrounded_numbers(text: str, evidence: list[str]) -> list[str]:
     """Các con số trong `text` (kể cả số viết bằng chữ: "mỗi ba tháng") không xuất hiện ở bất kỳ bằng chứng nào
     (nguồn, gợi ý, lời người dùng)."""
+    evidence = [_IDENTIFIER.sub(" ", chunk) for chunk in evidence]
     allowed = {n.replace(",", ".") for chunk in evidence for n in [*_NUMBER.findall(chunk), *_spelled_numbers(chunk)]}
-    cleaned = _LIST_MARKER.sub("", text)
+    cleaned = _LIST_MARKER.sub("", _IDENTIFIER.sub(" ", text))
     numbers = [*_NUMBER.findall(cleaned), *_spelled_numbers(cleaned)]
     return [n for n in numbers if n.replace(",", ".") not in allowed]
 

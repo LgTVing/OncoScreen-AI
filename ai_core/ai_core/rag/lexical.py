@@ -11,7 +11,7 @@ from ai_core.text import fold
 _WORD = re.compile(r"[a-z0-9]+")
 STOPWORDS = set(
     "la va cua co khong toi ban nen thi gi bao nhieu nao the nay do cho voi mot nhung cac duoc khi neu de o tu den "
-    "hay hoac ve em minh a nhe vay sao lam can phai trong theo".split()
+    "hay hoac ve em minh a nhe vay sao lam can phai trong theo lau".split()
 )
 
 

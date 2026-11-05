@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from ai_core.config import settings
-from ai_core.rag.corpus import Chunk, load_chunks
+from ai_core.rag.corpus import Chunk, display_title, load_chunks
 from ai_core.rag.lexical import BM25, tokenize
 from ai_core.schemas import CancerType, Gender, Source
 
@@ -97,8 +97,11 @@ def _matches(
     cancer_types: set[CancerType] | None,
     audiences: set[str] | None = None,
     risk_levels: set[str] | None = None,
+    exclude_types: set[str] | None = None,
 ) -> bool:
     meta = chunk.meta
+    if exclude_types and meta.get("document_type") in exclude_types:
+        return False
     if gender is not None and meta.get("gender") not in {gender.value, "any"}:
         return False
     if age is not None and not _age_applies(meta, age):
@@ -110,6 +113,22 @@ def _matches(
     if risk_levels and meta.get("risk_level") not in risk_levels | {"any"}:
         return False
     return True
+
+
+def is_recommendation(meta: dict | None) -> bool:
+    """Guideline/khuyến nghị (nguồn của mốc tầm soát), khác bài giáo dục về cách làm/chuẩn bị/tác hại."""
+    return bool(meta) and meta.get("document_type") != "patient_education"
+
+
+def recommendation_first(sources: list[Source]) -> list[Source]:
+    """Khuyến nghị trước, giải thích sau: guideline liên quan nhất đứng đầu, bài giáo dục liên quan nhất đứng thứ hai,
+    phần còn lại giữ thứ hạng truy xuất. Tránh bài giáo dục nhiều từ khoá chiếm chỗ guideline ở câu hỏi "khi nào"."""
+    rec = next((s for s in sources if is_recommendation(doc_meta(s.doc_id))), None)
+    edu = next((s for s in sources if not is_recommendation(doc_meta(s.doc_id))), None)
+    if rec is None or edu is None:
+        return sources
+    head = [rec, edu]
+    return head + [s for s in sources if s is not rec and s is not edu]
 
 
 def gender_filter(gender: Gender | None) -> Gender | None:
@@ -152,13 +171,15 @@ def retrieve(
     cancer_types: set[CancerType] | None = None,
     audiences: set[str] | None = None,
     risk_levels: set[str] | None = None,
+    exclude_types: set[str] | None = None,
     k: int | None = None,
     dense: bool = True,
 ) -> RetrievalResult:
     """`audiences`: chỉ lấy tài liệu cho đối tượng này (+ `any`), vd. Navigator chỉ {"patient"}.
-    `risk_levels`: chỉ lấy tài liệu thuộc nhóm nguy cơ này (+ `any`). None = không lọc."""
+    `risk_levels`: chỉ lấy tài liệu thuộc nhóm nguy cơ này (+ `any`). None = không lọc.
+    `exclude_types`: bỏ các `document_type` này, vd. Copilot bỏ bài giáo dục cho người dân."""
     k = k or settings.rag_top_k
-    pool = [c for c in load_chunks() if _matches(c, gender, age, cancer_types, audiences, risk_levels)]
+    pool = [c for c in load_chunks() if _matches(c, gender, age, cancer_types, audiences, risk_levels, exclude_types)]
     if not pool or not query.strip():
         return RetrievalResult(sources=[], mode="empty", dense_status="skipped")
     by_id = {c.id: c for c in pool}
@@ -189,7 +210,7 @@ def retrieve(
         sources.append(
             Source(
                 doc_id=chunk.doc_id,
-                title=str(chunk.meta.get("source", chunk.doc_id)),
+                title=display_title(chunk.meta, chunk.doc_id),
                 section=chunk.section,
                 excerpt=chunk.content[:800],
                 url=chunk.meta.get("url"),
@@ -197,5 +218,6 @@ def retrieve(
         )
         if len(sources) >= k:
             break
+    sources = recommendation_first(sources)
     mode = "empty" if not sources else ("hybrid" if dense_ids else "lexical")
     return RetrievalResult(sources=sources, mode=mode, dense_status=dense_status)
