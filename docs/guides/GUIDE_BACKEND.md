@@ -57,7 +57,25 @@ pytest -q
 - `test_visibility.py`: patient không thấy `draft_plan`; patient B 403/404 với session của A; doctor thấy đủ.
 - `test_hitl.py`: approve → `approved` + reminders được tạo; review khi status sai → 409.
 
-Dùng SQLite in-memory + `TestClient`; fixture trong `conftest.py`.
+Mặc định dùng SQLite file tạm (`backend/test.db`) + `TestClient`; fixture trong `conftest.py`.
+
+**Chạy trên PostgreSQL** (DB đích). Mỗi test drop toàn bộ bảng, nên luôn dùng DB riêng có đuôi `_test`; `conftest.py` từ chối URL khác:
+
+```powershell
+docker compose up -d db
+docker exec oncoscreen-db createdb -U postgres oncoscreen_test     # một lần
+cd backend
+# 1) Migration trên DB trống (chạy TRƯỚC pytest: pytest dựng bảng bằng create_all, không qua Alembic)
+$env:DATABASE_URL = "postgresql+psycopg://postgres:postgres@localhost:5432/oncoscreen_test"; $env:SECRET_KEY = "t" * 48
+alembic upgrade head; alembic check                                 # "No new upgrade operations detected"
+Remove-Item Env:DATABASE_URL, Env:SECRET_KEY
+# 2) Test
+$env:TEST_DATABASE_URL = "postgresql+psycopg://postgres:postgres@localhost:5432/oncoscreen_test"
+python -m pytest -q
+Remove-Item Env:TEST_DATABASE_URL
+```
+
+Bash: thay `$env:X = ...` bằng `export X=...`. Kiểm tra lại migration từ đầu: `docker exec oncoscreen-db dropdb -U postgres oncoscreen_test && docker exec oncoscreen-db createdb -U postgres oncoscreen_test`.
 
 ## 3. Đừng làm
 - Đừng import `ai_core.graph/*`, `ai_core.rag/*` — chỉ `ai_core.api` và `ai_core.schemas`.

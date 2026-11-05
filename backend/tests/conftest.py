@@ -4,9 +4,15 @@ from __future__ import annotations
 
 import os
 
-os.environ["DATABASE_URL"] = "sqlite:///./test.db"
+# Mặc định SQLite. Chạy trên Postgres: đặt TEST_DATABASE_URL (bắt buộc DB riêng có đuôi _test) —
+# không dùng DATABASE_URL của .env vì mỗi test drop toàn bộ bảng.
+_test_db = os.environ.get("TEST_DATABASE_URL", "sqlite:///./test.db")
+if not _test_db.startswith("sqlite") and not _test_db.rsplit("/", 1)[-1].split("?")[0].endswith("_test"):
+    raise RuntimeError("TEST_DATABASE_URL phải trỏ tới DB riêng có đuôi _test: mỗi test sẽ drop toàn bộ bảng")
+os.environ["DATABASE_URL"] = _test_db
 os.environ["USE_MOCK_AGENT"] = "true"
-os.environ["SECRET_KEY"] = "test"
+# Ngoài SQLite, backend từ chối SECRET_KEY ngắn hơn 32 ký tự (app.config.check_secret_key)
+os.environ["SECRET_KEY"] = "test" if _test_db.startswith("sqlite") else "t" * 48
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
