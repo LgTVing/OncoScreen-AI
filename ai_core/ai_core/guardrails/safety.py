@@ -124,7 +124,8 @@ def find_treatment_advice(text: str) -> list[str]:
 
 
 # Hệ chữ không thể có trong câu trả lời tiếng Việt. Đo với LLM thật (05/11/2026): model trả "lịch 筛查"
-# (Hán: "tầm soát") lẫn giữa câu tiếng Việt và vẫn qua các guardrail khác. Giữ chữ Hy Lạp (thuật ngữ y khoa như "α-fetoprotein").
+# (Hán: "tầm soát") lẫn giữa câu tiếng Việt và vẫn qua các guardrail khác.
+# Giữ chữ Hy Lạp (thuật ngữ y khoa như "α-fetoprotein").
 _FOREIGN_SCRIPTS = ("CJK", "HIRAGANA", "KATAKANA", "HANGUL", "CYRILLIC", "ARABIC", "THAI", "HEBREW", "DEVANAGARI")
 
 
