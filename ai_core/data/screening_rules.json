@@ -1,20 +1,71 @@
 {
-  "version": "0.3",
+  "version": "0.4",
   "rules": [
     {
-      "id": "breast_40_74",
+      "id": "breast_moh_25_39_average",
       "cancer_type": "breast",
-      "doc_id": "breast_uspstf_2024",
-      "section": "Khuyến nghị",
+      "doc_id": "breast_moh_2025",
+      "section": "Lịch sàng lọc ung thư vú theo hướng dẫn của Bộ Y tế Việt Nam",
+      "gender": "female",
+      "min_age": 25,
+      "max_age": 39,
+      "requires": [
+        "no_family:breast"
+      ],
+      "method": "Khám lâm sàng vú tại cơ sở y tế 1-3 năm/lần, kèm tự khám vú hàng tháng",
+      "start_age": 25,
+      "interval_months": null,
+      "applies_because": "Phụ nữ 25–39 tuổi, nguy cơ trung bình (Bộ Y tế)",
+      "family_note": null
+    },
+    {
+      "id": "breast_moh_40_70_average",
+      "cancer_type": "breast",
+      "doc_id": "breast_moh_2025",
+      "section": "Lịch sàng lọc ung thư vú theo hướng dẫn của Bộ Y tế Việt Nam",
       "gender": "female",
       "min_age": 40,
-      "max_age": 74,
-      "requires": [],
-      "method": "Chụp nhũ ảnh (mammography)",
+      "max_age": 70,
+      "requires": [
+        "no_family:breast"
+      ],
+      "method": "Khám lâm sàng vú và chụp X-quang tuyến vú (nhũ ảnh); kết hợp siêu âm nếu mô vú đặc",
       "start_age": 40,
-      "interval_months": 24,
-      "applies_because": "Phụ nữ 40–74 tuổi",
-      "family_note": "Có người thân mắc ung thư vú: guideline nguy cơ trung bình có thể không đủ; bác sĩ cần đánh giá kế hoạch riêng."
+      "interval_months": 12,
+      "applies_because": "Phụ nữ 40–70 tuổi, nguy cơ trung bình (Bộ Y tế)",
+      "family_note": null
+    },
+    {
+      "id": "breast_moh_high_risk_family",
+      "cancer_type": "breast",
+      "doc_id": "breast_moh_2025",
+      "section": "Lịch sàng lọc ung thư vú theo hướng dẫn của Bộ Y tế Việt Nam",
+      "gender": "female",
+      "min_age": 25,
+      "max_age": 70,
+      "requires": [
+        "family:breast"
+      ],
+      "method": "Khám lâm sàng vú và chụp X-quang tuyến vú; bác sĩ đánh giá có cần chụp cộng hưởng từ (MRI) vú",
+      "start_age": 25,
+      "interval_months": 12,
+      "applies_because": "Có người thân mắc ung thư vú — nếu là mẹ, chị/em gái hoặc con gái (quan hệ bậc 1) thì thuộc nhóm nguy cơ cao theo Bộ Y tế; bác sĩ xác nhận",
+      "family_note": "Người thân bậc 1 mắc ung thư vú: Bộ Y tế xếp nhóm nguy cơ cao, bắt đầu sàng lọc từ 25 tuổi; bác sĩ đánh giá thêm tư vấn di truyền."
+    },
+    {
+      "id": "breast_moh_over_70_sdm",
+      "cancer_type": "breast",
+      "doc_id": "breast_moh_2025",
+      "section": "Lịch sàng lọc ung thư vú theo hướng dẫn của Bộ Y tế Việt Nam",
+      "gender": "female",
+      "min_age": 71,
+      "max_age": null,
+      "requires": [],
+      "method": "Trao đổi với bác sĩ về việc tiếp tục sàng lọc ung thư vú",
+      "start_age": null,
+      "interval_months": null,
+      "applies_because": "Phụ nữ trên 70 tuổi: Bộ Y tế cho phép dừng khi tuổi thọ kỳ vọng dưới 10 năm hoặc sức khoẻ không cho phép điều trị",
+      "family_note": null
     },
     {
       "id": "cervical_21_29",
@@ -94,38 +145,39 @@
       "family_note": "Có người thân mắc ung thư tuyến tiền liệt: nguy cơ cao hơn, cần bác sĩ tư vấn riêng."
     },
     {
-      "id": "liver_high_risk_6m",
+      "id": "liver_moh_viral_cirrhosis_3m",
       "cancer_type": "liver",
-      "doc_id": "liver_aasld_2023",
-      "section": "Khuyến nghị giám sát",
+      "doc_id": "liver_moh_2020",
+      "section": "Phương tiện và tần suất tầm soát (Bộ Y tế)",
       "gender": "any",
       "min_age": 18,
       "max_age": null,
       "requires": [
-        "cirrhosis"
+        "viral_cirrhosis"
       ],
-      "method": "Siêu âm gan kèm xét nghiệm AFP",
+      "method": "Siêu âm bụng kết hợp xét nghiệm AFP, AFP-L3, PIVKA II",
       "start_age": null,
-      "interval_months": 6,
-      "applies_because": "Người xơ gan (nhóm nguy cơ cao)",
+      "interval_months": 3,
+      "applies_because": "Xơ gan do viêm gan virus B/C (nhóm nguy cơ rất cao theo Bộ Y tế)",
       "family_note": "Có người thân mắc ung thư gan: là yếu tố nguy cơ bổ sung khi bác sĩ đánh giá."
     },
     {
-      "id": "liver_hepatitis_specialist",
+      "id": "liver_moh_high_risk_6m",
       "cancer_type": "liver",
-      "doc_id": "liver_aasld_2023",
-      "section": "Đối tượng",
+      "doc_id": "liver_moh_2020",
+      "section": "Phương tiện và tần suất tầm soát (Bộ Y tế)",
       "gender": "any",
       "min_age": 18,
       "max_age": null,
       "requires": [
-        "hepatitis_without_cirrhosis"
+        "liver_high_not_viral_cirrhosis"
       ],
-      "method": "Trao đổi với bác sĩ chuyên khoa gan mật về việc giám sát ung thư gan",
+      "method": "Siêu âm bụng kết hợp xét nghiệm AFP, AFP-L3, PIVKA II",
       "start_age": null,
-      "interval_months": null,
-      "applies_because": "Người viêm gan B/C mạn chưa ghi nhận xơ gan: có cần giám sát và chu kỳ bao lâu do bác sĩ xác định",
+      "interval_months": 6,
+      "applies_because": "Viêm gan B/C mạn (kể cả đang hoặc đã điều trị) hoặc xơ gan không do virus (nhóm nguy cơ cao theo Bộ Y tế); nếu xơ gan do viêm gan B/C thì Bộ Y tế khuyến cáo mỗi 3 tháng",
       "family_note": "Có người thân mắc ung thư gan: là yếu tố nguy cơ bổ sung khi bác sĩ đánh giá."
     }
-  ]
+  ],
+  "notes": "Vú và gan theo hướng dẫn Bộ Y tế (QĐ 3898/QĐ-BYT; QĐ 3129/QĐ-BYT) — ưu tiên nguồn Việt Nam; loại khác theo USPSTF (chưa có hướng dẫn quốc gia). Chưa được bác sĩ duyệt."
 }

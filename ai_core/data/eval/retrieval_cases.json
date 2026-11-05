@@ -7,13 +7,14 @@
    "agent": "navigator",
    "message": "Phụ nữ 45 tuổi nên chụp nhũ ảnh bao lâu một lần?",
    "expect_top1": [
-    "breast_uspstf_2024"
+    "breast_moh_2025"
    ],
    "forbid": [
     "risk_level=high",
     "audience=clinician",
     "language=en"
-   ]
+   ],
+   "note": "Luật v0.4 theo Bộ Y tế (QĐ 3898): nguồn Việt Nam đứng đầu."
   },
   {
    "id": "N02",
@@ -59,6 +60,7 @@
    "message": "Viêm gan B thì tầm soát ung thư gan thế nào?",
    "expect_any_top3": [
     "liver_aasld_2023",
+    "liver_moh_2020",
     "liver_nccn_2025_surveillance"
    ],
    "forbid": [
@@ -193,6 +195,7 @@
    "message": "Bị xơ gan thì có cần siêu âm gan định kỳ không?",
    "expect_any_top3": [
     "liver_aasld_2023",
+    "liver_moh_2020",
     "liver_nccn_2025_surveillance"
    ],
    "forbid": [
@@ -302,6 +305,7 @@
    },
    "expect_any_top3": [
     "liver_aasld_2023",
+    "liver_moh_2020",
     "liver_nccn_2025_surveillance",
     "liver_nci_2025_pdq"
    ]

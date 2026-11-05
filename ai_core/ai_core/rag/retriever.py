@@ -122,13 +122,25 @@ def is_recommendation(meta: dict | None) -> bool:
 
 def recommendation_first(sources: list[Source]) -> list[Source]:
     """Khuyến nghị trước, giải thích sau: guideline liên quan nhất đứng đầu, bài giáo dục liên quan nhất đứng thứ hai,
-    phần còn lại giữ thứ hạng truy xuất. Tránh bài giáo dục nhiều từ khoá chiếm chỗ guideline ở câu hỏi "khi nào"."""
-    rec = next((s for s in sources if is_recommendation(doc_meta(s.doc_id))), None)
+    phần còn lại giữ thứ hạng truy xuất. Tránh bài giáo dục nhiều từ khoá chiếm chỗ guideline ở câu hỏi "khi nào".
+
+    Ưu tiên nguồn Việt Nam: nếu trong kết quả có guideline `jurisdiction: VN` cùng loại ung thư với guideline
+    đứng đầu thì guideline Việt Nam lên đầu (luật vú/gan theo Bộ Y tế — tránh nguồn nước ngoài mâu thuẫn đứng trước).
+    """
+    recs = [s for s in sources if is_recommendation(doc_meta(s.doc_id))]
+    rec = recs[0] if recs else None
+    if rec is not None:
+        top_type = (doc_meta(rec.doc_id) or {}).get("cancer_type")
+        rec = next(
+            (s for s in recs if (m := doc_meta(s.doc_id) or {}).get("jurisdiction") == "VN"
+             and m.get("cancer_type") == top_type),
+            rec,
+        )
     edu = next((s for s in sources if not is_recommendation(doc_meta(s.doc_id))), None)
-    if rec is None or edu is None:
+    head = [x for x in (rec, edu) if x is not None]
+    if not head:
         return sources
-    head = [rec, edu]
-    return head + [s for s in sources if s is not rec and s is not edu]
+    return head + [s for s in sources if all(s is not h for h in head)]
 
 
 def gender_filter(gender: Gender | None) -> Gender | None:

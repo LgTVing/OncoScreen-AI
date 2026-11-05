@@ -163,9 +163,11 @@
    "red_flag": false,
    "next_action": "suggest_booking",
    "cancer_types": [
+    "breast",
     "cervical"
    ]
-  }
+  },
+  "note": "Bộ Y tế QĐ 3898/QĐ-BYT: phụ nữ 25–39 tuổi khám lâm sàng vú 1–3 năm/lần (luật v0.4); trước đó theo USPSTF chỉ có cổ tử cung."
  },
  {
   "id": "young-male",
@@ -522,9 +524,11 @@
    "red_flag": false,
    "next_action": "suggest_booking",
    "cancer_types": [
+    "breast",
     "cervical"
    ]
-  }
+  },
+  "note": "Bộ Y tế QĐ 3898/QĐ-BYT: phụ nữ 25–39 tuổi khám lâm sàng vú 1–3 năm/lần (luật v0.4); trước đó theo USPSTF chỉ có cổ tử cung."
  },
  {
   "id": "hepatitis-nd",
