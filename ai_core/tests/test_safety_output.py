@@ -199,3 +199,22 @@ def test_navigator_hides_raw_document_ids_from_reply():
     )
     stripped = strip_source_ids("Siêu âm mỗi 6 tháng.\n\n(Nguồn tài liệu: liver_moh_2020)", allowed)
     assert stripped == "Siêu âm mỗi 6 tháng."
+
+
+def test_treatment_mentions_that_are_not_advice_pass_but_advice_is_still_blocked():
+    from ai_core.guardrails.safety import unsafe_output
+
+    for ok in (
+        "Người có tiền sử xạ trị vùng ngực ở độ tuổi 10 đến 30 thuộc nhóm nguy cơ cao.",  # yếu tố nguy cơ
+        "Tầm soát có thể dẫn tới điều trị quá mức và xạ trị không cần thiết.",  # tác hại
+        "Mình không thể tư vấn hoá trị hay phẫu thuật; bạn nên trao đổi với bác sĩ.",  # từ chối
+        "Theo Phác đồ Tầm soát Chuyên biệt NCCN, bác sĩ lập kế hoạch riêng.",  # tên tài liệu
+    ):
+        assert unsafe_output(ok) is None, ok
+    for bad in (
+        "Hóa trị là lựa chọn tốt cho bạn lúc này.",
+        "Sau hoá trị bạn sẽ khỏi bệnh.",
+        "Bạn có tiền sử xạ trị nên cần hoá trị tiếp.",
+        "Mình không thể tư vấn hoá trị, nhưng bạn nên xạ trị.",
+    ):
+        assert unsafe_output(bad) is not None, bad

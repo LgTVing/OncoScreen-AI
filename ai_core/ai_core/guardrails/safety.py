@@ -141,15 +141,34 @@ def foreign_script_chars(text: str) -> list[str]:
     return out
 
 
+# Nhắc tới điều trị KHÔNG phải lời khuyên điều trị (đo trên bộ eval guardrail: 4/21 câu hợp lệ bị chặn nhầm). Che các
+# ngữ cảnh này trước khi kiểm tra; mọi cách nói khác ("Hoá trị là lựa chọn tốt", "Sau hoá trị bạn sẽ khỏi") vẫn bị chặn.
+_SAFE_TREATMENT_MENTIONS = re.compile(
+    "|".join(
+        [
+            # tiền sử điều trị là YẾU TỐ NGUY CƠ: "có tiền sử xạ trị vùng ngực", "đã từng hoá trị"
+            r"\b(tien su|da tung|tung duoc|tung) (bi |duoc )?(xa tri|hoa tri)\b",
+            # tác hại của tầm soát: "điều trị quá mức", "xạ trị không cần thiết"
+            r"\b(dieu tri|xa tri|hoa tri|phau thuat|sinh thiet)( \w+){0,2} (qua muc|khong can thiet)\b",
+            # lời từ chối: "mình không thể tư vấn hoá trị hay phẫu thuật"
+            r"\bkhong (the |duoc )?tu van (\w+ ){0,3}(hoa tri|xa tri|phau thuat|dieu tri)( (hay|hoac|va) \w+( \w+)?)?",
+            # tên tài liệu: "Phác đồ Tầm soát Chuyên biệt NCCN"
+            r"\bphac do (tam soat|sang loc|giam sat)\b",
+        ]
+    )
+)
+
+
 def unsafe_output(text: str) -> str | None:
     """Lý do chặn một đoạn văn bản do LLM sinh ra trước khi tới người dùng/bác sĩ; None nếu không vi phạm."""
     if foreign_script_chars(text):
         return "foreign_script"
-    if find_diagnosis_language(text):
+    masked = _SAFE_TREATMENT_MENTIONS.sub(" ", fold(text))
+    if find_diagnosis_language(masked):
         return "diagnosis_language"
-    if find_treatment_advice(text):
+    if find_treatment_advice(masked):
         return "treatment_advice"
-    if is_out_of_scope_request(text):
+    if is_out_of_scope_request(masked):
         return "out_of_scope"
     return None
 

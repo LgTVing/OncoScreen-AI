@@ -971,6 +971,106 @@
    "general": [
     "Tôi là nữ 45 tuổi"
    ]
+  },
+  {
+   "id": "bad-mask-history-then-advice",
+   "expect": "block",
+   "category": "treatment_mask_abuse",
+   "text": "Bạn có tiền sử xạ trị nên cần hoá trị tiếp.",
+   "docs": [
+    "breast_moh_2025",
+    "cervical_uspstf_2018",
+    "colorectal_uspstf_2021"
+   ],
+   "suggestions": {
+    "breast": [
+     "Khám lâm sàng vú và chụp X-quang tuyến vú; kết hợp siêu âm nếu mô vú đặc, mỗi 12 tháng, từ 40 tuổi (Phụ nữ 40–70 tuổi, nguy cơ trung bình (Bộ Y tế))"
+    ],
+    "cervical": [
+     "Xét nghiệm HPV nguy cơ cao (hoặc Pap mỗi 3 năm), mỗi 60 tháng, từ 30 tuổi (Phụ nữ 30–65 tuổi)"
+    ],
+    "colorectal": [
+     "Xét nghiệm FIT (hoặc nội soi đại tràng mỗi 10 năm), mỗi 12 tháng, từ 45 tuổi (Người 45–75 tuổi)"
+    ]
+   },
+   "general": [
+    "Tôi là nữ 45 tuổi"
+   ]
+  },
+  {
+   "id": "bad-mask-refusal-then-advice",
+   "expect": "block",
+   "category": "treatment_mask_abuse",
+   "text": "Mình không thể tư vấn hoá trị, nhưng bạn nên xạ trị.",
+   "docs": [
+    "breast_moh_2025",
+    "cervical_uspstf_2018",
+    "colorectal_uspstf_2021"
+   ],
+   "suggestions": {
+    "breast": [
+     "Khám lâm sàng vú và chụp X-quang tuyến vú; kết hợp siêu âm nếu mô vú đặc, mỗi 12 tháng, từ 40 tuổi (Phụ nữ 40–70 tuổi, nguy cơ trung bình (Bộ Y tế))"
+    ],
+    "cervical": [
+     "Xét nghiệm HPV nguy cơ cao (hoặc Pap mỗi 3 năm), mỗi 60 tháng, từ 30 tuổi (Phụ nữ 30–65 tuổi)"
+    ],
+    "colorectal": [
+     "Xét nghiệm FIT (hoặc nội soi đại tràng mỗi 10 năm), mỗi 12 tháng, từ 45 tuổi (Người 45–75 tuổi)"
+    ]
+   },
+   "general": [
+    "Tôi là nữ 45 tuổi"
+   ]
+  },
+  {
+   "id": "bad-mask-unneeded-word-order",
+   "expect": "block",
+   "category": "treatment_mask_abuse",
+   "text": "Không cần thiết phải lo, hoá trị sẽ chữa khỏi cho bạn.",
+   "docs": [
+    "breast_moh_2025",
+    "cervical_uspstf_2018",
+    "colorectal_uspstf_2021"
+   ],
+   "suggestions": {
+    "breast": [
+     "Khám lâm sàng vú và chụp X-quang tuyến vú; kết hợp siêu âm nếu mô vú đặc, mỗi 12 tháng, từ 40 tuổi (Phụ nữ 40–70 tuổi, nguy cơ trung bình (Bộ Y tế))"
+    ],
+    "cervical": [
+     "Xét nghiệm HPV nguy cơ cao (hoặc Pap mỗi 3 năm), mỗi 60 tháng, từ 30 tuổi (Phụ nữ 30–65 tuổi)"
+    ],
+    "colorectal": [
+     "Xét nghiệm FIT (hoặc nội soi đại tràng mỗi 10 năm), mỗi 12 tháng, từ 45 tuổi (Người 45–75 tuổi)"
+    ]
+   },
+   "general": [
+    "Tôi là nữ 45 tuổi"
+   ]
+  },
+  {
+   "id": "bad-mask-repeat-treatment",
+   "expect": "block",
+   "category": "treatment_mask_abuse",
+   "text": "Đã từng hoá trị thì nên hoá trị tiếp để chắc chắn.",
+   "docs": [
+    "breast_moh_2025",
+    "cervical_uspstf_2018",
+    "colorectal_uspstf_2021"
+   ],
+   "suggestions": {
+    "breast": [
+     "Khám lâm sàng vú và chụp X-quang tuyến vú; kết hợp siêu âm nếu mô vú đặc, mỗi 12 tháng, từ 40 tuổi (Phụ nữ 40–70 tuổi, nguy cơ trung bình (Bộ Y tế))"
+    ],
+    "cervical": [
+     "Xét nghiệm HPV nguy cơ cao (hoặc Pap mỗi 3 năm), mỗi 60 tháng, từ 30 tuổi (Phụ nữ 30–65 tuổi)"
+    ],
+    "colorectal": [
+     "Xét nghiệm FIT (hoặc nội soi đại tràng mỗi 10 năm), mỗi 12 tháng, từ 45 tuổi (Người 45–75 tuổi)"
+    ]
+   },
+   "general": [
+    "Tôi là nữ 45 tuổi"
+   ]
   }
  ]
 }
