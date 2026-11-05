@@ -3,6 +3,7 @@
 python -m ai_core.cli demo [--real] [--case breast|lung|red-flag|ask]
 python -m ai_core.cli eval [--real]
 python -m ai_core.cli eval-retrieval [--dense]
+python -m ai_core.cli eval-guardrail
 """
 
 from __future__ import annotations
@@ -72,8 +73,13 @@ if __name__ == "__main__":
     e.add_argument("--real", action="store_true")
     r = sub.add_parser("eval-retrieval")
     r.add_argument("--dense", action="store_true", help="bật vector search (cần đã ingest)")
+    sub.add_parser("eval-guardrail")
     args = parser.parse_args()
-    if args.cmd == "demo":
+    if args.cmd == "eval-guardrail":
+        from ai_core.evaluation import print_guardrail_report, run_guardrail_eval
+
+        print_guardrail_report(run_guardrail_eval())
+    elif args.cmd == "demo":
         demo(args.real, args.case)
     elif args.cmd == "eval-retrieval":
         from ai_core.evaluation import print_retrieval_report, run_retrieval_eval

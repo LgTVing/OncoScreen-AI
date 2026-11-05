@@ -238,3 +238,19 @@ def validate_plan(plan: ScreeningPlan) -> ScreeningPlan:
     if problems:
         raise GuardrailViolation("; ".join(problems))
     return plan
+
+
+def generated_text_problem(
+    text: str, evidence_by_type: dict[str, list[str]] | None = None, general: list[str] | None = None
+) -> str | None:
+    """Lý do chặn một văn bản do LLM sinh ra (an toàn nội dung + con số có căn cứ); None nếu đạt.
+
+    `evidence_by_type`: bằng chứng theo loại ung thư (`CancerType` value) — tài liệu, gợi ý của luật.
+    `general`: bằng chứng chung (tin nhắn người dùng, intake, tên nguồn).
+    """
+    if problem := unsafe_output(text):
+        return problem
+    evidence = [chunk for chunks in (evidence_by_type or {}).values() for chunk in chunks] + list(general or [])
+    if ungrounded_numbers(text, evidence):
+        return "ungrounded_number"
+    return None

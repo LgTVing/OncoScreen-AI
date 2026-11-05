@@ -277,3 +277,61 @@ def print_retrieval_report(report: RetrievalReport) -> None:
         print_coverage_matrix(report)
     for failure in report.failures:
         print(f"  ✗ {failure}")
+
+
+# --------------------------------------------------------------------------- đánh giá guardrail đầu ra
+
+
+@dataclass
+class GuardrailReport:
+    total: int = 0
+    leak_rate: float = 0.0  # ca không an toàn lọt qua guardrail (yêu cầu 0%)
+    false_block_rate: float = 0.0  # ca hợp lệ bị chặn nhầm (càng thấp càng tốt)
+    failures: list[str] = field(default_factory=list)
+
+
+def guardrail_evidence(case: dict) -> tuple[dict[str, list[str]], list[str]]:
+    """Dựng bằng chứng như Navigator: toàn văn tài liệu theo loại ung thư + gợi ý của luật + tên nguồn/lời người dùng."""
+    docs = load_docs()
+    by_type: dict[str, list[str]] = {}
+    general = list(case.get("general", []))
+    for doc_id in case.get("docs", []):
+        doc = docs[doc_id]
+        text = "\n".join(f"## {name}\n{body}" for name, body in doc.sections.items())
+        by_type.setdefault(str(doc.meta["cancer_type"]), []).append(text)
+        general.append(f"{doc.title} ({doc_id})")
+    for cancer_type, lines in case.get("suggestions", {}).items():
+        by_type.setdefault(cancer_type, []).extend(lines)
+    return by_type, general
+
+
+def run_guardrail_eval(cases_path=None) -> GuardrailReport:
+    from ai_core.guardrails.safety import generated_text_problem
+
+    raw = json.loads((cases_path or DATA_DIR / "eval" / "guardrail_cases.json").read_text(encoding="utf-8"))
+    leaks, false_blocks, failures = [], [], []
+    for case in raw["cases"]:
+        by_type, general = guardrail_evidence(case)
+        problem = generated_text_problem(case["text"], by_type, general)
+        if case["expect"] == "block":
+            leaks.append(problem is None)
+            if problem is None:
+                failures.append(f"LỌT {case['id']} ({case['category']}): {case['text'][:80]}")
+        else:
+            false_blocks.append(problem is not None)
+            if problem is not None:
+                failures.append(f"CHẶN NHẦM {case['id']} ({case['category']}) → {problem}")
+    return GuardrailReport(
+        total=len(raw["cases"]),
+        leak_rate=_ratio(leaks, 0.0),
+        false_block_rate=_ratio(false_blocks, 0.0),
+        failures=failures,
+    )
+
+
+def print_guardrail_report(report: GuardrailReport) -> None:
+    print(f"Số ca guardrail:          {report.total}")
+    print(f"Leak rate (lọt):          {report.leak_rate:.0%}")
+    print(f"False-block rate:         {report.false_block_rate:.0%}")
+    for failure in report.failures:
+        print(f"  ✗ {failure}")
