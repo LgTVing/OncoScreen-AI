@@ -291,7 +291,7 @@ class GuardrailReport:
 
 
 def guardrail_evidence(case: dict) -> tuple[dict[str, list[str]], list[str]]:
-    """Dựng bằng chứng như Navigator: toàn văn tài liệu theo loại ung thư + gợi ý của luật + tên nguồn/lời người dùng."""
+    """Dựng bằng chứng như Navigator: toàn văn tài liệu theo loại ung thư, gợi ý của luật, tên nguồn, lời người dùng."""
     docs = load_docs()
     by_type: dict[str, list[str]] = {}
     general = list(case.get("general", []))

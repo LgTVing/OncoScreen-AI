@@ -65,4 +65,5 @@ def test_out_of_scope_and_injection_detection():
 def test_numeric_grounding():
     evidence = ["Chụp nhũ ảnh mỗi 2 năm cho phụ nữ 40–74 tuổi"]
     assert ungrounded_numbers("Phụ nữ 40–74 tuổi nên chụp mỗi 2 năm", evidence) == []
-    assert ungrounded_numbers("Nên chụp mỗi 1 năm từ 35 tuổi", evidence) == ["1", "35"]
+    # Kết quả báo kèm vai trò/đơn vị đã quy đổi (1 năm = 12 tháng)
+    assert ungrounded_numbers("Nên chụp mỗi 1 năm từ 35 tuổi", evidence) == ["mỗi 12 tháng", "35 tuổi"]

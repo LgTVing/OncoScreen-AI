@@ -201,14 +201,135 @@ _IDENTIFIER = re.compile(
 )
 
 
-def ungrounded_numbers(text: str, evidence: list[str]) -> list[str]:
-    """Các con số trong `text` (kể cả số viết bằng chữ: "mỗi ba tháng") không xuất hiện ở bất kỳ bằng chứng nào
-    (nguồn, gợi ý, lời người dùng)."""
-    evidence = [_IDENTIFIER.sub(" ", chunk) for chunk in evidence]
-    allowed = {n.replace(",", ".") for chunk in evidence for n in [*_NUMBER.findall(chunk), *_spelled_numbers(chunk)]}
-    cleaned = _LIST_MARKER.sub("", _IDENTIFIER.sub(" ", text))
-    numbers = [*_NUMBER.findall(cleaned), *_spelled_numbers(cleaned)]
-    return [n for n in numbers if n.replace(",", ".") not in allowed]
+# Mã tài liệu do LLM chép vào câu trả lời ("colorectal_uspstf_2021") — định danh, không phải mốc tầm soát.
+_DOC_ID = re.compile(r"`?\b[a-z][a-z0-9]*(?:_[a-z0-9]+){2,}\b`?")
+_DOC_ID_YEAR = re.compile(r"(?<=_)(?:19|20)\d{2}(?=_|\b)")
+# Số kèm đơn vị trên văn bản đã bỏ dấu: "mỗi 10 năm", "40–70 tuổi", "1 năm/lần", "20 gói-năm", "2–3%".
+_QTY = re.compile(
+    r"(?<![\w.,])(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|—|den|toi)\s*(\d+(?:[.,]\d+)?))?"
+    r"(?:\s*(goi[- ]?nam|nam|thang|tuoi|tuan|ngay|lan|kg|gio|phut|%))?(?!\w)"
+)
+_WORD_INTERVAL = re.compile(r"\b(?:moi|hang|hằng) (nam|thang|tuan)\b")
+_INTERVAL_BEFORE = re.compile(r"(?:\bmoi|\bcach|\bdinh ky|\bchu ky)\s*$")
+_INTERVAL_AFTER = re.compile(r"^\s*(?:/\s*lan|mot lan|1 lan)\b")
+_JSON_QTY = re.compile(r'"(interval_months|start_age|min_age|max_age|age|pack_years)"\s*:\s*(\d+(?:\.\d+)?)')
+_TIME_MONTHS = {"nam": 12, "thang": 1}
+_JSON_KIND = {"interval_months": "interval", "start_age": "age", "min_age": "age", "max_age": "age", "age": "age",
+              "pack_years": "py"}
+
+Quantity = tuple[str, float]  # (vai trò/đơn vị, giá trị đã quy đổi): interval/duration theo tháng, age, py, pct, plain…
+
+
+def _num(raw: str) -> float:
+    return float(raw.replace(",", "."))
+
+
+def _quantity(value: float, unit: str | None, folded: str, start: int, end: int) -> Quantity:
+    unit = (unit or "").replace(" ", "-")
+    if unit in {"nam", "thang"}:
+        months = value * _TIME_MONTHS[unit]
+        is_interval = _INTERVAL_BEFORE.search(folded[max(0, start - 12) : start]) or _INTERVAL_AFTER.match(
+            folded[end : end + 8]
+        )
+        return ("interval" if is_interval else "duration", months)
+    kind = {"tuoi": "age", "goi-nam": "py", "goinam": "py", "%": "pct", "tuan": "week", "ngay": "day"}.get(unit)
+    return (kind or "plain", value)  # "lần", "kg"… và số trơn: so theo giá trị
+
+
+def quantities(text: str) -> list[Quantity]:
+    """Các con số (chữ số hoặc viết bằng chữ) kèm vai trò/đơn vị. Bỏ ngày tháng, số hiệu văn bản, mã tài liệu."""
+    folded = fold(_DOC_ID.sub(" ", _IDENTIFIER.sub(" ", text)))
+    folded = _LIST_MARKER.sub("", folded)
+    out: list[Quantity] = []
+    for m in _QTY.finditer(folded):
+        for raw in filter(None, (m.group(1), m.group(2))):
+            if m.group(3) == "lan" and _num(raw) <= 1:
+                continue  # "1 lần" là cách nói thông thường, như "một lần"
+            out.append(_quantity(_num(raw), m.group(3), folded, m.start(), m.end()))
+    for m in _WORD_INTERVAL.finditer(folded):
+        out.append(("interval", float({"nam": 12, "thang": 1, "tuan": 0.25}[m.group(1)])))
+    for m in _SPELLED.finditer(folded):
+        value = _spelled_value(m.group(1).split())
+        if value is not None and value > 1:  # "một lần/một năm" là cách nói thông thường
+            out.append(_quantity(float(value), m.group(2), folded, m.start(), m.end()))
+    return out
+
+
+def _spelled_value(words: list[str]) -> int | None:
+    tens, units, seen_muoi = 0, 0, False
+    for w in words:
+        if w == "muoi":
+            tens, units, seen_muoi = (units or 1) * 10, 0, True
+        elif w in {"sau", "tu"} and not seen_muoi:
+            return None  # "sau"/"từ" không phải số khi đứng riêng
+        else:
+            units = {"sau": 6, "tu": 4}.get(w, _DIGIT_WORDS.get(w, 0))
+    return tens + units
+
+
+def _evidence_quantities(chunks: list[str]) -> tuple[set[Quantity], set[float]]:
+    exact: set[Quantity] = set()
+    values: set[float] = set()
+    for chunk in chunks:
+        found = quantities(chunk)
+        found += [(_JSON_KIND[k], _num(v)) for k, v in _JSON_QTY.findall(chunk)]
+        found += [("plain", float(y)) for y in _DOC_ID_YEAR.findall(chunk)]  # năm trong mã tài liệu được trích
+        exact.update(found)
+        values.update(v for _, v in found)
+    return exact, values
+
+
+def _grounded(q: Quantity, exact: set[Quantity], values: set[float]) -> bool:
+    kind, value = q
+    if kind == "plain":
+        return value in values
+    if kind == "interval":  # chu kỳ phải khớp một CHU KỲ ("dưới 10 năm" không hợp thức hoá "mỗi 10 năm")
+        return q in exact
+    if kind == "duration":
+        return q in exact or ("interval", value) in exact
+    return q in exact
+
+
+def _fmt(q: Quantity) -> str:
+    kind, value = q
+    v = f"{value:g}"
+    return {"interval": f"mỗi {v} tháng", "duration": f"{v} tháng", "age": f"{v} tuổi", "py": f"{v} gói-năm",
+            "pct": f"{v}%"}.get(kind, v)
+
+
+def ungrounded_numbers(
+    text: str, evidence: list[str], evidence_by_type: dict[str, list[str]] | None = None
+) -> list[str]:
+    """Con số trong `text` không có căn cứ (hiểu đơn vị: "1 năm/lần" = "mỗi 12 tháng" = "hằng năm").
+
+    Có `evidence_by_type` → mỗi dòng nhắc rõ loại ung thư chỉ được dùng bằng chứng của loại đó (+ `evidence` chung):
+    "Ung thư vú: chụp mỗi 3 năm" không được mượn "mỗi 3 năm" của cổ tử cung.
+    """
+    from ai_core.text import mentioned_cancer_types  # import muộn: text không phụ thuộc guardrails
+
+    by_type = evidence_by_type or {}
+    everything = list(evidence) + [c for chunks in by_type.values() for c in chunks]
+    cache: dict[frozenset[str], tuple[set[Quantity], set[float]]] = {}
+
+    def evidence_for(types: frozenset[str]) -> tuple[set[Quantity], set[float]]:
+        if types not in cache:
+            chunks = everything if not types else [*evidence, *by_type.get("other", [])] + [
+                c for t in types for c in by_type.get(t, [])
+            ]
+            cache[types] = _evidence_quantities(chunks)
+        return cache[types]
+
+    bad: list[str] = []
+    current: frozenset[str] = frozenset()
+    for line in text.splitlines():
+        if not line.strip():
+            current = frozenset()  # hết khối → bỏ ngữ cảnh loại ung thư
+            continue
+        named = frozenset(mentioned_cancer_types(line)) if by_type else frozenset()
+        current = named or current
+        exact, values = evidence_for(current)
+        bad += [_fmt(q) for q in quantities(line) if not _grounded(q, exact, values)]
+    return bad
 
 
 def validate_plan(plan: ScreeningPlan) -> ScreeningPlan:
@@ -250,7 +371,6 @@ def generated_text_problem(
     """
     if problem := unsafe_output(text):
         return problem
-    evidence = [chunk for chunks in (evidence_by_type or {}).values() for chunk in chunks] + list(general or [])
-    if ungrounded_numbers(text, evidence):
+    if ungrounded_numbers(text, list(general or []), evidence_by_type or {}):
         return "ungrounded_number"
     return None

@@ -24,9 +24,9 @@ from pydantic import BaseModel, Field
 
 from ai_core.guardrails.disclaimer import DISCLAIMER_VI
 from ai_core.guardrails.safety import (
+    generated_text_problem,
     is_out_of_scope_request,
     looks_like_prompt_injection,
-    ungrounded_numbers,
     unsafe_output,
 )
 from ai_core.observability import new_trace_id, traced
@@ -190,6 +190,53 @@ def ground_extraction(extracted: IntakeProfile, message: str) -> tuple[IntakePro
     if data.get("hepatitis_b_or_c") is not None and not _HEPATITIS_EVIDENCE.search(folded):
         drop("hepatitis_b_or_c")
     return IntakeProfile.model_validate(data), dropped
+
+
+def _reply_evidence(state: NavigatorState, allowed: dict[str, Source]) -> tuple[dict[str, list[str]], list[str]]:
+    """Bằng chứng để đối chiếu con số trong câu trả lời LLM, tách theo loại ung thư (guardrail theo ngữ cảnh).
+
+    - Tài liệu: TOÀN VĂN mục được trích (không chỉ 800 ký tự đầu của excerpt).
+    - Gợi ý của luật: viết thành câu có đơn vị ("mỗi 12 tháng, từ 40 tuổi").
+    - Chung: lời người dùng, tuổi/gói-năm trong intake, tên + mã các nguồn được phép trích.
+    """
+    from ai_core.rag.corpus import load_docs
+
+    docs = load_docs()
+    by_type: dict[str, list[str]] = {}
+    general = [state.get("message") or ""]
+    intake = state["intake"]
+    if intake.age is not None:
+        general.append(f"{intake.age} tuổi")
+    if intake.pack_years is not None:
+        general.append(f"{intake.pack_years:g} gói-năm")
+    for doc_id, src in allowed.items():
+        doc = docs.get(doc_id)
+        cancer_type = str(doc.meta.get("cancer_type")) if doc else "other"
+        text = doc.sections.get(src.section, src.excerpt) if doc else src.excerpt
+        by_type.setdefault(cancer_type, []).append(text)
+        general.append(f"{src.title} ({doc_id})")
+    for s in state.get("suggestions", []):
+        parts = [s.method]
+        if s.interval_months:
+            parts.append(f"mỗi {s.interval_months} tháng")
+        if s.start_age:
+            parts.append(f"từ {s.start_age} tuổi")
+        parts.append(s.applies_because)
+        if s.note:
+            parts.append(s.note)
+        by_type.setdefault(s.cancer_type.value, []).append(", ".join(parts))
+    return by_type, general
+
+
+def strip_source_ids(text: str, allowed: dict[str, Source]) -> str:
+    """Bỏ mã tài liệu LLM chép vào câu trả lời ("(nguồn: `breast_moh_2025`)") — nguồn đã hiển thị riêng kèm tên."""
+    if not allowed:
+        return text
+    ids = "|".join(re.escape(d) for d in sorted(allowed, key=len, reverse=True))
+    text = re.sub(rf"\s*\([^()]*?\b(?:{ids})\b[^()]*\)", "", text)  # cả cụm ngoặc chứa mã
+    text = re.sub(rf"`?\b(?:{ids})\b`?", "", text)
+    text = re.sub(r"[ \t]+([.,;:])", r"\1", text)
+    return re.sub(r"[ \t]{2,}", " ", text).strip()
 
 
 def has_risk_context(intake: IntakeProfile, message: str) -> bool:
@@ -603,13 +650,13 @@ class NavigatorAgent:
         citations = [allowed[d] for d in dict.fromkeys(draft.source_ids) if d in allowed]
         if not reply:
             return None, "empty"
-        if problem := unsafe_output(reply):  # chẩn đoán / tư vấn điều trị / diễn giải kết quả
+        if problem := unsafe_output(reply):  # chữ nước ngoài / chẩn đoán / tư vấn điều trị / diễn giải kết quả
             return None, problem
         if draft.insufficient_evidence:
             return None, "insufficient_evidence"
         if not citations:
             return None, "uncited"
-        evidence = [s.excerpt for s in allowed.values()] + [suggestions_json, intake_json, state["message"] or ""]
-        if ungrounded_numbers(reply, evidence):
+        by_type, general = _reply_evidence(state, allowed)
+        if generated_text_problem(reply, by_type, general):
             return None, "ungrounded_number"
-        return (reply, citations), "pass"
+        return (strip_source_ids(reply, allowed), citations), "pass"

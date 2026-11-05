@@ -90,8 +90,10 @@ def test_prompt_injection_variants(text):
 
 def test_spelled_numbers_must_be_grounded():
     evidence = ["Phụ nữ 40–74 tuổi chụp nhũ ảnh mỗi 2 năm"]
-    assert ungrounded_numbers("Nên chụp mỗi mười một tháng, từ bốn mươi tuổi", evidence) == ["11"]
-    assert ungrounded_numbers("Nên chụp mỗi hai năm, mỗi năm một lần là không cần", evidence) == []
+    assert ungrounded_numbers("Nên chụp mỗi mười một tháng, từ bốn mươi tuổi", evidence) == ["mỗi 11 tháng"]
+    assert ungrounded_numbers("Nên chụp mỗi hai năm, một lần là đủ", evidence) == []
+    # Chu kỳ viết bằng chữ ("mỗi năm", "hằng năm") cũng phải có căn cứ: bằng chứng chỉ có "mỗi 2 năm"
+    assert ungrounded_numbers("Nên chụp nhũ ảnh hằng năm", evidence) == ["mỗi 12 tháng"]
     assert ungrounded_numbers("Sau lần khám đầu, từ tháng sau", evidence) == []
 
 
@@ -163,3 +165,37 @@ def test_navigator_falls_back_when_llm_mixes_scripts(monkeypatch):
     respond = next(e for e in reply.trace_events if e["node"] == "respond")
     assert respond["generator"] == "template_fallback" and respond["guard"] == "foreign_script"
     assert "筛" not in reply.reply
+
+
+def test_number_guard_understands_units_roles_and_cancer_context():
+    from ai_core.guardrails.safety import ungrounded_numbers
+
+    by_type = {
+        "breast": ["Phụ nữ 40-70 tuổi: Sàng lọc 1 năm/lần. Dừng khi tuổi thọ kỳ vọng dưới 10 năm."],
+        "cervical": ["Phụ nữ 30–65 tuổi: HPV mỗi 5 năm, hoặc Pap mỗi 3 năm."],
+    }
+    # Quy đổi đơn vị tương đương
+    assert ungrounded_numbers("Ung thư vú: chụp nhũ ảnh mỗi 12 tháng.", [], by_type) == []
+    assert ungrounded_numbers("Ung thư vú: khám hằng năm.", [], by_type) == []
+    # Không mượn chu kỳ của loại ung thư khác (trước đây lọt)
+    assert ungrounded_numbers("Ung thư vú: chụp nhũ ảnh mỗi 3 năm.", [], by_type) == ["mỗi 36 tháng"]
+    # Khoảng thời gian ("dưới 10 năm") không hợp thức hoá chu kỳ ("mỗi 10 năm")
+    assert ungrounded_numbers("Ung thư vú: chụp nhũ ảnh mỗi 10 năm.", [], by_type) == ["mỗi 120 tháng"]
+    # Sai đơn vị: có "5 năm" nhưng không có "5 tháng"
+    assert ungrounded_numbers("Ung thư cổ tử cung: HPV mỗi 5 tháng.", [], by_type) == ["mỗi 5 tháng"]
+    # Ngữ cảnh kéo dài trong khối (dòng con không nhắc lại loại ung thư)
+    assert ungrounded_numbers("**Ung thư cổ tử cung:**\n- Pap mỗi 1 năm", [], by_type) == ["mỗi 12 tháng"]
+    # Mã tài liệu không phải số y khoa; năm trong mã được trích là bằng chứng
+    general = ["USPSTF 2021 (colorectal_uspstf_2021)"]
+    assert ungrounded_numbers("Theo USPSTF 2021 (`colorectal_uspstf_2021`), Pap mỗi 3 năm.", general, by_type) == []
+
+
+def test_navigator_hides_raw_document_ids_from_reply():
+    from ai_core.agents.navigator import strip_source_ids
+
+    allowed = {"colorectal_uspstf_2021": None, "liver_moh_2020": None}
+    assert strip_source_ids("Nội soi mỗi 10 năm (theo tài liệu `colorectal_uspstf_2021`).", allowed) == (
+        "Nội soi mỗi 10 năm."
+    )
+    stripped = strip_source_ids("Siêu âm mỗi 6 tháng.\n\n(Nguồn tài liệu: liver_moh_2020)", allowed)
+    assert stripped == "Siêu âm mỗi 6 tháng."
