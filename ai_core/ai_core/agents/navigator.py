@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from typing import TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage
@@ -30,7 +31,7 @@ from ai_core.guardrails.safety import (
 )
 from ai_core.observability import new_trace_id, traced
 from ai_core.prompts import NAVIGATOR_PROMPT, NAVIGATOR_SYSTEM_PROMPT
-from ai_core.rag.retriever import excluded_by_age, gender_filter, retrieve
+from ai_core.rag.retriever import doc_meta, excluded_by_age, gender_filter, retrieve
 from ai_core.schemas import (
     Answer,
     BookingHint,
@@ -45,6 +46,7 @@ from ai_core.schemas import (
     ScreeningSuggestion,
     Source,
 )
+from ai_core.text import fold
 from ai_core.tools import intake as intake_tool
 from ai_core.tools.eligibility import LABEL_VI, evaluate
 from ai_core.tools.red_flag_detector import flags_for_codes, relative_codes_from_text, result_for_codes
@@ -98,6 +100,23 @@ class _DraftReply(BaseModel):
     reply: str
     source_ids: list[str] = Field(default_factory=list)
     insufficient_evidence: bool = False
+
+
+PATIENT_AUDIENCE = {"patient"}
+AVERAGE_RISK_LEVELS = {"average", "elevated"}
+# Câu hỏi nói thẳng về nhóm nguy cơ cao → được dùng tài liệu nguy cơ cao dù intake chưa ghi nhận yếu tố nguy cơ.
+_HIGH_RISK_TOPIC = re.compile(
+    r"\b(brca[12]?|lynch|fap|dot bien|di truyen|gen|xo gan|viem gan|nguy co cao|hoi chung|da polyp|polyp tuyen)\b"
+)
+
+
+def has_risk_context(intake: IntakeProfile, message: str) -> bool:
+    """Có yếu tố nguy cơ đã ghi nhận, hoặc câu hỏi nói về nhóm nguy cơ cao."""
+    if intake.family_history or intake.personal_cancer_history or intake.smoking:
+        return True
+    if intake.hepatitis_b_or_c or intake.cirrhosis:
+        return True
+    return bool(_HIGH_RISK_TOPIC.search(fold(message)))
 
 
 def interval_vi(months: int | None) -> str:
@@ -245,20 +264,48 @@ class NavigatorAgent:
         }
 
     def _retrieve(self, state: NavigatorState) -> dict:
+        """Lọc metadata trước khi tìm (docs/05_AGENT_RELIABILITY.md §3.3).
+
+        - Đối tượng: chỉ tài liệu cho người dân (`audience` patient/any — luôn tiếng Việt).
+        - Giới ∈ {g, any}; tuổi trong [min_age, max_age].
+        - Nguy cơ: chưa ghi nhận yếu tố nguy cơ và câu hỏi không nói về nhóm nguy cơ cao → bỏ tài liệu
+          `risk_level: high` (tránh trả lời "nữ 45 tuổi chụp nhũ ảnh bao lâu" bằng phác đồ cho người mang BRCA).
+        Hai quy tắc nới (vẫn giữ lọc giới + đối tượng): tài liệu liên quan nhất bị loại *chỉ vì tuổi* (câu hỏi về
+        mốc tuổi sắp tới), hoặc bị loại vì nguy cơ mà không có tài liệu nguy cơ trung bình cùng loại ung thư.
+        """
         topics = " ".join(LABEL_VI[s.cancer_type] for s in state.get("suggestions", []))
         query = f"{state['message']} {topics}".strip()
         intake = state["intake"]
         gender = gender_filter(intake.gender)
-        # Lọc metadata trước (docs/05_AGENT_RELIABILITY.md §3.3): giới ∈ {g, any}, min_age ≤ tuổi ≤ max_age.
-        result = retrieve(query, gender=gender, age=intake.age, dense=self.dense)
+        open_risk = has_risk_context(intake, state.get("message") or "")
+        risk_levels = None if open_risk else AVERAGE_RISK_LEVELS
+        common = {"gender": gender, "audiences": PATIENT_AUDIENCE, "dense": self.dense}
+        result = retrieve(query, age=intake.age, risk_levels=risk_levels, **common)
         age_filter = "applied" if intake.age is not None else "unknown"
-        if intake.age is not None:
-            # Câu hỏi nhắm vào một guideline chưa áp dụng cho tuổi này ("30 tuổi, bao giờ nên nội soi đại tràng?")
-            # → dùng guideline đó để trả lời mốc tuổi; vẫn giữ lọc giới. Con số tư vấn vẫn do luật sinh (S2).
-            broad = retrieve(query, gender=gender, dense=self.dense)
+        risk_filter = "open" if open_risk else "applied"
+        if intake.age is not None or not open_risk:
+            broad = retrieve(query, **common)
             top = broad.sources[0].doc_id if broad.sources else None
-            if top and not top.startswith("other_") and excluded_by_age(top, intake.age):
-                result, age_filter = broad, "relaxed"
+            meta = doc_meta(top) if top else None
+            relax_age = bool(
+                intake.age is not None and top and not top.startswith("other_") and excluded_by_age(top, intake.age)
+            )
+            strict_top = doc_meta(result.sources[0].doc_id) if result.sources else None
+            relax_risk = bool(
+                not open_risk
+                and meta
+                and meta.get("risk_level") not in AVERAGE_RISK_LEVELS | {"any"}
+                and (strict_top is None or strict_top.get("cancer_type") != meta.get("cancer_type"))
+            )
+            if relax_age or relax_risk:
+                result = retrieve(
+                    query,
+                    age=None if relax_age else intake.age,
+                    risk_levels=None if relax_risk else risk_levels,
+                    **common,
+                )
+                age_filter = "relaxed" if relax_age else age_filter
+                risk_filter = "relaxed" if relax_risk else risk_filter
         return {
             "sources": result.sources,
             "trace_attrs": {
@@ -267,6 +314,7 @@ class NavigatorAgent:
                 "dense": result.dense_status,
                 "gender_filter": gender is not None,
                 "age_filter": age_filter,
+                "risk_filter": risk_filter,
             },
         }
 

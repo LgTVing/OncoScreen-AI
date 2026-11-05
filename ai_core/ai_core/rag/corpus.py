@@ -18,6 +18,7 @@ from ai_core.schemas import Source
 MAX_CHUNK_WORDS = 400
 CHUNK_OVERLAP_WORDS = 40
 REQUIRED_META = {"cancer_type", "source", "url", "gender", "risk_level", "language"}
+AUDIENCES = {"patient", "clinician", "any"}  # không khai báo = "any" (dùng cho cả người dân và bác sĩ)
 
 
 @dataclass(frozen=True)
@@ -82,6 +83,12 @@ def validate_metadata(path: Path, raw: dict) -> dict:
         raise ValueError(f"{path}: gender không hợp lệ")
     if raw["risk_level"] not in {"average", "elevated", "high", "any"}:
         raise ValueError(f"{path}: risk_level không hợp lệ")
+    audience = raw.get("audience", "any")
+    if audience not in AUDIENCES:
+        raise ValueError(f"{path}: audience không hợp lệ")
+    if audience != "clinician" and raw["language"] != "vi":
+        # Nội dung cho người dân phải bằng tiếng Việt; tài liệu ngoại ngữ chỉ dành cho bác sĩ (Copilot).
+        raise ValueError(f"{path}: tài liệu không phải tiếng Việt phải có audience: clinician")
     if "min_age" in raw and "max_age" in raw and int(raw["min_age"]) > int(raw["max_age"]):
         raise ValueError(f"{path}: min_age lớn hơn max_age")
     return {k: (v if isinstance(v, (str, int, float, bool)) else str(v)) for k, v in raw.items() if v is not None}

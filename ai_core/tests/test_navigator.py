@@ -278,3 +278,59 @@ def test_navigate_trace_records_metadata_filter():
     event = next(e for e in reply.trace_events if e["node"] == "retrieve")
     assert event["gender_filter"] is True and event["age_filter"] == "applied"
     assert not {s.doc_id for s in reply.sources} & FEMALE_ONLY_DOCS
+
+
+# --------------------------------------------------------------------------- lọc theo nhóm nguy cơ
+
+
+def _risk_state(message: str, **intake) -> dict:
+    return {"message": message, "intake": IntakeProfile(**intake), "suggestions": []}
+
+
+def test_has_risk_context_from_intake_or_high_risk_topic():
+    assert not nav_module.has_risk_context(IntakeProfile(age=45, gender="female"), "chụp nhũ ảnh bao lâu một lần?")
+    assert nav_module.has_risk_context(IntakeProfile(family_history=["breast"]), "")
+    assert nav_module.has_risk_context(IntakeProfile(smoking=True), "")
+    assert nav_module.has_risk_context(IntakeProfile(), "Người mang gen BRCA nên tầm soát thế nào?")
+    assert nav_module.has_risk_context(IntakeProfile(), "hội chứng Lynch")
+
+
+def test_average_risk_question_does_not_use_high_risk_guidelines():
+    out = NavigatorAgent(use_llm=False, dense=False)._retrieve(
+        _risk_state("Phụ nữ 45 tuổi nên chụp nhũ ảnh bao lâu một lần?")
+    )
+    from ai_core.rag.retriever import doc_meta
+
+    assert out["trace_attrs"]["risk_filter"] == "applied"
+    assert all(doc_meta(s.doc_id)["risk_level"] != "high" for s in out["sources"])
+
+
+def test_risk_filter_relaxes_when_only_high_risk_guideline_covers_the_cancer():
+    # Phổi chỉ có guideline cho nhóm nguy cơ cao (USPSTF: người hút thuốc) → vẫn phải trả lời được câu hỏi chung.
+    out = NavigatorAgent(use_llm=False, dense=False)._retrieve(_risk_state("Chụp CT liều thấp có hại vì tia xạ không?"))
+    assert out["trace_attrs"]["risk_filter"] == "relaxed"
+    assert out["sources"][0].doc_id == "lung_uspstf_2021"
+
+
+def test_known_risk_factor_opens_high_risk_guidelines():
+    out = NavigatorAgent(use_llm=False, dense=False)._retrieve(
+        _risk_state("Tôi có cần chụp CT phổi không?", smoking=True, pack_years=30)
+    )
+    assert out["trace_attrs"]["risk_filter"] == "open" and out["sources"][0].doc_id == "lung_uspstf_2021"
+
+
+def test_navigator_never_retrieves_clinician_documents(monkeypatch):
+    from ai_core.rag import retriever
+
+    seen: list[set | None] = []
+    real = retriever.retrieve
+
+    def spy(query, **kw):
+        seen.append(kw.get("audiences"))
+        return real(query, **kw)
+
+    monkeypatch.setattr(nav_module, "retrieve", spy)
+    NavigatorAgent(use_llm=False, dense=False)._retrieve(
+        _risk_state("Tôi là nam 30 tuổi, bao giờ nên nội soi đại tràng?", age=30)
+    )
+    assert seen and all(a == {"patient"} for a in seen)

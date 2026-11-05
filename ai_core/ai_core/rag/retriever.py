@@ -80,19 +80,34 @@ def _age_applies(meta: dict, age: int) -> bool:
     return int(meta.get("min_age", 0)) <= age <= int(meta.get("max_age", 120))
 
 
+def doc_meta(doc_id: str) -> dict | None:
+    return next((c.meta for c in load_chunks() if c.doc_id == doc_id), None)
+
+
 def excluded_by_age(doc_id: str, age: int) -> bool:
     """True nếu guideline `doc_id` tồn tại nhưng nằm ngoài khoảng tuổi áp dụng."""
-    meta = next((c.meta for c in load_chunks() if c.doc_id == doc_id), None)
+    meta = doc_meta(doc_id)
     return meta is not None and not _age_applies(meta, age)
 
 
-def _matches(chunk: Chunk, gender: Gender | None, age: int | None, cancer_types: set[CancerType] | None) -> bool:
+def _matches(
+    chunk: Chunk,
+    gender: Gender | None,
+    age: int | None,
+    cancer_types: set[CancerType] | None,
+    audiences: set[str] | None = None,
+    risk_levels: set[str] | None = None,
+) -> bool:
     meta = chunk.meta
     if gender is not None and meta.get("gender") not in {gender.value, "any"}:
         return False
     if age is not None and not _age_applies(meta, age):
         return False
     if cancer_types and meta.get("cancer_type") not in {c.value for c in cancer_types} | {"other"}:
+        return False
+    if audiences and meta.get("audience", "any") not in audiences | {"any"}:
+        return False
+    if risk_levels and meta.get("risk_level") not in risk_levels | {"any"}:
         return False
     return True
 
@@ -135,11 +150,15 @@ def retrieve(
     gender: Gender | None = None,
     age: int | None = None,
     cancer_types: set[CancerType] | None = None,
+    audiences: set[str] | None = None,
+    risk_levels: set[str] | None = None,
     k: int | None = None,
     dense: bool = True,
 ) -> RetrievalResult:
+    """`audiences`: chỉ lấy tài liệu cho đối tượng này (+ `any`), vd. Navigator chỉ {"patient"}.
+    `risk_levels`: chỉ lấy tài liệu thuộc nhóm nguy cơ này (+ `any`). None = không lọc."""
     k = k or settings.rag_top_k
-    pool = [c for c in load_chunks() if _matches(c, gender, age, cancer_types)]
+    pool = [c for c in load_chunks() if _matches(c, gender, age, cancer_types, audiences, risk_levels)]
     if not pool or not query.strip():
         return RetrievalResult(sources=[], mode="empty", dense_status="skipped")
     by_id = {c.id: c for c in pool}

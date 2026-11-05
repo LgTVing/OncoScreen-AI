@@ -21,3 +21,22 @@ def test_long_section_splits_with_source_metadata():
 def test_ingest_requires_provenance_metadata():
     with pytest.raises(ValueError, match="thiếu metadata"):
         validate_metadata(Path("missing.md"), {"cancer_type": "breast"})
+
+
+_META = {"cancer_type": "breast", "source": "S", "url": "u", "gender": "female", "risk_level": "high", "language": "vi"}
+
+
+def test_audience_must_be_known():
+    with pytest.raises(ValueError, match="audience"):
+        validate_metadata(Path("x.md"), {**_META, "audience": "public"})
+
+
+def test_non_vietnamese_document_must_be_clinician_only():
+    # Nội dung cho người dân phải bằng tiếng Việt (CLAUDE.md); tài liệu tiếng Anh chỉ cho Copilot.
+    with pytest.raises(ValueError, match="clinician"):
+        validate_metadata(Path("x.md"), {**_META, "language": "en"})
+    with pytest.raises(ValueError, match="clinician"):
+        validate_metadata(Path("x.md"), {**_META, "language": "en", "audience": "patient"})
+    assert (
+        validate_metadata(Path("x.md"), {**_META, "language": "en", "audience": "clinician"})["audience"] == "clinician"
+    )

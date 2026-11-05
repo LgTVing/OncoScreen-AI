@@ -80,3 +80,13 @@ def test_bm25_cache_is_bounded():
     for i in range(r.BM25_CACHE_SIZE + 5):
         r._bm25_for(chunks[: (i % len(chunks)) + 1] + chunks[:1] * (i // len(chunks)))
     assert len(r._bm25_cache) <= r.BM25_CACHE_SIZE
+
+
+def test_audience_and_risk_filters():
+    all_docs = {c.doc_id: c.meta for c in load_chunks()}
+    high = {d for d, m in all_docs.items() if m["risk_level"] == "high"}
+    assert high, "kho cần có tài liệu nguy cơ cao để kiểm tra"
+    result = retrieve("tầm soát ung thư gan phổi", risk_levels={"average", "elevated"}, dense=False)
+    assert result.sources and not {s.doc_id for s in result.sources} & high
+    patient_only = retrieve("tầm soát", audiences={"patient"}, k=50, dense=False)
+    assert all(all_docs[s.doc_id].get("audience", "any") in {"patient", "any"} for s in patient_only.sources)
