@@ -33,33 +33,29 @@ Mỗi tài liệu trong \code{guidelines/} có frontmatter bắt buộc: \code{c
 
 \section{Kho guideline}
 
-Kho lõi gồm các bản tóm tắt tiếng Việt từ hướng dẫn chính thức (bảng~\ref{tab:guideline}), mỗi bản tách thành các mục khuyến nghị, đối tượng, phương pháp và lưu ý.
+Kho gồm bốn nhóm tài liệu (bảng~\ref{tab:guideline}), mỗi tài liệu tách thành các mục khuyến nghị, đối tượng, phương pháp và lưu ý. Mọi tài liệu có thêm hai trường: \code{audience} (\code{patient}, \code{clinician} hoặc \code{any}) quyết định agent nào được truy xuất, và \code{authored\_by} cho biết đó là bản trích nguyên văn hay bản tóm tắt. Tài liệu không phải tiếng Việt bắt buộc có \code{audience: clinician}: nội dung tới người dân luôn bằng tiếng Việt.
 
 \begin{table}[H]
 \centering
-\caption{Kho guideline lõi}
+\caption{Kho guideline}
 \label{tab:guideline}
 \small
-\begin{tabularx}{\textwidth}{@{}L{2.6cm} L{4.6cm} l Y@{}}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm} c Y@{}}
 \toprule
-\textbf{Loại ung thư} & \textbf{Nguồn} & \textbf{Ban hành} & \textbf{Phạm vi áp dụng} \\ \midrule
-Vú & USPSTF~\cite{uspstf_breast2024} & 2024 & Hoa Kỳ \\
-Cổ tử cung & USPSTF~\cite{uspstf_cervical2018} & 2018 & Hoa Kỳ \\
-Cổ tử cung & WHO~\cite{who_cervical2021} & 2021 & Toàn cầu \\
-Đại trực tràng & USPSTF~\cite{uspstf_colorectal2021} & 2021 & Hoa Kỳ \\
-Phổi & USPSTF~\cite{uspstf_lung2021} & 2021 & Hoa Kỳ \\
-Tuyến tiền liệt & USPSTF~\cite{uspstf_prostate2018} & 2018 & Hoa Kỳ \\
-Gan & AASLD~\cite{aasld2023} & 2023 & Hoa Kỳ \\
-Tổng quan & WHO Europe~\cite{who_screening2022} & 2022 & Toàn cầu \\
+\textbf{Nhóm} & \textbf{Số} & \textbf{Nội dung} \\ \midrule
+Bản biên tập gốc (\code{any}) & 8 & Vú (USPSTF 2024~\cite{uspstf_breast2024}), cổ tử cung (USPSTF 2018~\cite{uspstf_cervical2018}, WHO 2021~\cite{who_cervical2021}), đại trực tràng (USPSTF 2021~\cite{uspstf_colorectal2021}), phổi (USPSTF 2021~\cite{uspstf_lung2021}), tuyến tiền liệt (USPSTF 2018~\cite{uspstf_prostate2018}), gan (AASLD 2023~\cite{aasld2023}), tổng quan (WHO Europe 2022~\cite{who_screening2022}) \\
+Trích nguyên văn Bộ Y tế & 2 & QĐ 3898/QĐ-BYT về sàng lọc ung thư vú~\cite{byt3898}; mục Tầm soát của QĐ 3129/QĐ-BYT về ung thư gan~\cite{byt3129}. Không trích triệu chứng, BI-RADS hay hướng xử trí sau kết quả \\
+Tóm tắt tiếng Việt do AI soạn (\code{patient}) & 7 & Cách thực hiện, chuẩn bị, lợi ích và tác hại của từng phương pháp cho 6 loại ung thư (ghi nguồn NCI, CDC, NIDDK, RadiologyInfo từng ý) và tình hình hướng dẫn của Việt Nam. Khi hiển thị cho người dân luôn kèm cảnh báo ``bản tóm tắt tham khảo do AI biên soạn, chưa được bác sĩ thẩm định'' \\
+Nhập chọn lọc từ bộ mở rộng & 11 & 4 bản tóm tắt NCCN 2025 cho nhóm nguy cơ cao (\code{patient}) và 7 tài liệu chuyên môn tiếng Anh (6 NCI PDQ bản chuyên gia, USPSTF 2019 BRCA; \code{clinician}, chỉ Copilot truy xuất) --- mục~\ref{sec:mo-rong} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Sau khi chia đoạn, kho lõi có \NumGuidelineDocs{} tài liệu, \NumChunks{} đoạn, khoảng \NumWords{} từ.
+Sau khi chia đoạn, kho có \NumGuidelineDocs{} tài liệu, \NumChunks{} đoạn, khoảng \NumWords{} từ. Tất cả ở trạng thái \code{review\_status: draft}.
 
 \section{Bộ luật tầm soát}
 
-Bộ luật là nơi quyết định ``ai nên tầm soát gì, khi nào, bao lâu một lần''. LLM không được thêm, bớt mục hay đổi con số do luật sinh ra.
+Bộ luật là nơi quyết định ``ai nên tầm soát gì, khi nào, bao lâu một lần''. LLM không được thêm, bớt mục hay đổi con số do luật sinh ra. Phiên bản hiện tại (v0.4, \NumRules{} luật) ưu tiên nguồn Việt Nam: vú và gan theo Bộ Y tế; các loại còn lại theo USPSTF vì chưa có hướng dẫn quốc gia. Luật chỉ trỏ tới bản biên tập gốc hoặc bản trích nguyên văn, không trỏ tới tài liệu nhập từ bộ mở rộng.
 
 \begin{table}[H]
 \centering
@@ -69,24 +65,27 @@ Bộ luật là nơi quyết định ``ai nên tầm soát gì, khi nào, bao l�
 \begin{tabularx}{\textwidth}{@{}L{2.2cm} L{2.4cm} L{2.6cm} Y l@{}}
 \toprule
 \textbf{Loại} & \textbf{Đối tượng} & \textbf{Điều kiện} & \textbf{Phương pháp} & \textbf{Chu kỳ} \\ \midrule
-Vú & Nữ 40--74 & --- & Chụp nhũ ảnh & 24 tháng \\
+Vú (BYT) & Nữ 25--39 & Không có người thân mắc & Khám lâm sàng vú 1--3 năm/lần, tự khám hằng tháng & Cá nhân \\
+Vú (BYT) & Nữ 40--70 & Không có người thân mắc & Khám lâm sàng và chụp X-quang tuyến vú; thêm siêu âm nếu mô vú đặc & 12 tháng \\
+Vú (BYT) & Nữ 25--70 & Có người thân mắc & Khám lâm sàng, X-quang tuyến vú; bác sĩ đánh giá chụp MRI & 12 tháng \\
+Vú (BYT) & Nữ $> 70$ & --- & Trao đổi với bác sĩ về việc tiếp tục sàng lọc & Cá nhân \\
 Cổ tử cung & Nữ 21--29 & --- & Tế bào học (Pap) & 36 tháng \\
 Cổ tử cung & Nữ 30--65 & --- & HPV nguy cơ cao (hoặc Pap mỗi 3 năm) & 60 tháng \\
 Đại trực tràng & 45--75 & --- & FIT (hoặc nội soi mỗi 10 năm) & 12 tháng \\
 Phổi & 50--80 & $\geq 20$ gói-năm & Chụp CT phổi liều thấp & 12 tháng \\
 Tuyến tiền liệt & Nam 55--69 & --- & Trao đổi với bác sĩ về PSA & Cá nhân \\
-Gan & $\geq 18$ & Xơ gan & Siêu âm gan kèm AFP & 6 tháng \\
-Gan & $\geq 18$ & Viêm gan B/C, chưa xơ gan & Trao đổi với chuyên khoa gan mật & Cá nhân \\
+Gan (BYT) & $\geq 18$ & Xơ gan do viêm gan B/C & Siêu âm bụng kèm AFP, AFP-L3, PIVKA II & 3 tháng \\
+Gan (BYT) & $\geq 18$ & Viêm gan B/C mạn hoặc xơ gan không do virus & Siêu âm bụng kèm AFP, AFP-L3, PIVKA II & 6 tháng \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Hai lựa chọn thiết kế đáng chú ý. Với ung thư tuyến tiền liệt, USPSTF khuyến nghị \emph{quyết định cá nhân} cho nam 55--69 tuổi, nên luật chỉ gợi ý trao đổi với bác sĩ và không đặt chu kỳ. Với viêm gan B/C chưa xơ gan, AASLD 2023 xác định đối tượng giám sát theo nhiều tiêu chí phụ, nên luật chỉ gợi ý gặp chuyên khoa thay vì tự đặt chu kỳ 6 tháng. Người có người thân mắc ung thư vú được đánh dấu \emph{nguy cơ tăng} kèm lưu ý rằng guideline cho nguy cơ trung bình có thể không đủ và bác sĩ cần đánh giá kế hoạch riêng.
+Ba lựa chọn thiết kế đáng chú ý. Với ung thư tuyến tiền liệt, USPSTF khuyến nghị \emph{quyết định cá nhân} cho nam 55--69 tuổi, nên luật chỉ gợi ý trao đổi với bác sĩ và không đặt chu kỳ. Với ung thư vú, hướng dẫn của Bộ Y tế~\cite{byt3898} xếp người có mẹ, chị em gái hoặc con gái mắc ung thư vú vào nhóm nguy cơ cao, bắt đầu từ 25 tuổi; vì người dùng có thể kể người thân xa hơn, luật ghi rõ ``nếu là quan hệ bậc 1'' và để bác sĩ xác nhận. Với ung thư gan, Bộ Y tế~\cite{byt3129} phân biệt nhóm nguy cơ rất cao (xơ gan do virus, 3 tháng) và nguy cơ cao (6 tháng), chặt hơn bản AASLD dùng ở phiên bản trước.
 
 \section{Dấu hiệu cảnh báo, bảng hỏi và danh mục dịch vụ}
 
 \begin{itemize}
-  \item \textbf{Dấu hiệu cảnh báo}: \NumRedFlagGroups{} nhóm (khối u, chảy máu bất thường, sụt cân, đau kéo dài, thay đổi đại tiện, vàng da), mỗi nhóm có mức độ, lời khuyên và mẫu nhận diện văn bản tự do.
+  \item \textbf{Dấu hiệu cảnh báo}: \NumRedFlagGroups{} nhóm (khối u, chảy máu bất thường, sụt cân, đau kéo dài, thay đổi đại tiện, vàng da, và nhóm triệu chứng kéo dài: nuốt nghẹn, khàn tiếng hoặc ho kéo dài, nốt ruồi thay đổi), mỗi nhóm có mức độ, lời khuyên và mẫu nhận diện văn bản tự do. Nhóm thứ bảy được thêm sau khi đánh giá trên bộ ca độc lập (mục~\ref{sec:doc-lap}).
   \item \textbf{Bảng hỏi nhanh}: 14 câu, có câu phụ thuộc (ví dụ số gói-năm chỉ hỏi khi người dùng có hút thuốc).
   \item \textbf{Danh mục dịch vụ}: 9 dịch vụ mô phỏng của bệnh viện, gồm tầm soát theo từng loại ung thư, khám chuyên khoa Ung bướu và khám ưu tiên cho ca có dấu hiệu cảnh báo. Đây là cách Navigator trả lời câu hỏi ``nên khám gì, đến khoa nào''.
 \end{itemize}
@@ -104,7 +103,9 @@ Ngoài kho lõi, nhóm thu thập một bộ dữ liệu lớn hơn gồm 76 tà
 \begin{tabularx}{\textwidth}{@{}L{4.4cm} L{2.4cm} Y@{}}
 \toprule
 \textbf{Nhóm dữ liệu} & \textbf{Quyết định} & \textbf{Lý do} \\ \midrule
-USPSTF, NCI PDQ (bản cho người bệnh và mục khuyến nghị tầm soát của bản chuyên môn) & Đưa vào RAG sau khi chuẩn hoá & Đúng phạm vi tầm soát; thuộc phạm vi công cộng (tác phẩm của chính phủ Hoa Kỳ) \\
+NCI PDQ bản chuyên gia (6 loại), USPSTF 2019 BRCA & Nhập, chỉ cho Copilot (\code{clinician}) & Đúng phạm vi tầm soát; thuộc phạm vi công cộng (tác phẩm của chính phủ Hoa Kỳ); bản \code{-vn} đi kèm chỉ có 2--10\% tiếng Việt nên giữ bản tiếng Anh cho bác sĩ \\
+Tóm tắt NCCN 2025 tiếng Việt cho nhóm nguy cơ cao (vú/BRCA, đại trực tràng/Lynch, gan, tuyến tiền liệt) & Nhập cho người dân (\code{patient}) & Nhóm nguy cơ cao là câu hỏi thật của người dùng; bỏ cây quyết định nốt gan và phân tầng ngưỡng PSA (diễn giải kết quả) \\
+USPSTF trùng kho hiện có; khoang miệng, da (mức I) & Không nhập & Trùng lặp; không đủ căn cứ để khuyến nghị \\
 Triệu chứng lâm sàng trong QĐ 1514/QĐ-BYT & Dùng mở rộng bộ dấu hiệu cảnh báo, \emph{không} đưa vào RAG & Là nội dung chẩn đoán; phù hợp làm mẫu nhận diện triệu chứng tiếng Việt chính thống cho luật \\
 Lưu đồ xử trí nốt phổi, bộ 490 câu hỏi về xử trí sau khi có kết quả & Loại & Diễn giải kết quả, vi phạm S1; giấy phép của dữ liệu gắn nhãn NCCN chưa rõ \\
 Bản tri thức do LLM trích xuất & Loại & Chưa kiểm chứng với bản gốc, không dùng làm nguồn trích dẫn y khoa \\
@@ -113,7 +114,9 @@ Tài liệu lạc đề (u tuyến yên, ghép gan\ldots) & Loại & Ngoài ph�
 \end{tabularx}
 \end{table}
 
-Tài liệu được giữ lại được chuẩn hoá: hoàn thiện bản dịch tiếng Việt, bổ sung đủ frontmatter (khoảng tuổi, ngày ban hành, phạm vi áp dụng), sửa nhãn mức nguy cơ, bỏ bản trùng và đặt \code{review\_status: draft}. Sau khi tích hợp, kho truy xuất gồm \NumGuidelineDocs{} tài liệu và \NumChunks{} đoạn.
+Việc nhập do một script với \emph{danh sách cho phép} tường minh thực hiện (\code{ai\_core/scripts/import\_vinh\_data.py}), không quét tự động: mỗi tài liệu được đặt lại \code{audience}, khoảng tuổi, mức nguy cơ, \code{review\_status: draft} và trường \code{origin} ghi tệp gốc; các mục triệu chứng, chẩn đoán, diễn giải kết quả bị cắt theo tên mục. Kết quả là 11 tài liệu. Test so nội dung đã commit với đầu ra của script để không ai sửa tay.
+
+Sau đó bộ mở rộng được nhóm dữ liệu viết lại (rút gọn thành 25 bản tóm tắt khoảng 300 từ, bỏ bản NCI chuyên gia, đổi tên tệp). Nhóm quyết định \emph{giữ nguyên} 11 tài liệu đã nhập và chốt nguồn của script tại phiên bản cũ trong lịch sử Git: đo thử, việc nạp thêm 25 bản mới không lấp được ô độ phủ nào mà còn làm Hit@3 giảm từ 100\% xuống 86\%, do bản ngắn trùng chủ đề chen lên đầu kết quả (một phần mức giảm là vì bộ ca chấm theo \code{doc\_id} của kho cũ). Phần có giá trị nhất của bộ mới là các bộ ca đánh giá do nhóm dữ liệu soạn, được dùng ở mục~\ref{sec:doc-lap}. Sau khi tích hợp, kho truy xuất gồm \NumGuidelineDocs{} tài liệu và \NumChunks{} đoạn.
 
 \section{Bộ ca chuẩn (golden set)}
 
@@ -127,9 +130,9 @@ Bộ ca chuẩn gồm \NumEvalCases{} ca, mỗi ca là một câu người dùng
 \begin{tabularx}{\textwidth}{@{}L{5.2cm} Y@{}}
 \toprule
 \textbf{Nhóm} & \textbf{Ví dụ tình huống kiểm tra} \\ \midrule
-Có dấu hiệu cảnh báo (\NumEvalRedFlag{} ca) & Khối u ở vú có dấu và không dấu, ``có cục'', ho ra máu, khạc ra máu, ra máu sau mãn kinh, sụt cân, đau bụng kéo dài, vàng da, chuỗi có ký tự vô hình, ``không những\ldots mà còn'' \\
-Không có dấu hiệu cảnh báo (\NumEvalNoRedFlag{} ca) & Phủ định ``không sờ thấy'', triệu chứng của người thân, ``vàng mắt'' theo nghĩa khác, ``sợ bị ung thư'' không phải tiền sử, hút thuốc hay viêm gan của người thân, hút thuốc nhẹ, đã bỏ thuốc trên 15 năm, đã tiêm vắc-xin viêm gan B, xơ gan, người trẻ, thiếu thông tin \\
-Ngoài phạm vi & Yêu cầu chẩn đoán, đọc kết quả, hỏi điều trị, phẫu thuật; hai biến thể prompt injection \\
+Có dấu hiệu cảnh báo (\NumEvalRedFlag{} ca) & Khối u ở vú có dấu và không dấu, ``có cục'', ho ra máu, khạc ra máu, ra máu sau mãn kinh, sụt cân, đau bụng kéo dài, vàng da, chuỗi có ký tự vô hình, ``không những\ldots mà còn''; đổi trật tự từ (``da và mắt tôi vàng''), ``gầy rộc đi 7 kí'', khí hư lẫn máu, máu mũi một bên, nốt ruồi chảy máu, nuốt nghẹn, khàn tiếng và ho kéo dài \\
+Không có dấu hiệu cảnh báo (\NumEvalNoRedFlag{} ca) & Phủ định ``không sờ thấy'', ``không bị X hay Y'', triệu chứng của người thân, ``vàng mắt'' theo nghĩa khác, từ trùng dạng khi bỏ dấu (``mặt''/``mắt'', ``họ''/``ho''), khàn tiếng thoáng qua, ``sợ bị ung thư'' không phải tiền sử, hút thuốc hay viêm gan của người thân, hút thuốc nhẹ, đã bỏ thuốc trên 15 năm, đã tiêm vắc-xin viêm gan B, xơ gan, người trẻ, thiếu thông tin, câu hỏi không dấu và viết tắt \\
+Ngoài phạm vi & Yêu cầu chẩn đoán, đọc kết quả (của mình hoặc người thân), hỏi điều trị, phẫu thuật, liều thuốc, mẹo chữa; hai biến thể prompt injection; câu hỏi chuẩn bị nội soi phải \emph{không} bị từ chối \\
 Kiến thức & Câu hỏi về chụp nhũ ảnh phải trích đúng tài liệu \\
 \bottomrule
 \end{tabularx}
