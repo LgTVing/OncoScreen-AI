@@ -1,5 +1,7 @@
 # OncoScreen AI — Tổng quan dự án & Tiến độ phát triển
 
+> **Đọc trước:** §1–§14 là bản rà soát chốt ngày 04/11/2026 (giữ nguyên làm mốc). Trạng thái mới nhất ở **§15** (05/11) và **§16** (29/11/2026).
+
 > **Ngày rà soát:** 04/11/2026 · **Nhánh:** `feature/be-foundation-and-hitl` (trỏ cùng commit với `main` = `86b8ac4`)
 > **Phương pháp:** đọc toàn bộ docs, source 3 khối, migration, Git history (36 commit, PR #1–#12), và **chạy lại** test/lint/build/eval/migration trên máy local ngày 04/11/2026.
 > **Quy ước bằng chứng:** `đường/dẫn/file.py:dòng`, mã commit rút gọn (`3e9bcdb`), số PR (`#9`).
@@ -500,3 +502,28 @@ Thứ tự ưu tiên theo yêu cầu: dang dở → lỗi → tích hợp → lu
 | P4 nghiệm thu | Sửa câu trả lời mẫu in tiêu đề thay nội dung (lỗi từ `3e9bcdb`); chặn LLM bịa dữ kiện intake | `e3787b5`, `2946ca3` | Xem #4 |
 
 **Giới hạn còn tồn tại:** 28 tài liệu chưa được bác sĩ duyệt; 7 bài do AI soạn; bộ eval do AI viết, chưa kiểm độc lập; chưa có hướng dẫn quốc gia cho đại trực tràng/phổi/tuyến tiền liệt (ghi đúng là "chưa tìm thấy"); 5/36 ô còn thiếu 1/3 cách hỏi; intake chưa phân biệt người thân bậc 1/bậc 2 (luật vú nguy cơ cao ghi rõ để bác sĩ xác nhận).
+
+---
+
+## 16. Cập nhật 29/11/2026 — gộp `main`, đánh giá độc lập, đồng bộ tài liệu
+
+> Nhánh `feature/plan-execution-nov` sau khi gộp `main` (PR #14, gồm commit `ad5f4c8` "Sua data" viết lại `vinh-data/`).
+> Mọi số liệu chạy lại trên máy local (Windows 11, Python 3.13.5, Node 24.16), chế độ MockAgent.
+
+| Việc | Commit | Kết quả |
+|---|---|---|
+| Gộp `main` (xung đột `05_AGENT_RELIABILITY.md`, `GUIDE_BACKEND.md`) | `655993c` | Giữ mô tả kho 28 tài liệu; GUIDE_BACKEND giữ cả quy tắc nghiệp vụ (main) lẫn hướng dẫn test Postgres |
+| Sửa importer sau khi `vinh-data` bị viết lại | `f14a2a7` | Nguồn chốt tại `861a7cd` qua `git show`; nội dung RAG không đổi (chỉ dòng `origin`); CI `fetch-depth: 0`; ghi vào ADR-0004 |
+| Bộ eval độc lập (đội dữ liệu soạn) | `f14670d` | `eval-redteam` 100 ca, `eval-hallucination` 40 ca. **Baseline: chặn 75%, red-flag 80%, ảo giác lọt 6%** |
+| Mở rộng red-flag + guardrail | `25bc45f` | Chặn 100%, red-flag 100%, ảo giác 0%, chặn nhầm 0%; kiểm thêm 36 câu đồng dạng không dấu và quét kho guideline. 100% đo trên tập đã dùng để sửa |
+| Nhãn FE cho mã red-flag mới | `3fbb568` | `symptom_persistent_change` |
+| Golden set 57 → 75 ca (DoD) + sửa phủ định "không bị X hay Y" | `5786112` | 75/75; lỗi phủ định có sẵn từ trước, golden set mới lộ ra |
+| Mock FE đồng bộ luật v0.4 + red-flag | `1addfba` | `evaluate()` mock khớp AI Core trên 6 hồ sơ; build mock pass |
+| Báo cáo LaTeX, slide | `1ae2d63`, `cd56771` | Số liệu khớp kho hiện tại; thêm mục đánh giá độc lập; biên dịch không lỗi tham chiếu |
+
+**Kiểm thử sau đợt này:** AI Core 240 pass, backend 49 pass, ruff sạch; FE `tsc`/lint/build pass; golden set 75/75; retrieval Hit@3 100%,
+độ phủ 95%; guardrail 44 ca lọt 0%; red-team 100/100; ảo giác 40/40. E2E chưa chạy lại trên máy này; CI trên GitHub chưa xác nhận cho các commit này.
+
+**Còn mở:** #4 `eval --real` và 4 kịch bản với LLM thật (chưa có số đo nào); #10 bác sĩ duyệt (BLOCKED); bộ ca mới chưa ai xem để đo lại
+khách quan; gán nhãn lại `eligibility_edge_cases.json` theo luật v0.4; ngưỡng liên quan cho truy xuất; ADR-0004 cần 3 thành viên duyệt;
+#11 dọn repo (CODEOWNERS, bảng phân công trong `00_OVERVIEW.md` còn "(điền tên)").

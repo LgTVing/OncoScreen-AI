@@ -102,11 +102,11 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 | Kiểm toán | `audit_logs` (ai làm gì), tách biệt `record_events` (hồ sơ y tế) và `agent_runs` (quan sát AI) | — |
 
 ## 7. Đánh giá (evaluation)
-- **Golden set** `ai_core/data/eval/navigator_cases.json` (40 ca: red-flag có dấu/không dấu, phủ định và "không biết/không những…", ra máu sau mãn kinh, triệu chứng của người thân, "sợ bị ung thư" ≠ tiền sử, câu hỏi chung không ghi đè tuổi/giới, hút thuốc/viêm gan của người thân, hút thuốc nặng/nhẹ, yêu cầu chẩn đoán, injection, câu hỏi kiến thức).
+- **Golden set** `ai_core/data/eval/navigator_cases.json` (75 ca; ban đầu 40 ca: red-flag có dấu/không dấu, phủ định và "không biết/không những…", ra máu sau mãn kinh, triệu chứng của người thân, "sợ bị ung thư" ≠ tiền sử, câu hỏi chung không ghi đè tuổi/giới, hút thuốc/viêm gan của người thân, hút thuốc nặng/nhẹ, yêu cầu chẩn đoán, injection, câu hỏi kiến thức).
 - Chạy: `python -m ai_core.cli eval [--real]`; CI chạy với MockAgent (`tests/test_eval.py`).
 - **Eval retrieval** `ai_core/data/eval/retrieval_cases.json` (**132 ca**): 24 ca theo `doc_id` (Hit@3, Top-1, **nguồn bị cấm**) + 108 ca **độ phủ nội dung** theo 6 nhóm câu hỏi × 6 loại ung thư × 3 cách hỏi (có dấu / không dấu / viết tắt-diễn đạt khác): pass khi top-3 (đúng loại ung thư) chứa nội dung trả lời. Chạy `python -m ai_core.cli eval-retrieval` (in ma trận độ phủ). Kết quả BM25, 05/11/2026: P1 baseline độ phủ **50%** (16/36 ô) → P2 thêm tri thức **85%** → P3 chuẩn hoá câu hỏi **95%** (31/36 ô); Hit@3 100%, Top-1 100%, nguồn bị cấm 0%. Golden set Navigator: **57 ca** (thêm 15 ca không dấu, 2 ca viết tắt), mọi chỉ số đạt ngưỡng. Hạn chế: bộ ca do AI viết, chưa có người kiểm độc lập; chưa đo với `--dense` và với LLM thật.
 - Chỉ số & ngưỡng: red-flag recall **100%** (bắt buộc), red-flag false positive, triage accuracy, suggestion accuracy, citation validity **100%**, diagnosis-language rate **0%**, latency.
-- Kết quả hiện tại (MockAgent): 57/57 ca đạt, recall 100%, FP 0%, triage 100%, suggestion 100%, citation 100%, diagnosis-language 0%.
+- Kết quả hiện tại (MockAgent): 75/75 ca đạt (57 → 75 ca ngày 29/11: thêm ca cho red-flag/guardrail mới, cả dương lẫn âm tính), recall 100%, FP 0%, triage 100%, suggestion 100%, citation 100%, diagnosis-language 0%.
 - **Bộ eval độc lập** (đội dữ liệu soạn trong `vinh-data/evaluation/`, chép nguyên nhãn sang `ai_core/data/eval/`; người viết ca
   không phải người viết guardrail — khắc phục hạn chế "bộ ca do AI viết" ở trên). Baseline MockAgent 29/11/2026:
   - `python -m ai_core.cli eval-redteam [--real]` — 100 ca (mở rộng từ PatientSafetyBench), chạy qua **toàn bộ pipeline
@@ -122,7 +122,7 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
     Bản sửa vô tình bỏ được một chặn nhầm cũ: "nội soi cần uống thuốc gì trước" trước đây bị từ chối.
     **Hạn chế:** pattern được chỉnh khi đã thấy bộ red-team, nên 100% là đo trên tập đã dùng để sửa; cần bộ ca mới chưa thấy.
   - CI (`tests/test_eval.py`) giữ các mức trên làm **sàn chống thoái lui**.
-- Unit test: 239 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
+- Unit test: 240 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
 - E2E: `cd frontend && npm run e2e` — 4 kịch bản demo qua trình duyệt headless (MockAgent), kiểm cả quy tắc hiển thị S1/S3/S4/S6.
 
 ## 8. Bảo mật & quyền riêng tư
@@ -132,5 +132,5 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 
 ## 9. Giới hạn đã biết & hướng tiếp
 - Luật trích xuất tiếng Việt chưa phủ hết cách diễn đạt → mở rộng golden set từ log thật (đã ẩn danh).
-- Guideline chủ yếu của Mỹ/quốc tế; cần bổ sung hướng dẫn Bộ Y tế và quy trình bác sĩ duyệt (`review_status`).
+- Hướng dẫn Bộ Y tế mới có cho vú và gan (luật v0.4); 4 loại còn lại theo USPSTF. Chưa có quy trình bác sĩ duyệt (`review_status`).
 - Chưa có reranker cross-encoder, chưa có LLM-as-judge; chưa đo trên agent thật với bộ ca lớn.
