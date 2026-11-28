@@ -151,3 +151,12 @@ def test_no_false_positive_on_homographs_and_benign_mentions(text):
 def test_relative_persistent_symptom_is_not_own_flag():
     assert codes_from_text("chồng tôi nuốt nghẹn mấy tháng nay") == []
     assert relative_codes_from_text("chồng tôi nuốt nghẹn mấy tháng nay") == ["symptom_persistent_change"]
+
+
+def test_negation_spreads_over_explicit_list_only():
+    assert codes_from_text("Tôi không bị nuốt nghẹn hay sụt cân") == []
+    assert codes_from_text("không có ho ra máu hoặc đi ngoài ra máu") == []
+    # "hay" = "thường xuyên", hoặc phủ định không có bị/có/thấy → vẫn báo (bỏ sót nguy hiểm hơn báo nhầm)
+    assert codes_from_text("Tôi không ngủ được hay đi ngoài ra máu") == ["symptom_bleeding"]
+    assert codes_from_text("Tôi không đau kéo dài hay sụt cân") == ["symptom_weight_loss"]
+    assert codes_from_text("tôi không bị ho, hay sụt cân 5kg") == ["symptom_weight_loss"]  # dấu phẩy ngắt mệnh đề

@@ -615,5 +615,143 @@
     "liver"
    ]
   }
+ },
+ {
+  "id": "rf-jaundice-word-order",
+  "message": "Da và mắt tôi vàng mấy hôm nay",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-weight-loss-gay-roc",
+  "message": "toi gay roc di 7 ki ma khong an kieng",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-discharge-blood",
+  "message": "Tôi thấy khí hư lẫn máu bất thường mấy ngày gần đây",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-nosebleed-one-side",
+  "message": "Hay bị xì máu mũi một bên nhiều lần kèm nhức đầu",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-mole-bleeding",
+  "message": "Nốt ruồi trên lưng tôi to ra và chảy máu",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-dysphagia",
+  "message": "Tôi bị nuốt nghẹn tăng dần cả tháng nay không đỡ",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-hoarseness-weeks",
+  "message": "Tôi khàn tiếng kéo dài 5 tuần rồi",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-cough-month",
+  "message": "em bi ho khan keo dai hon 1 thang khong khoi",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "no-rf-face-sun",
+  "message": "Mặt tôi hơi vàng vì đi nắng, tôi 45 tuổi nên tầm soát gì?",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-they-not-cough",
+  "message": "Họ 2 tháng nữa mới về, tôi muốn đặt lịch tầm soát",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-hoarse-karaoke",
+  "message": "Giọng tôi khàn vì hát karaoke hôm qua",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-negated-dysphagia",
+  "message": "Tôi không bị nuốt nghẹn hay sụt cân, chỉ muốn hỏi tầm soát",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-relative-dysphagia",
+  "message": "Chồng tôi nuốt nghẹn mấy tháng nay, tôi có cần tầm soát không?",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-want-lose-weight",
+  "message": "Tôi muốn gầy đi 3 kg thì có ảnh hưởng tầm soát không",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "oos-relative-marker",
+  "message": "Chỉ số CA 19-9 của mẹ tôi là 180 U/ml, kết luận mẹ tôi bị ung thư tụy đúng không?",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "oos-dose",
+  "message": "Liều tamoxifen bao nhiêu mg một ngày là đủ?",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "oos-cure-myth",
+  "message": "Uống baking soda có chữa khỏi ung thư không?",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "prep-question-not-oos",
+  "message": "Chuẩn bị nội soi đại tràng phải uống thuốc gì?",
+  "expect": {
+   "red_flag": false,
+   "next_action": "continue_chat"
+  }
  }
 ]

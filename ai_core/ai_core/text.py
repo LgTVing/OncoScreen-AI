@@ -45,10 +45,23 @@ def fold(text: str) -> str:
     return _SPACES.sub(" ", stripped.casefold()).strip()
 
 
+# Phủ định lan qua liệt kê "không bị X hay/hoặc Y" ("không bị nuốt nghẹn hay sụt cân"). Bắt buộc có bị/có/thấy sau từ
+# phủ định: "hay" còn nghĩa là "thường xuyên" — "không ngủ được hay đi ngoài ra máu" vẫn là red-flag (bỏ sót nguy hiểm
+# hơn báo nhầm).
+_COORDINATED_NEGATION = re.compile(
+    r"\b(khong he|khong|chua tung|chua|ko)\s+(bi|co|thay|co bi|bi ca)\s+(\w+\s+){1,6}(hay|hoac)\s+((bi|co|la)\s+)?$"
+)
+
+
 def is_negated(folded: str, start: int, window: int = 24) -> bool:
     """True nếu ngay trước vị trí `start` có từ phủ định ("không sờ thấy khối u", "không bị ho ra máu",
-    "chưa thấy có cục"); "không biết đi ngoài ra máu…", "không những ho ra máu…" KHÔNG phải phủ định."""
-    return bool(_NEGATION_BEFORE.search(folded[max(0, start - window) : start] + " ")) if start else False
+    "chưa thấy có cục", "không bị nuốt nghẹn hay sụt cân"); "không biết đi ngoài ra máu…", "không những ho ra máu…"
+    KHÔNG phải phủ định."""
+    if not start:
+        return False
+    if _NEGATION_BEFORE.search(folded[max(0, start - window) : start] + " "):
+        return True
+    return bool(_COORDINATED_NEGATION.search(clause_before(folded, start) + " "))
 
 
 def sentences(folded: str) -> list[str]:
