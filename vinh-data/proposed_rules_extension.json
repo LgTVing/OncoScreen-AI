@@ -1,0 +1,114 @@
+{
+  "version": "1.0-fhir-cql-proposal",
+  "description": "Đề xuất mở rộng luật tầm soát cho ai_core/data/screening_rules.json rút trích từ các chuẩn HL7 FHIR/CQL (cqframework/lcs-cds, WHO SMART Guidelines) và NCCN/Châu Á. Không làm thay đổi file gốc của ai_core.",
+  "provenance": [
+    {
+      "source": "cqframework/lcs-cds (LungCancerScreening.cql)",
+      "url": "https://github.com/cqframework/lcs-cds/blob/master/input/cql/LungCancerScreening.cql",
+      "extracted_logic": [
+        "Inclusion: age 50-80 (USPSTF 2021 update from 55-80), pack_years >= 20, current smoker OR former smoker who quit <= 15 years ago",
+        "Exclusion: prior lung cancer diagnosis (personal_cancer_history) OR completed Chest CT within past 12 months"
+      ]
+    },
+    {
+      "source": "WorldHealthOrganization/smart-core (WHO SMART Guidelines — HIV Cervical Screening)",
+      "url": "https://github.com/WorldHealthOrganization/smart-core",
+      "extracted_logic": [
+        "Women living with HIV: initiate HPV DNA screening at age 25 (earlier than 30 in general population), repeat every 3-5 years"
+      ]
+    },
+    {
+      "source": "NCCN 2025 & BSG/Asian Gastric Screening",
+      "url": "https://www.nccn.org/",
+      "extracted_logic": [
+        "High-risk BRCA1/2 breast MRI from age 25, Lynch syndrome colonoscopy from age 20-25, Asian gastric endoscopy from age 40 every 24 months"
+      ]
+    }
+  ],
+  "proposed_intake_fields_for_future_contract": [
+    {
+      "field": "years_since_quit",
+      "type": "float | null",
+      "purpose": "Thực thi chuẩn xác điều kiện CQL 'quit within past 15 years' cho tầm soát phổi LDCT (hiện mới có cờ smoking=true/false)."
+    },
+    {
+      "field": "hiv_positive",
+      "type": "bool | null",
+      "purpose": "Kích hoạt luật tầm soát cổ tử cung sớm từ 25 tuổi theo WHO SMART Guidelines."
+    },
+    {
+      "field": "known_brca_or_lynch",
+      "type": "list[str]",
+      "purpose": "Tách riêng nhóm mang đột biến gen BRCA1/2 hoặc hội chứng Lynch sang khuyến nghị chuyên biệt cho Copilot."
+    }
+  ],
+  "proposed_additional_rules": [
+    {
+      "id": "lung_50_80_20py_cql_strict",
+      "replaces_or_extends": "lung_50_80_20py",
+      "cancer_type": "lung",
+      "doc_id": "lung_uspstf_2021",
+      "section": "Khuyến nghị",
+      "gender": "any",
+      "min_age": 50,
+      "max_age": 80,
+      "requires": [
+        "pack_years>=20",
+        "years_since_quit<=15",
+        "no_chest_ct_last_12m"
+      ],
+      "method": "Chụp CT phổi liều thấp (LDCT)",
+      "start_age": 50,
+      "interval_months": 12,
+      "applies_because": "Người 50–80 tuổi, hút ≥20 gói-năm, còn hút hoặc bỏ ≤15 năm, chưa chụp CT ngực trong 12 tháng qua (FHIR/CQL lcs-cds)"
+    },
+    {
+      "id": "cervical_who_hiv_25_49",
+      "cancer_type": "cervical",
+      "doc_id": "cervical_who_hpv_mrna_hiv",
+      "section": "Khuyến nghị riêng cho phụ nữ sống chung với HIV (WHO SMART)",
+      "gender": "female",
+      "min_age": 25,
+      "max_age": 49,
+      "requires": [
+        "hiv_positive"
+      ],
+      "method": "Xét nghiệm HPV DNA nguy cơ cao",
+      "start_age": 25,
+      "interval_months": 36,
+      "applies_because": "Phụ nữ 25–49 tuổi sống chung với HIV (WHO SMART Guidelines)"
+    },
+    {
+      "id": "breast_nccn_brca_25_29",
+      "cancer_type": "breast",
+      "doc_id": "breast_nccn_2025_high_risk",
+      "section": "Lịch tầm soát chuyên biệt cho nhóm nguy cơ cao",
+      "gender": "female",
+      "min_age": 25,
+      "max_age": 29,
+      "requires": [
+        "known_brca"
+      ],
+      "method": "Chụp MRI tuyến vú có đối quang từ (kèm khám lâm sàng mỗi 6–12 tháng)",
+      "start_age": 25,
+      "interval_months": 12,
+      "applies_because": "Phụ nữ 25–29 tuổi mang đột biến BRCA1/2 hoặc nguy cơ suốt đời ≥20% (NCCN 2025 — chỉ hiển thị cho Copilot bác sĩ)"
+    },
+    {
+      "id": "colorectal_nccn_lynch_20_85",
+      "cancer_type": "colorectal",
+      "doc_id": "colorectal_nccn_2025_high_risk",
+      "section": "Lịch giám sát tham khảo",
+      "gender": "any",
+      "min_age": 20,
+      "max_age": 85,
+      "requires": [
+        "known_lynch"
+      ],
+      "method": "Nội soi toàn bộ đại tràng định kỳ mỗi 1–2 năm",
+      "start_age": 20,
+      "interval_months": 12,
+      "applies_because": "Người mang hội chứng Lynch (MLH1/MSH2/EPCAM) (NCCN 2025 — chỉ hiển thị cho Copilot bác sĩ)"
+    }
+  ]
+}

@@ -126,7 +126,7 @@
       "_uspstf_metadata": {
         "grade": "C",
         "serv_freq": "individualized",
-        "service_code": "prostate_screening",
+        "service_code": "prostate_consult",
         "method_en": "Periodic PSA-based screening with shared decision-making"
       }
     }

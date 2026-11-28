@@ -1,0 +1,89 @@
+[
+  {
+    "code": "symptom_lump",
+    "symptom": "Sờ thấy khối u / cục bất thường",
+    "severity": "urgent",
+    "advice": "Hãy đến cơ sở y tế chuyên khoa để được khám và đánh giá trong vài ngày tới.",
+    "patterns": [
+      "so (thay|duoc|vao thay|trung) (mot |1 |cai )?(khoi|cuc|u|hach)\\b",
+      "noi (cuc|hach|u)\\b",
+      "(?<!the )(?<!giup )(?<!de )(?<!se )(?<!biet )\\b(co|thay|phat hien|moc|noi) (mot |1 |cai |them )?(cuc|hach)\\b(?! (bo|toan|thuoc|ky|qua|kho|nhoc|diem|tinh))",
+      "(?<!the )(?<!giup )(?<!de )(?<!se )(?<!biet )\\b(co|thay|phat hien|moc|noi) (mot |1 |cai |them )?khoi (u|cung|la|bat thuong|o|tren|trong|nho|to|lon|sung)\\b",
+      "\\bu cuc\\b"
+    ]
+  },
+  {
+    "code": "symptom_bleeding",
+    "symptom": "Chảy máu bất thường",
+    "severity": "urgent",
+    "advice": "Chảy máu bất thường cần được bác sĩ thăm khám sớm. Đừng trì hoãn.",
+    "patterns": [
+      "(di ngoai|di cau|di tieu|tieu|dai tien|dai) ra mau",
+      "\\btieu mau\\b",
+      "(phan|nuoc tieu|dom|dom dai) (co |lan |dinh |ra )mau\\b",
+      "\\b(dom|nuoc tieu) mau\\b",
+      "phan (den|mau den)\\b",
+      "(ho|khac|non|oi) (ra |ra cuc |lan )mau\\b",
+      "\\b(ho|non) (co )?mau\\b",
+      "ra mau (am dao|bat thuong|sau quan he|sau (khi )?(man kinh|tat kinh)|ngoai (ky|chu ky) kinh)",
+      "chay mau (am dao|bat thuong|sau quan he|sau (khi )?(man kinh|tat kinh)|khi (di ngoai|di cau|di tieu))",
+      "xuat huyet (am dao|tieu hoa)",
+      "num vu (tiet|chay|ra) (dich|mau)",
+      "khi hu (co |lan )?mau\\b",
+      "(xi|chay) mau mui (keo dai|mot ben|nhieu lan|lien tuc)"
+    ]
+  },
+  {
+    "code": "symptom_weight_loss",
+    "symptom": "Sụt cân nhanh không rõ nguyên nhân",
+    "severity": "soon",
+    "advice": "Hãy đặt lịch khám tổng quát trong 1–2 tuần tới để tìm nguyên nhân.",
+    "patterns": [
+      "sut (\\d+ ?)?(kg|can|ky|ki|kilo)\\b",
+      "(?<!muon )(?<!can )(?<!cach )(?<!de )(?<!nen )\\b(giam|xuong|mat) \\d+ ?(kg|can|ky|ki|kilo)\\b",
+      "(giam|xuong) can (nhanh|khong ro|bat thuong|dot ngot|nhieu|lien tuc)",
+      "gay sut"
+    ]
+  },
+  {
+    "code": "symptom_persistent_pain",
+    "symptom": "Đau kéo dài trên 3 tuần",
+    "severity": "soon",
+    "advice": "Đau kéo dài cần được đánh giá bởi bác sĩ; hãy đi khám trong vài tuần tới.",
+    "patterns": [
+      "dau (\\w+ ){0,2}(keo dai|lien tuc|mai khong (het|khoi|giam)|hoai khong (het|khoi|giam)?)",
+      "dau (nguc|bung|lung|dau|ha vi|sau xuong uc) (dai dang|am i keo dai)"
+    ]
+  },
+  {
+    "code": "symptom_bowel_change",
+    "symptom": "Thay đổi thói quen đại tiện kéo dài",
+    "severity": "soon",
+    "advice": "Thay đổi thói quen đại tiện kéo dài cần được bác sĩ tiêu hoá đánh giá trong vài tuần tới.",
+    "patterns": [
+      "(thay doi|roi loan) (thoi quen )?(di ngoai|dai tien|di cau)",
+      "tao bon xen (ke )?(tieu chay|di long)"
+    ]
+  },
+  {
+    "code": "symptom_jaundice",
+    "symptom": "Vàng da, vàng mắt",
+    "severity": "soon",
+    "advice": "Vàng da hoặc vàng mắt cần được khám sớm để tìm nguyên nhân.",
+    "patterns": [
+      "vang (da|mat)\\b(?! (buoi|hom|lich|cuoc|tai|trong|khoi|ca|may|mot|nhieu lan))"
+    ]
+  },
+  {
+    "code": "symptom_swallowing_voice",
+    "symptom": "Nuốt nghẹn, khàn tiếng hoặc ho kéo dài bất thường",
+    "severity": "soon",
+    "advice": "Nuốt nghẹn tăng dần, khàn tiếng hoặc ho kéo dài trên 3 tuần cần được bác sĩ chuyên khoa tai mũi họng/hô hấp/tiêu hoá thăm khám sớm.",
+    "patterns": [
+      "nuot (nghen|kho|vuong|dau) (tang dan|keo dai|lien tuc|nhieu tuan|may tuan|hon [23] tuan|tren [23] tuan|[1-9] thang|mai khong (het|khoi|giam))",
+      "kho nuot (tang dan|keo dai|lien tuc|nhieu tuan|may tuan|[1-9] thang)",
+      "(khan|mat) (tieng|giong) (keo dai|dai dang|lien tuc|tren [23] tuan|hon [23] tuan|[2-9] tuan|[1-9] thang|mai khong (het|khoi|giam))",
+      "ho (khan )?(keo dai|dai dang|lien tuc) (tren [23] tuan|hon [23] tuan|[3-9] tuan|[1-9] thang|mai khong (het|khoi|giam)|khong (het|khoi|giam))"
+    ]
+  }
+]
