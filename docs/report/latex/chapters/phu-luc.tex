@@ -1,0 +1,85 @@
+\chapter{Hướng dẫn cài đặt và chạy}
+\label{app:cai-dat}
+
+Yêu cầu: Python 3.11 trở lên, Node.js 20 trở lên. Mã nguồn: \url{https://github.com/Tuyen230605/OncoScreen-AI}.
+
+\begin{CodeBlock}{Chạy hệ thống ở chế độ MockAgent (không cần khoá API)}{lst:phu-luc-0}
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env      # đặt DATABASE_URL=sqlite:///./dev.db, USE_MOCK_AGENT=true
+
+cd backend && python scripts/seed.py
+uvicorn app.main:app --port 8000          # terminal 1, Swagger: /docs
+
+cd frontend && npm ci && npm run dev      # terminal 2, http://localhost:3000
+\end{CodeBlock}
+
+Tài khoản demo (mật khẩu \code{123456}): \code{doctor@demo.vn} (bác sĩ), \code{lan@demo.vn}, \code{hung@demo.vn} (bệnh nhân).
+
+\begin{CodeBlock}{Bật agent thật và chạy kiểm thử}{lst:phu-luc-1}
+# .env: USE_MOCK_AGENT=false, LLM_PROVIDER=openrouter, LLM_MODEL=..., LLM_API_KEY=...
+cd ai_core
+python -m ai_core.cli demo --real   # kết quả phải có "generator": "llm"
+python scripts/ingest.py            # dựng vector store (tuỳ chọn)
+pytest -q && python -m ai_core.cli eval
+cd ../backend && pytest -q
+cd ../frontend && npm run e2e       # 4 kịch bản đầu-cuối
+\end{CodeBlock}
+
+\chapter{Danh sách API}
+\label{app:api}
+
+\begin{longtable}{@{}l L{7.2cm} L{4.6cm}@{}}
+\caption{Danh sách endpoint (tiền tố \code{/api/v1})}\\
+\toprule
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \midrule
+\endfirsthead
+\toprule
+\textbf{Phương thức} & \textbf{Đường dẫn} & \textbf{Mô tả} \\ \midrule
+\endhead
+GET & \code{/health} & Trạng thái hệ thống, chế độ agent \\
+GET & \code{/services} & Danh mục dịch vụ \\
+GET & \code{/education}, \code{/education/\{type\}} & Nội dung giáo dục \\
+GET & \code{/navigator/questionnaire} & Bảng hỏi nhanh \\
+POST & \code{/navigator/consultations} & Tạo phiên tư vấn \\
+GET & \code{/navigator/consultations/\{id\}} & Xem phiên \\
+POST & \code{/navigator/consultations/\{id\}/\allowbreak messages} & Gửi lượt hội thoại \\
+POST & \code{/navigator/consultations/\{id\}/\allowbreak claim} & Gắn phiên vào tài khoản \\
+POST & \code{/auth/register}, \code{/auth/login} & Đăng ký, đăng nhập \\
+GET & \code{/auth/me} & Thông tin người dùng \\
+GET, PUT & \code{/patients/me/profile} & Hồ sơ nền \\
+GET & \code{/patients/me/record} & Hồ sơ xuyên suốt \\
+POST, GET & \code{/appointments} & Đặt lịch, xem lịch \\
+POST & \code{/appointments/\{id\}/cancel} & Huỷ lịch \\
+GET & \code{/encounters/\{id\}} & Kết quả lần khám (góc nhìn bệnh nhân) \\
+POST & \code{/encounters/\{id\}/questions} & Hỏi về kế hoạch đã duyệt \\
+GET & \code{/reminders} & Nhắc lịch \\
+POST & \code{/reminders/\{id\}/complete} & Xác nhận đã tầm soát \\
+GET & \code{/doctor/appointments} & Hàng chờ \\
+POST & \code{/doctor/appointments/\{id\}/confirm} & Xác nhận lịch \\
+POST & \code{/doctor/appointments/\{id\}/start} & Bắt đầu khám, tạo brief \\
+GET & \code{/doctor/patients}, \code{/doctor/patients/\{id\}/\allowbreak record} & Danh sách, hồ sơ bệnh nhân \\
+GET & \code{/doctor/encounters/\{id\}} & Lần khám (góc nhìn bác sĩ) \\
+POST & \code{/doctor/encounters/\{id\}/brief} & Tạo lại brief \\
+POST & \code{/doctor/encounters/\{id\}/copilot} & Hỏi Copilot \\
+POST & \code{/doctor/encounters/\{id\}/finalize} & Duyệt và kết thúc khám \\
+GET & \code{/doctor/metrics}, \code{/doctor/agent-runs} & Chỉ số, nhật ký AI \\
+GET & \code{/doctor/reminders/due} & Nhắc lịch đến hạn \\
+\bottomrule
+\end{longtable}
+
+\chapter{Phân công công việc}
+\label{app:phan-cong}
+
+\begin{table}[H]
+\centering
+\caption{Phân công công việc}
+\begin{tabularx}{\textwidth}{@{}L{3.4cm} L{2.9cm} Y c@{}}
+\toprule
+\textbf{Thành viên} & \textbf{Khối} & \textbf{Công việc chính} & \textbf{Đóng góp} \\ \midrule
+Đoàn Văn Tuyền (23020151) & AI Core và dữ liệu & Navigator, Clinical Copilot, bộ luật tầm soát, RAG lai, guardrail, bộ ca chuẩn; tích hợp và tài liệu dự án & 33\% \\
+Lê Kim Thành (23020154) & Backend và cơ sở dữ liệu & API FastAPI, migration, HITL, scheduler, giới hạn tần suất; kiểm thử backend và kiểm thử đầu-cuối & 33\% \\
+Lương Thành Vinh (23020175) & Frontend và thu thập dữ liệu & Giao diện Next.js và hệ thống thiết kế; thu thập, chia đoạn bộ dữ liệu guideline mở rộng & 33\% \\
+\bottomrule
+\end{tabularx}
+\end{table}

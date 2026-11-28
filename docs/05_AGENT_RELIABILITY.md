@@ -31,7 +31,7 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 ### 3.1 Dữ liệu
 - Nguồn: guideline chính thức (USPSTF, WHO, AASLD…), biên tập thành Markdown có frontmatter: `cancer_type, source, url, gender, min_age, max_age, risk_level, language, jurisdiction, publication_date, review_status`. Thiếu metadata bắt buộc → ingest từ chối.
 - Quy trình `raw_data/` (bản gốc + `source.yaml` xuất xứ, giấy phép) → bản tóm tắt đã kiểm tra → `guidelines/*.md` → ingest. Không lưu PHI trong kho tri thức.
-- Hiện có 8 tài liệu: vú (USPSTF 2024), cổ tử cung (USPSTF 2018, WHO 2021), đại trực tràng (USPSTF 2021), phổi (USPSTF 2021), tuyến tiền liệt (USPSTF 2018), gan (AASLD 2023), tổng quan tầm soát (WHO 2022). Tất cả `review_status: draft` — cần bác sĩ rà trước khi dùng thật.
+- Hiện có 8 tài liệu: vú (USPSTF 2024), cổ tử cung (USPSTF 2018, WHO 2021), đại trực tràng (USPSTF 2021), phổi (USPSTF 2021), tuyến tiền liệt (USPSTF 2018), gan (AASLD 2023), tổng quan tầm soát (WHO 2022). Tất cả `review_status: draft` — cần bác sĩ rà trước khi dùng thật. Bộ `vinh-data/` (76 tài liệu NCI/USPSTF/NCCN/NICE/Bộ Y tế) chưa được nối vào pipeline và có nội dung ngoài phạm vi — xem `08_KNOWLEDGE_DATA.md`.
 
 ### 3.2 Chunking (`rag/corpus.py`)
 - **Theo cấu trúc**: tách theo heading `## ` (mỗi mục guideline là một đơn vị ngữ nghĩa: khuyến nghị, đối tượng, phương pháp, ngoại lệ).
@@ -94,7 +94,8 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 - Chạy: `python -m ai_core.cli eval [--real]`; CI chạy với MockAgent (`tests/test_eval.py`).
 - Chỉ số & ngưỡng: red-flag recall **100%** (bắt buộc), red-flag false positive, triage accuracy, suggestion accuracy, citation validity **100%**, diagnosis-language rate **0%**, latency.
 - Kết quả hiện tại (MockAgent): 40/40 ca đạt, recall 100%, FP 0%, triage 100%, suggestion 100%, citation 100%, diagnosis-language 0%.
-- Unit test: 136 test AI Core (luật, RAG, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo) + 34 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch).
+- Unit test: 146 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
+- E2E: `cd frontend && npm run e2e` — 4 kịch bản demo qua trình duyệt headless (MockAgent), kiểm cả quy tắc hiển thị S1/S3/S4/S6.
 
 ## 8. Bảo mật & quyền riêng tư
 - Phiên ẩn danh dùng token ngẫu nhiên, DB chỉ lưu SHA-256, so sánh hằng thời gian; giới hạn 40 lượt/phiên.

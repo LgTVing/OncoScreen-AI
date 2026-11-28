@@ -435,46 +435,41 @@ Mobile-first: Viết CSS/class cho mobile trước, dùng sm:/md:/lg: để nân
 
 ```
 frontend/src/
-├── app/                          # Next.js App Router pages
-│   ├── globals.css               # Design tokens, base styles, component classes
-│   ├── layout.tsx                # Root layout (font import, metadata)
-│   ├── page.tsx                  # Redirect hub
-│   ├── login/page.tsx            # Login/Register
-│   ├── doctor/                   # Khu vực Bác sĩ
-│   │   ├── layout.tsx            # RoleGuard("doctor")
-│   │   ├── page.tsx              # Dashboard + hàng chờ
-│   │   └── sessions/[id]/page.tsx # Chi tiết phiên + phê duyệt
-│   └── patient/                  # Khu vực Bệnh nhân
-│       ├── layout.tsx            # RoleGuard("patient")
-│       ├── page.tsx              # Dashboard
-│       ├── profile/page.tsx      # Hồ sơ sức khỏe
-│       ├── survey/page.tsx       # Khảo sát nguy cơ
-│       ├── results/[id]/page.tsx # Kết quả phiên
-│       ├── chat/page.tsx         # Chat AI
-│       ├── education/page.tsx    # Tài liệu giáo dục
-│       └── reminders/page.tsx    # Lịch nhắc
-├── components/                   # Shared components
-│   ├── icons/                    # (TẠO MỚI) Barrel file export SVG icons
-│   ├── ui/                       # (TẠO MỚI) Primitives: Button, Card, Badge, Skeleton
-│   ├── RoleGuard.tsx             # Layout shell + nav
-│   ├── PlanTable.tsx             # Bảng khuyến nghị
-│   ├── PatientQuestionBox.tsx    # Hộp hỏi đáp kết quả
-│   ├── Disclaimer.tsx            # Disclaimer bắt buộc
-│   ├── RedFlagAlert.tsx          # Cảnh báo Red-flag
-│   └── SessionStatusBadge.tsx    # Badge trạng thái
-├── lib/                          # Utilities
-│   ├── api.ts                    # API client + mock switch
-│   └── auth.ts                   # Auth helpers
-├── mocks/                        # Mock data cho phát triển
-│   ├── fixtures.ts
-│   └── handlers.ts
+├── app/                              # Next.js App Router pages
+│   ├── globals.css                   # Design tokens, base styles, component classes
+│   ├── layout.tsx                    # Root layout (font import, metadata)
+│   ├── page.tsx                      # Navigator công khai (ẩn danh)
+│   ├── login/page.tsx                # Đăng nhập (+ claim phiên tư vấn)
+│   ├── register/page.tsx             # Đăng ký (gắn phiên tư vấn)
+│   ├── doctor/                       # Khu vực Bác sĩ — RoleGuard("doctor")
+│   │   ├── page.tsx                  # Hàng chờ lịch hẹn + metrics + agent runs
+│   │   ├── encounters/[id]/page.tsx  # Lần khám: brief Copilot, hỏi Copilot, sửa & duyệt kế hoạch
+│   │   └── patients/                 # Danh sách + hồ sơ xuyên suốt bệnh nhân
+│   └── patient/                      # Khu vực Bệnh nhân — RoleGuard("patient")
+│       ├── page.tsx                  # Tổng quan + lịch hẹn
+│       ├── chat/page.tsx             # Navigator khi đã đăng nhập
+│       ├── book/page.tsx             # Đặt lịch
+│       ├── profile/page.tsx          # Hồ sơ nền
+│       ├── record/page.tsx           # Hồ sơ xuyên suốt (timeline)
+│       ├── visits/[id]/page.tsx      # Kết luận + kế hoạch đã duyệt + hỏi đáp
+│       ├── education/page.tsx        # Tài liệu giáo dục
+│       └── reminders/page.tsx        # Lịch nhắc
+├── components/                       # Disclaimer, RedFlagAlert, PlanTable, SourceList, RecordTimeline, RoleGuard, ui.tsx…
+│   ├── icons/                        # Barrel file export SVG icons
+│   ├── navigator/                    # NavigatorChat, QuickCheckForm, ResultPanel, SuggestionCard
+│   └── doctor/                       # BriefPanel, CopilotChat, MetricsCards, AgentRunsPanel, TraceEvents
+├── lib/                              # api.ts (client + mock switch), auth.ts, consult.ts, errors.ts, format.ts, labels.ts
+├── mocks/                            # engine.ts, fixtures.ts, handlers.ts
 └── types/
-    └── api.ts                    # TypeScript interfaces
+    └── api.ts                        # Mirror contract — chỉ sửa qua PR contract/*
+```
 ```
 
 ---
 
 ## 9. Quy trình triển khai theo tuần
+
+> Lộ trình dưới đây viết trước đợt đổi scope 27/10/2026 (luồng `survey`/`sessions` cũ); giữ làm lịch sử. Route hiện hành: mục 8 và `docs/guides/GUIDE_FRONTEND.md`.
 
 ### Tuần hiện tại (Tuần 4): Nền tảng Design System
 

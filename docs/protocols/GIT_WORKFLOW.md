@@ -20,7 +20,7 @@ git push -u origin feature/<ten>-<viec>             # 5. push
 `<type>(<scope>): <mô tả ngắn, tiếng Việt hoặc Anh>`
 - type: `feat` `fix` `docs` `refactor` `test` `chore` `contract`
 - scope: `ai` `be` `fe` `docs` `infra`
-- Ví dụ: `feat(be): endpoint POST /sessions/{id}/review`, `contract: thêm trường priority vào PlanItem`
+- Ví dụ: `feat(be): endpoint POST /doctor/encounters/{id}/finalize`, `contract: thêm trường priority vào PlanItem`
 
 ## Pull Request
 - Nhỏ (< 400 dòng thay đổi nếu được). 1 PR = 1 việc.

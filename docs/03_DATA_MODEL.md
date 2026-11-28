@@ -1,6 +1,6 @@
 # 03 — Mô hình dữ liệu (mức khái niệm)
 
-Chi tiết cột/kiểu xem `docs/protocols/DB_SCHEMA.md`. Kho tri thức **không nằm trong PostgreSQL** mà ở `ai_core/data/` (Markdown + Chroma).
+Chi tiết cột/kiểu xem `docs/protocols/DB_SCHEMA.md`. Kho tri thức **không nằm trong PostgreSQL** mà ở `ai_core/data/` (Markdown + Chroma). Hiện trạng và kế hoạch tích hợp dữ liệu: `08_KNOWLEDGE_DATA.md`.
 
 ```
 users 1───1 patient_profiles                         (role = patient)

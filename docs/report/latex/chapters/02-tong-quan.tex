@@ -1,0 +1,69 @@
+\chapter{Tổng quan và cơ sở kỹ thuật}
+\label{ch:tong-quan}
+
+\section{Các phương pháp hiện có}
+
+Báo cáo giữa kỳ đã khảo sát chín nhóm phương pháp đang được dùng để đưa người dân tới tầm soát và hỗ trợ bác sĩ. Bảng~\ref{tab:phuong-phap} tóm tắt lại điểm mạnh, hạn chế chính và quan hệ của từng nhóm với đề tài.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt các phương pháp hiện có}
+\label{tab:phuong-phap}
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.2cm} L{4.1cm} Y@{}}
+\toprule
+\textbf{Phương pháp} & \textbf{Điểm mạnh} & \textbf{Hạn chế} \\ \midrule
+Chương trình tầm soát có tổ chức, thư mời và nhắc lịch & Bao phủ rộng; nhắc lịch có bằng chứng làm tăng tỷ lệ tầm soát~\cite{cpstf_reminders} & Cần hạ tầng dữ liệu dân số; ở Việt Nam chủ yếu theo đề án \\
+Gói khám định kỳ tại bệnh viện & Dễ mua, có bác sĩ & Ít cá nhân hoá theo nguy cơ; có gói gồm xét nghiệm không được khuyến nghị để tầm soát \\
+Tự tra cứu Internet & Miễn phí, nhanh & Phân tán, khó kiểm chứng, không theo dõi tiếp \\
+Điều hướng viên bệnh nhân (con người) & Có bằng chứng tăng tầm soát, thấu cảm~\cite{freeman2011} & Chi phí nhân lực cao, khó mở rộng \\
+Công cụ ước tính nguy cơ (Gail, Tyrer-Cuzick, PLCOm2012) & Đã kiểm chứng, định lượng & Mỗi công cụ một loại ung thư; xây dựng chủ yếu trên quần thể phương Tây \\
+Symptom checker & Tiện, 24/7 & Hướng tới chẩn đoán triệu chứng, độ chính xác hạn chế~\cite{semigran2015} \\
+Chatbot AI tổng quát & Tự nhiên, tiếng Việt tốt & Không ràng buộc nguồn, có thể bịa; không gắn quy trình khám; không có người duyệt~\cite{chen2023jamaonc,haver2023radiology} \\
+Hỗ trợ quyết định trong bệnh án điện tử, trợ lý tóm tắt bằng AI & Gắn vào quy trình, giảm giấy tờ & Cần EMR đồng bộ; dễ ``mệt mỏi cảnh báo''; tóm tắt có thể bịa dữ kiện \\
+AI chẩn đoán hình ảnh & Hiệu quả cao ở khâu đọc phim~\cite{lang2023masai} & Là thiết bị y tế, thuộc khâu chẩn đoán, ngoài phạm vi đề tài \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Không phương pháp nào hội đủ năm yếu tố: \emph{dễ tiếp cận} (ẩn danh, tiếng Việt, 24/7), \emph{có căn cứ} (theo guideline, có nguồn), \emph{an toàn} (nhận diện dấu hiệu cảnh báo), \emph{gắn vào quy trình khám} (bác sĩ quyết định) và \emph{liên tục} (nhắc tái tầm soát, hồ sơ nối các lần khám). OncoScreen AI nhắm vào giao điểm đó: một ``điều hướng viên số'' cho người dân nối với một ``trợ lý chuẩn bị khám'' cho bác sĩ.
+
+\section{Mô hình ngôn ngữ lớn và rủi ro trong y tế}
+
+Mô hình ngôn ngữ lớn (LLM) sinh văn bản trôi chảy nhưng có thể tạo thông tin nghe hợp lý mà không có căn cứ (\emph{hallucination}). Trong y tế, rủi ro này nghiêm trọng hơn: Chen và cộng sự ghi nhận khoảng một phần ba câu trả lời của ChatGPT về điều trị ung thư có khuyến nghị lệch guideline~\cite{chen2023jamaonc}. WHO khuyến cáo AI trong y tế cần minh bạch, có trách nhiệm giải trình và có con người giám sát~\cite{who2021ethics}. Đề tài vì vậy không để LLM quyết định nội dung y khoa, mà chỉ dùng LLM để diễn đạt kết quả đã được luật và nguồn xác định.
+
+\section{AI agent và LangGraph}
+
+Một \emph{AI agent} ở đây là chương trình phối hợp nhiều bước xử lý (công cụ luật, truy xuất, sinh văn bản, kiểm tra) theo một trạng thái chung, thay vì một lời gọi LLM duy nhất. LangGraph~\cite{langgraph} biểu diễn agent thành đồ thị trạng thái: mỗi \emph{node} là một hàm nhận và cập nhật trạng thái; \emph{cạnh có điều kiện} chọn node tiếp theo. Cách biểu diễn này phù hợp với yêu cầu an toàn của đề tài vì nhánh dừng khẩn (dấu hiệu cảnh báo) được viết tường minh trong đồ thị và kiểm thử được: có thể khẳng định node gọi LLM không bao giờ chạy khi phát hiện dấu hiệu cảnh báo.
+
+\section{Sinh văn bản tăng cường bằng truy xuất (RAG)}
+
+RAG~\cite{lewis2020rag} truy xuất các đoạn tài liệu liên quan rồi mới sinh câu trả lời dựa trên các đoạn đó, giúp câu trả lời bám nguồn và trích dẫn được. Đề tài dùng truy xuất lai:
+\begin{itemize}
+  \item \textbf{BM25}~\cite{robertson2009bm25}: xếp hạng theo từ khoá, mạnh với thuật ngữ chính xác như ``nhũ ảnh'', ``LDCT'', không cần mô hình.
+  \item \textbf{Truy xuất vector (dense)}: biểu diễn câu hỏi và đoạn văn bằng embedding đa ngôn ngữ~\cite{reimers2019sbert,reimers2020multilingual}, bắt được câu hỏi diễn đạt khác từ khoá.
+  \item \textbf{Reciprocal Rank Fusion (RRF)}~\cite{cormack2009rrf}: gộp hai danh sách xếp hạng theo công thức $\mathrm{score}(d) = \sum_{r} \frac{1}{k + \mathrm{rank}_r(d)}$ với $k = 60$, không cần chuẩn hoá điểm giữa hai phương pháp.
+\end{itemize}
+
+\section{Guardrail và human-in-the-loop}
+
+\emph{Guardrail} là các lớp kiểm tra tự động ở đầu vào (yêu cầu ngoài phạm vi, tấn công prompt injection), trong quá trình xử lý (schema có ràng buộc) và ở đầu ra (ngôn ngữ chẩn đoán, trích dẫn, con số). Khi vi phạm, hệ thống thay câu trả lời bằng nội dung xác định thay vì để lọt nội dung chưa kiểm. \emph{Human-in-the-loop} (HITL) đặt con người, ở đây là bác sĩ, vào điểm quyết định: kết quả của AI chỉ là bản nháp cho tới khi bác sĩ duyệt. HITL không loại bỏ hoàn toàn rủi ro vì con người có xu hướng tin vào kết quả máy (\emph{automation bias}); hệ thống vì vậy ghi nhật ký mọi chỉnh sửa để đo mức độ bác sĩ thực sự can thiệp.
+
+\section{Công nghệ sử dụng}
+
+\begin{table}[H]
+\centering
+\caption{Công nghệ sử dụng}
+\label{tab:cong-nghe}
+\begin{tabularx}{\textwidth}{@{}L{2.6cm} L{5.4cm} Y@{}}
+\toprule
+\textbf{Lớp} & \textbf{Công nghệ} & \textbf{Lý do chọn} \\ \midrule
+AI Core & Python 3.11+, LangGraph, LangChain, Pydantic v2, Chroma, sentence-transformers & Đồ thị có nhánh an toàn tường minh; schema có ràng buộc; RAG chạy được khi chưa có vector store \\
+LLM & Cấu hình qua biến môi trường: OpenRouter, OpenAI, Anthropic, Ollama & Đổi nhà cung cấp không sửa code; chế độ mock chạy không cần khoá API \\
+Backend & FastAPI~\cite{fastapi}, SQLAlchemy 2, Alembic, APScheduler & Swagger tự sinh, scheduler nhắc lịch \\
+Cơ sở dữ liệu & PostgreSQL 16 (Docker), SQLite cho dev/test & Dữ liệu có cấu trúc và JSON \\
+Frontend & Next.js 14, TypeScript strict, Tailwind CSS & Một ứng dụng cho cả trang công khai, cổng bệnh nhân và cổng bác sĩ \\
+Kiểm thử & pytest, Puppeteer, GitHub Actions & Tự động hoá từ unit tới đầu-cuối \\
+\bottomrule
+\end{tabularx}
+\end{table}
