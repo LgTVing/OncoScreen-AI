@@ -3,6 +3,10 @@
     python scripts/import_vinh_data.py            # ghi file vào ai_core/data/guidelines/
     python scripts/import_vinh_data.py --check    # chỉ so sánh, exit 1 nếu file đã commit lệch với nguồn
 
+Nguồn được **chốt tại commit `SOURCE_REF`** và đọc qua `git show`, không đọc thư mục `vinh-data/` hiện tại: commit
+`ad5f4c8` ("Sua data") đã viết lại vinh-data (bỏ bản NCI PDQ chuyên gia, rút gọn NCCN), nên bản nhập giữ nguyên nội dung
+đã eval. Muốn lấy tài liệu từ vinh-data mới → thêm `Import` riêng có duyệt (ADR-0004), không đổi `SOURCE_REF`.
+
 Nguyên tắc (docs/adr/0004-giu-cancer-type-6-loai.md, docs/05_AGENT_RELIABILITY.md):
 - ALLOWLIST tường minh: chỉ các file trong IMPORTS, không quét tự động.
 - Bỏ mục chẩn đoán / triệu chứng / diễn giải kết quả (S1) theo DROP_SECTION + drop riêng từng tài liệu.
@@ -19,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,8 +33,29 @@ import yaml
 
 AI_CORE_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = AI_CORE_DIR.parent
-SOURCE_DIR = REPO_ROOT / "vinh-data" / "guidelines"
+SOURCE_PATH = "vinh-data/guidelines"
+SOURCE_REF = "861a7cd353be77f5eb4e3d4e2898ab65d0fd0e12"  # commit cuối trước ad5f4c8 còn bộ vinh-data cũ
 TARGET_DIR = AI_CORE_DIR / "data" / "guidelines"
+
+
+def source_available() -> bool:
+    """Có đọc được commit nguồn không (clone nông / không có git → False)."""
+    try:
+        res = subprocess.run(
+            ["git", "cat-file", "-e", f"{SOURCE_REF}^{{commit}}"], cwd=REPO_ROOT, capture_output=True, check=False
+        )
+    except OSError:
+        return False
+    return res.returncode == 0
+
+
+def read_source(src: str) -> str:
+    res = subprocess.run(
+        ["git", "show", f"{SOURCE_REF}:{SOURCE_PATH}/{src}"], cwd=REPO_ROOT, capture_output=True, check=False
+    )
+    if res.returncode != 0:
+        raise FileNotFoundError(f"{SOURCE_PATH}/{src} không có tại {SOURCE_REF[:7]}: {res.stderr.decode().strip()}")
+    return res.stdout.decode("utf-8")
 
 # Mục luôn bị bỏ: triệu chứng/dấu hiệu (thuộc red-flag, không phải tầm soát), chẩn đoán, diễn giải kết quả xét nghiệm,
 # và phần hành chính của PDQ.
@@ -94,7 +120,7 @@ def _sections(body: str) -> list[tuple[str, str]]:
 
 def build(spec: Import) -> tuple[str, list[str]]:
     """Trả (nội dung file, các mục đã bỏ)."""
-    post = frontmatter.load(SOURCE_DIR / spec.src, encoding="utf-8")
+    post = frontmatter.loads(read_source(spec.src))
     src = post.metadata
     kept: list[str] = []
     dropped: list[str] = []
@@ -120,7 +146,7 @@ def build(spec: Import) -> tuple[str, list[str]]:
         "jurisdiction": "US",
         "document_type": spec.document_type,
         "review_status": "draft",
-        "origin": f"vinh-data/guidelines/{spec.src}",
+        "origin": f"{SOURCE_PATH}/{spec.src}@{SOURCE_REF[:7]}",
         # Ghi chú đặt trong frontmatter: dòng nào trước heading đầu tiên sẽ thành mục "intro" và bị chunk/trích dẫn.
         "generated_by": "ai_core/scripts/import_vinh_data.py (không sửa tay; sửa nguồn hoặc IMPORTS rồi chạy lại)",
     }
@@ -136,8 +162,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="chỉ kiểm tra file đã commit khớp với nguồn")
     args = parser.parse_args()
-    if not SOURCE_DIR.exists():
-        print(f"Không thấy {SOURCE_DIR}", file=sys.stderr)
+    if not source_available():
+        msg = f"Không đọc được commit nguồn {SOURCE_REF[:7]} (clone nông? chạy `git fetch --unshallow`)"
+        print(msg, file=sys.stderr)
         return 2
     drift = 0
     for spec in IMPORTS:

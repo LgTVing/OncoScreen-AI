@@ -10,7 +10,7 @@ audience: patient
 jurisdiction: US
 document_type: guideline_summary
 review_status: draft
-origin: vinh-data/guidelines/liver-nccn-2025-surveillance-decision-tree-vn.md
+origin: vinh-data/guidelines/liver-nccn-2025-surveillance-decision-tree-vn.md@861a7cd
 generated_by: ai_core/scripts/import_vinh_data.py (không sửa tay; sửa nguồn hoặc IMPORTS rồi chạy lại)
 ---
 

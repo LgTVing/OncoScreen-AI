@@ -11,7 +11,7 @@ audience: patient
 jurisdiction: US
 document_type: guideline_summary
 review_status: draft
-origin: vinh-data/guidelines/breast-nccn-2025-high-risk-genetic-assessment-vn.md
+origin: vinh-data/guidelines/breast-nccn-2025-high-risk-genetic-assessment-vn.md@861a7cd
 generated_by: ai_core/scripts/import_vinh_data.py (không sửa tay; sửa nguồn hoặc IMPORTS rồi chạy lại)
 ---
 

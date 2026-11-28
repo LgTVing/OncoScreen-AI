@@ -30,6 +30,12 @@ Không có tài liệu tầm soát nào cho **dạ dày** (không tìm thấy tr
 
 **Đã thực hiện (05/11/2026, task #5):** nhập 11 tài liệu theo đúng phạm vi trên, kèm metadata `audience`, bộ lọc nguy cơ và eval retrieval. Chi tiết: `docs/05_AGENT_RELIABILITY.md` §3.1, §3.3, §7.
 
+**Chốt nguồn (29/11/2026):** commit `ad5f4c8` ("Sua data") viết lại `vinh-data/` (bỏ 6 bản NCI PDQ chuyên gia và
+USPSTF 2019 BRCA, rút gọn NCCN, đổi tên file). Quyết định: **giữ nguyên 11 tài liệu đã nhập**; importer đọc nguồn qua
+`git show` tại commit `861a7cd` (trước `ad5f4c8`), `origin` ghi `…@861a7cd`. Nội dung RAG và mọi số liệu eval không đổi.
+Tài liệu từ `vinh-data/` mới chỉ vào kho qua `Import` riêng có duyệt (sửa nhãn `audience`, ghi `authored_by: ai_summary`,
+bỏ mục diễn giải kết quả, không trùng `doc_id`).
+
 ## Điều kiện để xem xét lại
 Chỉ mở PR `contract/*` thêm một loại mới khi có **đồng thời**:
 - (a) Một nguồn tầm soát chính thức cho người không triệu chứng (ưu tiên Bộ Y tế Việt Nam), đủ để viết luật

@@ -9,7 +9,7 @@ audience: clinician
 jurisdiction: US
 document_type: evidence_summary
 review_status: draft
-origin: vinh-data/guidelines/breast-nci-pdq-breast-cancer-screening-pdq-health-professional-version-en.md
+origin: vinh-data/guidelines/breast-nci-pdq-breast-cancer-screening-pdq-health-professional-version-en.md@861a7cd
 generated_by: ai_core/scripts/import_vinh_data.py (không sửa tay; sửa nguồn hoặc IMPORTS rồi chạy lại)
 ---
 

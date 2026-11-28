@@ -9,7 +9,7 @@ audience: clinician
 jurisdiction: US
 document_type: guideline
 review_status: draft
-origin: vinh-data/guidelines/other-uspstf-2019-brca-risk-assessment-en.md
+origin: vinh-data/guidelines/other-uspstf-2019-brca-risk-assessment-en.md@861a7cd
 generated_by: ai_core/scripts/import_vinh_data.py (không sửa tay; sửa nguồn hoặc IMPORTS rồi chạy lại)
 ---
 

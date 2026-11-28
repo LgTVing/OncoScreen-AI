@@ -66,7 +66,7 @@ def test_screening_rules_still_cite_only_curated_guidelines():
     assert cited and not cited & set(IMPORTED)
 
 
-@pytest.mark.skipif(not importer.SOURCE_DIR.exists(), reason="không có vinh-data trong checkout")
+@pytest.mark.skipif(not importer.source_available(), reason="không có commit nguồn vinh-data (clone nông)")
 def test_committed_files_match_importer_output():
     for spec in importer.IMPORTS:
         content, _ = importer.build(spec)
