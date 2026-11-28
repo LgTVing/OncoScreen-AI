@@ -1,0 +1,27 @@
+\chapter{Kết luận và hướng phát triển}
+\label{ch:ket-luan}
+
+\section{Kết luận}
+
+Đồ án đặt câu hỏi: làm thế nào dùng AI để dẫn người dân tới đúng hành trình tầm soát và giúp bác sĩ chuẩn bị khám, mà vẫn bảo đảm mọi gợi ý có căn cứ, có điểm dừng an toàn và bác sĩ là người quyết định. Câu trả lời của nhóm là OncoScreen AI, một prototype chạy được đầu-cuối gồm hai agent dùng chung một lõi tri thức:
+
+\begin{itemize}
+  \item \textbf{Navigator} giúp người dân, không cần tài khoản, biết nên tầm soát loại ung thư nào, bằng phương pháp gì, từ bao nhiêu tuổi, bao lâu một lần, có nguồn; nhận diện dấu hiệu cảnh báo và dừng tư vấn để khuyên khám sớm; điều hướng đặt đúng dịch vụ.
+  \item \textbf{Clinical Copilot} biến hồ sơ xuyên suốt thành bản tóm tắt trước khám có truy vết, gợi ý câu hỏi cần làm rõ và soạn bản nháp kế hoạch để bác sĩ sửa và duyệt.
+  \item \textbf{Hồ sơ xuyên suốt} nối các giai đoạn: thông tin người dân chia sẻ ở bước tư vấn đi theo họ tới buổi khám, và kế hoạch đã duyệt sinh nhắc lịch cho lần tầm soát kế tiếp.
+\end{itemize}
+
+Bài học thiết kế quan trọng nhất là \emph{không giao quyết định y khoa cho LLM}. Mốc tuổi, chu kỳ, dấu hiệu cảnh báo và điều hướng do bộ luật có nguồn quyết định và kiểm thử được; LLM chỉ diễn đạt, và mọi điều nó nói phải qua guardrail. Nhờ đó, chế độ không gọi LLM có cùng hành vi an toàn với chế độ thật, hệ thống phát triển và kiểm thử được mà không cần khoá API, và mọi lỗi của LLM đều rơi về một câu trả lời xác định thay vì một lỗi trống. Trên bộ ca chuẩn và bốn kịch bản đầu-cuối, hệ thống đạt toàn bộ các ngưỡng an toàn đã đặt từ giữa kỳ.
+
+Nhóm cũng xác định rõ giới hạn: kết quả là của một prototype học tập, đo trên bộ ca tự xây dựng và chế độ không gọi LLM; hệ thống chưa được bác sĩ thẩm định và chưa đánh giá lâm sàng. Đạt kiểm thử kỹ thuật không đồng nghĩa với đúng về y khoa.
+
+\section{Hướng phát triển}
+
+\begin{enumerate}
+  \item \textbf{Thẩm định chuyên môn}: bác sĩ rà bộ luật, dấu hiệu cảnh báo và kho tài liệu; mở rộng bộ ca chuẩn lên từ 100 ca có bác sĩ gán nhãn; đo trên agent thật.
+  \item \textbf{Tri thức Việt Nam}: bổ sung hướng dẫn tầm soát của Bộ Y tế và các loại ung thư phổ biến ở Việt Nam; dùng nội dung triệu chứng trong hướng dẫn chính thống để mở rộng bộ dấu hiệu cảnh báo.
+  \item \textbf{Truy xuất}: thêm ngưỡng liên quan để từ chối khi kho không có nội dung phù hợp; reranker cross-encoder; LLM-as-judge để chấm chất lượng diễn đạt.
+  \item \textbf{Bảo mật và vận hành}: giới hạn số lần đăng nhập, cơ chế làm mới và thu hồi token, phân công bác sĩ theo bệnh nhân, LLM đặt trong hạ tầng bệnh viện hoặc có thoả thuận xử lý dữ liệu theo Luật Bảo vệ dữ liệu cá nhân~\cite{luat_bvdlcn2025}.
+  \item \textbf{Tiếp cận}: nhắc lịch qua SMS, Zalo; tổng đài cho người không dùng smartphone; tích hợp HIS/EMR.
+  \item \textbf{Đánh giá người dùng}: thử nghiệm ``chạy bóng'' (AI chạy song song quy trình thật nhưng không ảnh hưởng quyết định), đo mức hiểu đúng, mức lo lắng và thời gian bác sĩ tiết kiệm.
+\end{enumerate}

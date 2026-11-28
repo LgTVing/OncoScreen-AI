@@ -1,0 +1,54 @@
+\usepackage[utf8]{vietnam}
+\usepackage[a4paper,margin=1.5cm]{geometry}  % bìa; thân bài 2.5cm (\newgeometry cuối titlepage.tex)
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,tabularx,multirow}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{caption,subcaption}
+\usepackage{fvextra}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric,calc,backgrounds}
+\usepackage{xurl}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black,
+  pdftitle={OncoScreen AI - Báo cáo cuối kỳ}}
+
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0.3em}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=0.15em,topsep=0.3em}
+\captionsetup{font=small,labelfont=bf}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Màu dùng trong sơ đồ
+\definecolor{medblue}{HTML}{0F766E}
+\definecolor{docviolet}{HTML}{4F46E5}
+\definecolor{warnred}{HTML}{DC2626}
+\definecolor{softgray}{HTML}{F1F5F9}
+\definecolor{okgreen}{HTML}{15803D}
+\definecolor{partamber}{HTML}{B45309}
+
+% \code: chữ đơn cách, cho phép xuống dòng sau dấu _ và /
+\newcommand{\codeus}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{{\small\ttfamily\let\_\codeus #1}}
+\setlength{\emergencystretch}{3em}
+\newcommand{\Dat}{\textcolor{okgreen}{\textbf{Đạt}}}
+\newcommand{\Phan}{\textcolor{partamber}{\textbf{Đạt một phần}}}
+\newcommand{\Chua}{\textcolor{warnred}{\textbf{Chưa đạt}}}
+
+\fvset{breaklines=true,breakanywhere=true,fontsize=\small,frame=single,framesep=2mm,rulecolor=\color{black!25}}
+\newfloat{codelisting}{H}{lol}
+\floatname{codelisting}{Đoạn mã}
+% Khối mã: \begin{CodeBlock}{chú thích}{nhãn} ... \end{CodeBlock}
+\newenvironment{CodeBlock}[2]{\VerbatimEnvironment\begin{codelisting}\caption{#1}\label{#2}\begin{Verbatim}}{\end{Verbatim}\end{codelisting}}
+
+\tikzset{
+  box/.style={draw=black!40,rounded corners=3pt,fill=white,align=center,font=\small,minimum height=0.9cm,inner sep=4pt},
+  nav/.style={box,fill=medblue!8,draw=medblue!70},
+  cop/.style={box,fill=docviolet!8,draw=docviolet!70},
+  warn/.style={box,fill=warnred!8,draw=warnred!70},
+  arr/.style={-{Stealth[length=2.2mm]},thick,black!60},
+}

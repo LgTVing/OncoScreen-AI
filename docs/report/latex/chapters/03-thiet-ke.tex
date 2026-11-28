@@ -1,0 +1,158 @@
+\chapter{Phân tích yêu cầu và thiết kế hệ thống}
+\label{ch:thiet-ke}
+
+\section{Tác nhân}
+
+\begin{itemize}
+  \item \textbf{Người dân (ẩn danh):} hỏi Navigator, làm bảng hỏi nhanh, nhận gợi ý tầm soát theo nhóm; không cần tài khoản.
+  \item \textbf{Bệnh nhân:} người dân đã tạo tài khoản; đặt lịch, xem hồ sơ xuyên suốt, kết luận và kế hoạch đã duyệt, nhận nhắc lịch, hỏi đáp về kế hoạch.
+  \item \textbf{Bác sĩ:} xác nhận lịch, khám với Clinical Copilot, sửa và duyệt kế hoạch, theo dõi chỉ số vận hành AI. Tài khoản bác sĩ chỉ được tạo bởi quản trị (seed), không tự đăng ký.
+  \item \textbf{Hệ thống:} scheduler chuyển nhắc lịch đến hạn; ghi hồ sơ xuyên suốt, nhật ký kiểm toán và nhật ký chạy AI.
+\end{itemize}
+
+\section{Hành trình bốn giai đoạn}
+
+Hình~\ref{fig:hanh-trinh} mô tả hành trình người dùng. Mọi mốc quan trọng được ghi vào \textbf{hồ sơ xuyên suốt} (bảng \code{record\_events}); đây vừa là dòng thời gian bệnh nhân xem, vừa là đầu vào duy nhất của Clinical Copilot.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+\tikzset{stage/.style={box,text width=3.2cm,minimum height=2.9cm,anchor=north}}
+\node[stage,nav] (g1) at (0,0) {\textbf{1. Tìm hiểu}\\[3pt] Người dân hỏi Navigator, nhận gợi ý theo nhóm có nguồn; red-flag thì dừng};
+\node[stage] (g2) at (3.85,0) {\textbf{2. Kết nối}\\[3pt] Tạo tài khoản, hồ sơ điền sẵn, đặt lịch (ưu tiên nếu có red-flag)};
+\node[stage,cop] (g3) at (7.7,0) {\textbf{3. Khám}\\[3pt] Bác sĩ đọc brief, hỏi Copilot, sửa và \textbf{duyệt} kế hoạch};
+\node[stage] (g4) at (11.55,0) {\textbf{4. Theo dõi}\\[3pt] Xem kết luận và kế hoạch đã duyệt, nhắc tái tầm soát};
+\draw[arr] (g1.east) -- (g2.west); \draw[arr] (g2.east) -- (g3.west); \draw[arr] (g3.east) -- (g4.west);
+\node[box,fill=softgray,text width=14.6cm,anchor=north] (rec) at (5.775,-3.6)
+  {\textbf{Hồ sơ xuyên suốt} (\code{record\_events}): tư vấn, cảnh báo, lịch hẹn, kết luận, tầm soát đã làm};
+\foreach \n in {g1,g2,g3,g4} \draw[black!40,dashed] (\n.south) -- (\n.south |- rec.north);
+\end{tikzpicture}
+\caption{Hành trình bốn giai đoạn và hồ sơ xuyên suốt}
+\label{fig:hanh-trinh}
+\end{figure}
+
+\section{Ca sử dụng chính}
+
+\begin{table}[H]
+\centering
+\caption{Ca sử dụng chính}
+\label{tab:use-case}
+\small
+\begin{tabularx}{\textwidth}{@{}l L{2.2cm} L{4.6cm} Y@{}}
+\toprule
+\textbf{Mã} & \textbf{Tác nhân} & \textbf{Ca sử dụng} & \textbf{Kết quả} \\ \midrule
+UC1 & Người dân & Hỏi Navigator hoặc làm bảng hỏi nhanh & Gợi ý tầm soát theo nhóm có nguồn; \code{next\_action} \\
+UC2 & Người dân & Báo triệu chứng đáng lo & Ngắt tư vấn, khuyên khám sớm, CTA đặt lịch ưu tiên \\
+UC3 & Người dân & Hỏi diễn giải kết quả xét nghiệm & Từ chối có giải thích, mời đặt lịch \\
+UC4 & Người dân & Tạo tài khoản từ phiên tư vấn & Phiên được gắn, hồ sơ điền sẵn \\
+UC5 & Bệnh nhân & Đặt lịch theo dịch vụ được gợi ý & Lịch \code{requested}, ưu tiên \code{urgent} nếu có red-flag \\
+UC6 & Bác sĩ & Xem hàng chờ, xác nhận lịch & Ca khẩn lên đầu; lịch \code{confirmed} \\
+UC7 & Bác sĩ & Bắt đầu khám & Copilot tạo brief và bản nháp kế hoạch \\
+UC8 & Bác sĩ & Hỏi Copilot & Câu trả lời có trích dẫn guideline hoặc hồ sơ \\
+UC9 & Bác sĩ & Sửa, điền ngày hẹn, viết kết luận, duyệt & Kế hoạch có hiệu lực, sinh nhắc lịch, audit chỉnh sửa \\
+UC10 & Bệnh nhân & Xem kết quả, hỏi về kế hoạch & Kết luận và kế hoạch đã duyệt; trả lời trong phạm vi kế hoạch \\
+UC11 & Bệnh nhân & Đánh dấu đã tầm soát & Nhắc lịch hoàn thành, sinh chu kỳ kế tiếp \\
+UC12 & Bác sĩ & Xem chỉ số và nhật ký AI & Tỷ lệ cảnh báo, fallback, độ trễ, trace từng lượt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Ràng buộc an toàn và quy tắc nghiệp vụ}
+\label{sec:rang-buoc}
+
+Sáu ràng buộc an toàn trong bảng~\ref{tab:an-toan} là yêu cầu không thương lượng; mỗi ràng buộc gắn với nơi thực thi cụ thể trong mã nguồn và có kiểm thử tương ứng (chương~\ref{ch:danh-gia}).
+
+\begin{table}[H]
+\centering
+\caption{Ràng buộc an toàn và nơi thực thi}
+\label{tab:an-toan}
+\small
+\begin{tabularx}{\textwidth}{@{}l L{6.4cm} Y@{}}
+\toprule
+\textbf{\#} & \textbf{Ràng buộc} & \textbf{Nơi thực thi} \\ \midrule
+S1 & AI không chẩn đoán, không diễn giải kết quả, không tư vấn điều trị (cả Navigator và Copilot) & Guard đầu vào và đầu ra, system prompt, disclaimer \\
+S2 & Mọi gợi ý có nguồn; mốc tuổi, chu kỳ do luật sinh ra, LLM không được bịa & Eligibility engine, kiểm tra trích dẫn và con số \\
+S3 & Triệu chứng nghi ngờ ngắt luồng trước mọi bước LLM/RAG; cờ không bị gỡ trong phiên & Red-flag detector, nhánh \code{update\_intake $\to$ triage} \\
+S4 & Kế hoạch cá nhân chỉ có hiệu lực sau khi bác sĩ duyệt; bệnh nhân không thấy brief/bản nháp & \code{encounter\_service.finalize}, quy tắc lộ dữ liệu \\
+S5 & Bảo mật: bcrypt, JWT, token phiên chỉ lưu hash, bệnh nhân chỉ xem dữ liệu của mình, trace không chứa nội dung hội thoại & \code{core/security.py}, \code{navigator\_service}, \code{observability.py} \\
+S6 & Truyền thông cẩn trọng, không gây hoảng loạn, luôn kèm disclaimer & \code{guardrails/disclaimer.py}, component \code{Disclaimer} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các quy tắc nghiệp vụ chính: (R1) Navigator chỉ gợi ý \emph{theo nhóm}, kế hoạch \emph{cá nhân} chỉ do bác sĩ duyệt; (R2) red-flag ngắt tư vấn, không có gợi ý, lịch đặt từ phiên đó là \code{urgent}, Copilot không soạn kế hoạch tầm soát định kỳ cho ca có red-flag; (R3) mọi gợi ý và mục kế hoạch có ít nhất một nguồn, luật trỏ sai tài liệu làm hệ thống báo lỗi ngay khi khởi động; (R4) bệnh nhân không bao giờ thấy brief, bản nháp, ghi chú nội bộ, trace; (R5) bác sĩ sửa kế hoạch thì ghi audit trước/sau và kế hoạch sửa vẫn phải qua guardrail; (R6) Copilot chỉ được nêu dữ kiện có trong hồ sơ, truy vết bằng mã mốc.
+
+\section{Kiến trúc tổng thể}
+
+Hệ thống chia ba khối độc lập trong một repository (hình~\ref{fig:kien-truc}). Frontend gọi backend qua REST; backend gọi AI Core bằng import Python trong cùng tiến trình; AI Core sở hữu kho tri thức riêng.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize}]
+\tikzset{layer/.style={box,align=left,anchor=north}}
+\node[layer,fill=softgray,text width=15cm] (fe) at (0,0) {\textbf{Frontend} (Next.js, cổng 3000):\ \code{/} Navigator công khai · \code{/register}, \code{/login} · \code{/patient/*} · \code{/doctor/*}};
+\node[layer,text width=15cm] (be) at (0,-1.8) {\textbf{Backend} (FastAPI, \code{/api/v1}, cổng 8000)\\
+  Router: navigator · auth · patients · appointments · encounters · doctor · reminders\\
+  Service: navigator · appointment · encounter (HITL) · record · agent · metrics · scheduler};
+\node[layer,text width=7.1cm] (ai) at (-3.95,-4.4) {\textbf{AI Core} (package \code{ai\_core})\\ \code{api.py}: Agent / MockAgent\\ Navigator, Clinical Copilot (LangGraph)\\ tools · rag · guardrails · observability};
+\node[layer,text width=7.1cm] (db) at (3.95,-4.4) {\textbf{PostgreSQL / SQLite}\\ users, patient\_profiles, consultations, appointments, encounters, reminders, record\_events, agent\_runs, audit\_logs};
+\node[layer,fill=medblue!6,text width=7.1cm] (kb) at (-3.95,-7.2) {\textbf{Kho tri thức} (\code{ai\_core/data})\\ guidelines · screening\_rules · red\_flags · services · eval · Chroma};
+\node[layer,fill=docviolet!6,text width=7.1cm] (llm) at (3.95,-7.2) {\textbf{Nhà cung cấp LLM} (tuỳ chọn)\\ OpenRouter, OpenAI, Anthropic, \mbox{Ollama}\\ \code{USE\_MOCK\_AGENT=true}: không gọi LLM};
+\draw[arr,<->] (fe.south) -- node[right,font=\scriptsize]{REST JSON, JWT, \code{X-Consult-Token}} (be.north);
+\draw[arr] (be.south -| ai.north) -- node[right,font=\scriptsize]{import Python} (ai.north);
+\draw[arr,<->] (be.south -| db.north) -- node[right,font=\scriptsize]{SQLAlchemy} (db.north);
+\draw[arr] (ai.south) -- (kb.north);
+\draw[arr,dashed] (ai.south east) -- (llm.north west);
+\end{tikzpicture}
+\caption{Kiến trúc ba khối của OncoScreen AI}
+\label{fig:kien-truc}
+\end{figure}
+
+Ba quyết định kiến trúc được ghi lại dưới dạng ADR (Architecture Decision Record):
+\begin{enumerate}
+  \item \textbf{Monorepo ba khối với contract viết trước} (ADR-0001). Ba thành viên làm song song; giao tiếp giữa khối qua hai contract cố định (\code{AI\_CORE\_CONTRACT.md}, \code{API\_CONTRACT.md}) và mỗi khối có mock của khối kế bên: frontend có \code{NEXT\_PUBLIC\_USE\_MOCK\_API}, backend có \code{USE\_MOCK\_AGENT}. Nhờ vậy không khối nào phải chờ khối khác.
+  \item \textbf{Backend import AI Core trực tiếp} (ADR-0002). Đề bài yêu cầu chạy local; tách AI Core thành dịch vụ HTTP riêng làm tăng số tiến trình và lỗi mạng. AI Core là package Python, backend gọi trong threadpool; hai bên dùng chung schema Pydantic nên kiểu dữ liệu nhất quán.
+  \item \textbf{Chroma cho vector, PostgreSQL cho dữ liệu ứng dụng, SQLite cho test} (ADR-0003). AI Core sở hữu hoàn toàn kho vector nên chạy độc lập với cơ sở dữ liệu của backend.
+\end{enumerate}
+
+\section{Mô hình dữ liệu}
+
+Cơ sở dữ liệu gồm chín bảng. Điểm thiết kế đáng chú ý là ba loại ``lịch sử'' được tách biệt có chủ đích (bảng~\ref{tab:ba-lich-su}), vì mỗi loại có người đọc và quy tắc riêng tư khác nhau.
+
+\begin{table}[H]
+\centering
+\caption{Ba loại dữ liệu lịch sử tách biệt}
+\label{tab:ba-lich-su}
+\begin{tabularx}{\textwidth}{@{}L{3cm} L{6cm} Y@{}}
+\toprule
+\textbf{Bảng} & \textbf{Trả lời câu hỏi} & \textbf{Ai đọc} \\ \midrule
+\code{record\_events} & Hành trình y tế của bệnh nhân: tư vấn, cảnh báo, lịch hẹn, kết luận, tầm soát đã làm & Bệnh nhân (mốc công khai), bác sĩ, Copilot \\
+\code{audit\_logs} & Ai đã làm gì, sửa gì (trước/sau) & Kiểm toán \\
+\code{agent\_runs} & AI đã chạy thế nào: trace từng node, độ trễ, fallback, cờ an toàn; không chứa nội dung hội thoại & Bác sĩ, vận hành, dashboard \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Các bảng còn lại: \code{users} và \code{patient\_profiles} (tài khoản, hồ sơ nền), \code{consultations} (phiên Navigator; \code{patient\_id} rỗng khi ẩn danh, chỉ lưu hash SHA-256 của token), \code{appointments}, \code{encounters} (brief, bản nháp, kế hoạch cuối, ghi chú nội bộ, kết luận) và \code{reminders}. Các trường JSON như brief hay kế hoạch lưu nguyên dạng schema Pydantic của AI Core.
+
+\section{Máy trạng thái}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[box] (rq) at (0,0) {requested};
+\node[box] (cf) at (3.4,0) {confirmed};
+\node[box] (ip) at (7.4,0) {đang khám\\(encounter in\_progress)};
+\node[box,fill=okgreen!10] (cp) at (11.8,0) {completed\\(finalized)};
+\node[box,fill=black!5] (cc) at (3.4,-2) {cancelled};
+\draw[arr] (rq) -- node[above,font=\scriptsize]{confirm} (cf);
+\draw[arr] (cf) -- node[above,font=\scriptsize]{start} (ip);
+\draw[arr] (ip) -- node[above,font=\scriptsize]{finalize} (cp);
+\draw[arr] (rq) |- node[pos=0.75,below,font=\scriptsize]{cancel} (cc);
+\draw[arr] (cf) -- node[right,font=\scriptsize]{cancel} (cc);
+\end{tikzpicture}
+\caption{Máy trạng thái lịch hẹn và lần khám}
+\label{fig:state}
+\end{figure}
+
+Lịch hẹn đi từ \code{requested} sang \code{confirmed} khi bác sĩ xác nhận ngày; bác sĩ bắt đầu khám tạo một \code{encounter} ở trạng thái \code{in\_progress} (thao tác idempotent); \code{finalize} chỉ hợp lệ khi lịch đang \code{confirmed} và do đúng bác sĩ đã bắt đầu khám, đưa lịch sang \code{completed}. Bệnh nhân huỷ được khi lịch chưa bắt đầu khám. Phiên tư vấn đi từ ẩn danh sang \emph{đã gắn tài khoản} khi đăng ký hoặc claim; \code{next\_action} là \code{continue\_chat}, \code{suggest\_booking} hoặc \code{urgent\_care}, và \code{urgent\_care} không quay lại trạng thái trước. Nhắc lịch đi từ \code{scheduled} sang \code{due} khi tới hạn rồi \code{done} khi bệnh nhân xác nhận, đồng thời sinh nhắc lịch cho chu kỳ kế tiếp.

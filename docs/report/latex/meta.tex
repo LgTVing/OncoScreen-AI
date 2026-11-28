@@ -1,0 +1,42 @@
+% ============================================================================
+%  THÔNG TIN CẦN ĐIỀN — mọi chỗ \TODO{...} hiện chữ ĐỎ trong PDF cho tới khi sửa.
+% ============================================================================
+\newcommand{\TODO}[1]{\textcolor{red}{\textbf{[#1]}}}
+
+% ---- Bìa ----
+\newcommand{\UniName}{ĐẠI HỌC QUỐC GIA HÀ NỘI}
+\newcommand{\SchoolName}{TRƯỜNG ĐẠI HỌC CÔNG NGHỆ}
+\newcommand{\FacultyName}{KHOA CÔNG NGHỆ THÔNG TIN}
+\newcommand{\CourseName}{Các vấn đề hiện đại của công nghệ thông tin}
+\newcommand{\ClassCode}{2627I\_INT3507\_1}
+\newcommand{\Lecturer}{Lê Sỹ Vinh, Nghiêm Nguyễn Việt Dũng}
+\newcommand{\GroupName}{Nhóm 15}
+\newcommand{\ReportYear}{2026}
+% Mỗi dòng bắt đầu bằng & :   & Họ tên & MSSV: xxxxxxxx \\
+\newcommand{\MemberRows}{%
+  & Đoàn Văn Tuyền & MSSV: 23020151 \\
+  & Lê Kim Thành & MSSV: 23020154 \\
+  & Lương Thành Vinh & MSSV: 23020175 \\
+}
+
+% ---- Số liệu kho tri thức ----
+% \Upd{...} hiện màu ĐỎ khi \draftmarkstrue: số liệu phải cập nhật sau khi tích hợp xong vinh-data vào
+% ai_core/data/guidelines. Giá trị hiện tại là số đo thật ngày 28/11/2026 (trước khi tích hợp).
+% Cập nhật xong → đổi \draftmarkstrue thành \draftmarksfalse.
+\newif\ifdraftmarks
+\draftmarkstrue
+\newcommand{\Upd}[1]{\ifdraftmarks\textcolor{red}{#1}\else#1\fi}
+
+\newcommand{\NumGuidelineDocs}{\Upd{8}}     % số tài liệu trong ai_core/data/guidelines
+\newcommand{\NumChunks}{\Upd{31}}           % số chunk sau khi chia (load_chunks)
+\newcommand{\NumWords}{\Upd{1.850}}         % tổng số từ trong kho
+\newcommand{\NumRules}{\Upd{8}}             % số luật trong screening_rules.json
+\newcommand{\NumRedFlagGroups}{\Upd{6}}     % số nhóm trong red_flags.json
+\newcommand{\NumEvalCases}{\Upd{40}}        % số ca golden set
+\newcommand{\NumEvalRedFlag}{\Upd{15}}      % số ca golden set có red-flag
+\newcommand{\NumEvalNoRedFlag}{\Upd{25}}    % số ca golden set không có red-flag
+
+% ---- Số liệu kiểm thử (đo ngày 28/11/2026 trên nhánh có PR #13) ----
+\newcommand{\NumAiTests}{146}
+\newcommand{\NumBeTests}{49}
+\newcommand{\NumEndpoints}{34}
