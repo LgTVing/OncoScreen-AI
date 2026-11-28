@@ -74,4 +74,5 @@ Người dân ↔ Navigator  →  Tạo tài khoản (gắn phiên)  →  Bác s
 | LLM | Cấu hình qua env (`LLM_PROVIDER`: openrouter/openai/anthropic/ollama) | Đổi provider không sửa code; `USE_MOCK_AGENT=true` chạy không cần key |
 
 Chi tiết: kiến trúc `01_ARCHITECTURE.md`, nghiệp vụ `02_BUSINESS_FLOW.md`, dữ liệu `03_DATA_MODEL.md`,
-độ tin cậy của agent `05_AGENT_RELIABILITY.md`.
+độ tin cậy của agent `05_AGENT_RELIABILITY.md`, so sánh với chatbot `07_AGENT_VS_CHATBOT.md`, kho tri thức `08_KNOWLEDGE_DATA.md`.
+`04_ROADMAP.md` và `ROADMAP_5_TUAN.md` là lịch sử trước đợt đổi scope 27/10/2026.

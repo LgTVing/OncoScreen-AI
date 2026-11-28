@@ -5,7 +5,7 @@ Contract: [API_CONTRACT.md](../docs/protocols/API_CONTRACT.md) ⇄ `src/types/ap
 
 ```bash
 npm install
-cp .env.local.example .env.local     # USE_MOCK_API=true → chạy không cần backend
+echo NEXT_PUBLIC_USE_MOCK_API=true > .env.local   # tuỳ chọn: chạy không cần backend
 npm run dev                          # http://localhost:3000
 npm run typecheck && npm run lint
 ```

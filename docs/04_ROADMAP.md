@@ -34,8 +34,11 @@ trong các tuần sau nếu không có PR `contract/*` được cả nhóm duy�
 - Mọi thay đổi schema/API/type mirror phải đi cùng một PR `contract/*` và có cả 3 thành viên review.
 - Chỉ coi là hoàn thành khi test liên quan, lint/typecheck và hướng dẫn chạy thủ công đều cập nhật.
 
-## Ba kịch bản bắt buộc khi nghiệm thu
+## Kịch bản bắt buộc khi nghiệm thu (theo scope hiện hành)
 
-1. Nữ 45 tuổi, tiền sử gia đình ung thư vú → draft plan → bác sĩ duyệt → patient thấy final plan và reminder.
-2. Nam 55 tuổi, hút thuốc từ 20 gói-năm → có khuyến nghị item phổi → bác sĩ chỉnh và duyệt.
-3. Có triệu chứng red-flag → dừng tư vấn, hiển thị cảnh báo, không có screening plan và không tạo reminder.
+Nguồn: `02_BUSINESS_FLOW.md` § "Kịch bản demo"; đã tự động hoá bằng `cd frontend && npm run e2e`.
+
+1. Nữ 45 tuổi, mẹ ung thư vú → Navigator gợi ý có nguồn → tạo tài khoản → đặt lịch → bác sĩ mở brief Copilot, điền ngày hẹn, duyệt → bệnh nhân thấy kết luận, kế hoạch và nhắc lịch.
+2. Nam 55 tuổi, 30 gói-năm (bảng hỏi nhanh) → gợi ý LDCT phổi → Copilot hỏi thêm thời gian bỏ thuốc.
+3. Triệu chứng red-flag → ngắt tư vấn, cảnh báo, lịch ưu tiên lên đầu hàng chờ; brief không có kế hoạch tầm soát, không tạo reminder.
+4. Hỏi diễn giải kết quả PSA → từ chối chẩn đoán, mời đặt lịch.

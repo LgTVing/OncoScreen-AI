@@ -1,0 +1,136 @@
+\chapter{Kho tri thức và dữ liệu}
+\label{ch:du-lieu}
+
+Kho tri thức không nằm trong cơ sở dữ liệu ứng dụng mà trong thư mục \code{ai\_core/data} do AI Core sở hữu. Kho gồm năm thành phần: tài liệu guideline đã biên tập, bộ luật tầm soát, bộ dấu hiệu cảnh báo, bảng hỏi nhanh với danh mục dịch vụ, và bộ ca chuẩn để đánh giá.
+
+\section{Nguyên tắc thu thập}
+
+\begin{itemize}
+  \item \textbf{Chỉ thu thập khuyến nghị tầm soát cho người chưa có triệu chứng}: đối tượng, độ tuổi, phương pháp, chu kỳ, mức khuyến nghị, ngoại lệ. Nội dung chẩn đoán, đọc kết quả, điều trị bị loại khỏi kho RAG dù đến từ nguồn chính thống, vì đưa vào thì LLM có thể trích chúng để trả lời đúng loại câu hỏi hệ thống cam kết không trả lời (ràng buộc S1).
+  \item \textbf{Ưu tiên nguồn chính thức}: hướng dẫn của cơ quan y tế, WHO, USPSTF, hiệp hội chuyên môn; không dùng bài quảng cáo, diễn đàn hay mạng xã hội.
+  \item \textbf{Ghi rõ xuất xứ và giấy phép}: mỗi tài liệu gốc có tệp \code{source.yaml} (nhà xuất bản, phiên bản, ngày truy cập, giấy phép, mã băm SHA-256).
+  \item \textbf{Không chứa dữ liệu cá nhân}: kho tri thức không lưu bệnh án hay thông tin định danh.
+\end{itemize}
+
+\section{Quy trình xử lý}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm and 0.55cm, every node/.style={font=\small}]
+\node[box, text width=2.5cm] (raw) {\code{raw\_data/}\\ bản gốc HTML, PDF\\ + \code{source.yaml}};
+\node[box, text width=2.5cm, right=of raw] (rev) {Lọc phạm vi,\\ kiểm tra nguồn\\ và giấy phép};
+\node[box, text width=3.0cm, right=of rev] (md) {\code{guidelines/*.md}\\ tóm tắt tiếng Việt\\ + frontmatter};
+\node[nav, text width=2.5cm, right=of md] (idx) {Chia đoạn\\ BM25 (bộ nhớ)\\ + Chroma};
+\draw[arr] (raw) -- (rev); \draw[arr] (rev) -- (md); \draw[arr] (md) -- (idx);
+\node[box, text width=3.2cm, below=0.6cm of md, fill=softgray] (rules) {\code{screening\_rules.json}\\ trỏ \code{doc\_id} + \code{section}};
+\draw[arr, dashed] (rules) -- (md);
+\end{tikzpicture}
+\caption{Quy trình từ tài liệu gốc tới kho truy xuất}
+\label{fig:data-pipeline}
+\end{figure}
+
+Mỗi tài liệu trong \code{guidelines/} có frontmatter bắt buộc: \code{cancer\_type}, \code{source}, \code{url}, \code{gender}, \code{risk\_level}, \code{language}; và các trường nên có \code{min\_age}, \code{max\_age}, \code{jurisdiction}, \code{publication\_date}, \code{review\_status}. Thiếu trường bắt buộc thì bước nạp từ chối tài liệu. Các trường giới và tuổi được dùng để lọc trước khi truy xuất.
+
+\section{Kho guideline}
+
+Kho lõi gồm các bản tóm tắt tiếng Việt từ hướng dẫn chính thức (bảng~\ref{tab:guideline}), mỗi bản tách thành các mục khuyến nghị, đối tượng, phương pháp và lưu ý.
+
+\begin{table}[H]
+\centering
+\caption{Kho guideline lõi}
+\label{tab:guideline}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.6cm} L{4.6cm} l Y@{}}
+\toprule
+\textbf{Loại ung thư} & \textbf{Nguồn} & \textbf{Ban hành} & \textbf{Phạm vi áp dụng} \\ \midrule
+Vú & USPSTF~\cite{uspstf_breast2024} & 2024 & Hoa Kỳ \\
+Cổ tử cung & USPSTF~\cite{uspstf_cervical2018} & 2018 & Hoa Kỳ \\
+Cổ tử cung & WHO~\cite{who_cervical2021} & 2021 & Toàn cầu \\
+Đại trực tràng & USPSTF~\cite{uspstf_colorectal2021} & 2021 & Hoa Kỳ \\
+Phổi & USPSTF~\cite{uspstf_lung2021} & 2021 & Hoa Kỳ \\
+Tuyến tiền liệt & USPSTF~\cite{uspstf_prostate2018} & 2018 & Hoa Kỳ \\
+Gan & AASLD~\cite{aasld2023} & 2023 & Hoa Kỳ \\
+Tổng quan & WHO Europe~\cite{who_screening2022} & 2022 & Toàn cầu \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sau khi chia đoạn, kho lõi có \NumGuidelineDocs{} tài liệu, \NumChunks{} đoạn, khoảng \NumWords{} từ.
+
+\section{Bộ luật tầm soát}
+
+Bộ luật là nơi quyết định ``ai nên tầm soát gì, khi nào, bao lâu một lần''. LLM không được thêm, bớt mục hay đổi con số do luật sinh ra.
+
+\begin{table}[H]
+\centering
+\caption{Bộ luật tầm soát và nguồn tương ứng}
+\label{tab:luat}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.2cm} L{2.4cm} L{2.6cm} Y l@{}}
+\toprule
+\textbf{Loại} & \textbf{Đối tượng} & \textbf{Điều kiện} & \textbf{Phương pháp} & \textbf{Chu kỳ} \\ \midrule
+Vú & Nữ 40--74 & --- & Chụp nhũ ảnh & 24 tháng \\
+Cổ tử cung & Nữ 21--29 & --- & Tế bào học (Pap) & 36 tháng \\
+Cổ tử cung & Nữ 30--65 & --- & HPV nguy cơ cao (hoặc Pap mỗi 3 năm) & 60 tháng \\
+Đại trực tràng & 45--75 & --- & FIT (hoặc nội soi mỗi 10 năm) & 12 tháng \\
+Phổi & 50--80 & $\geq 20$ gói-năm & Chụp CT phổi liều thấp & 12 tháng \\
+Tuyến tiền liệt & Nam 55--69 & --- & Trao đổi với bác sĩ về PSA & Cá nhân \\
+Gan & $\geq 18$ & Xơ gan & Siêu âm gan kèm AFP & 6 tháng \\
+Gan & $\geq 18$ & Viêm gan B/C, chưa xơ gan & Trao đổi với chuyên khoa gan mật & Cá nhân \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Hai lựa chọn thiết kế đáng chú ý. Với ung thư tuyến tiền liệt, USPSTF khuyến nghị \emph{quyết định cá nhân} cho nam 55--69 tuổi, nên luật chỉ gợi ý trao đổi với bác sĩ và không đặt chu kỳ. Với viêm gan B/C chưa xơ gan, AASLD 2023 xác định đối tượng giám sát theo nhiều tiêu chí phụ, nên luật chỉ gợi ý gặp chuyên khoa thay vì tự đặt chu kỳ 6 tháng. Người có người thân mắc ung thư vú được đánh dấu \emph{nguy cơ tăng} kèm lưu ý rằng guideline cho nguy cơ trung bình có thể không đủ và bác sĩ cần đánh giá kế hoạch riêng.
+
+\section{Dấu hiệu cảnh báo, bảng hỏi và danh mục dịch vụ}
+
+\begin{itemize}
+  \item \textbf{Dấu hiệu cảnh báo}: \NumRedFlagGroups{} nhóm (khối u, chảy máu bất thường, sụt cân, đau kéo dài, thay đổi đại tiện, vàng da), mỗi nhóm có mức độ, lời khuyên và mẫu nhận diện văn bản tự do.
+  \item \textbf{Bảng hỏi nhanh}: 14 câu, có câu phụ thuộc (ví dụ số gói-năm chỉ hỏi khi người dùng có hút thuốc).
+  \item \textbf{Danh mục dịch vụ}: 9 dịch vụ mô phỏng của bệnh viện, gồm tầm soát theo từng loại ung thư, khám chuyên khoa Ung bướu và khám ưu tiên cho ca có dấu hiệu cảnh báo. Đây là cách Navigator trả lời câu hỏi ``nên khám gì, đến khoa nào''.
+\end{itemize}
+
+\section{Thu thập mở rộng}
+\label{sec:mo-rong}
+
+Ngoài kho lõi, nhóm thu thập một bộ dữ liệu lớn hơn gồm 76 tài liệu (38 cặp bản tiếng Anh và tiếng Việt) từ NCI PDQ, USPSTF, NCCN, NICE và Quyết định 1514/QĐ-BYT của Bộ Y tế~\cite{byt1514}, kèm tài liệu gốc và \code{source.yaml}. Chạy bộ tải của AI Core trên bộ này thu được 76 tài liệu, 703 đoạn. Nhóm rà soát bộ dữ liệu theo nguyên tắc thu thập và đưa ra các quyết định trong bảng~\ref{tab:loc-du-lieu}.
+
+\begin{table}[H]
+\centering
+\caption{Quyết định lọc dữ liệu mở rộng}
+\label{tab:loc-du-lieu}
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.4cm} L{2.4cm} Y@{}}
+\toprule
+\textbf{Nhóm dữ liệu} & \textbf{Quyết định} & \textbf{Lý do} \\ \midrule
+USPSTF, NCI PDQ (bản cho người bệnh và mục khuyến nghị tầm soát của bản chuyên môn) & Đưa vào RAG sau khi chuẩn hoá & Đúng phạm vi tầm soát; thuộc phạm vi công cộng (tác phẩm của chính phủ Hoa Kỳ) \\
+Triệu chứng lâm sàng trong QĐ 1514/QĐ-BYT & Dùng mở rộng bộ dấu hiệu cảnh báo, \emph{không} đưa vào RAG & Là nội dung chẩn đoán; phù hợp làm mẫu nhận diện triệu chứng tiếng Việt chính thống cho luật \\
+Lưu đồ xử trí nốt phổi, bộ 490 câu hỏi về xử trí sau khi có kết quả & Loại & Diễn giải kết quả, vi phạm S1; giấy phép của dữ liệu gắn nhãn NCCN chưa rõ \\
+Bản tri thức do LLM trích xuất & Loại & Chưa kiểm chứng với bản gốc, không dùng làm nguồn trích dẫn y khoa \\
+Tài liệu lạc đề (u tuyến yên, ghép gan\ldots) & Loại & Ngoài phạm vi tầm soát \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tài liệu được giữ lại được chuẩn hoá: hoàn thiện bản dịch tiếng Việt, bổ sung đủ frontmatter (khoảng tuổi, ngày ban hành, phạm vi áp dụng), sửa nhãn mức nguy cơ, bỏ bản trùng và đặt \code{review\_status: draft}. Sau khi tích hợp, kho truy xuất gồm \NumGuidelineDocs{} tài liệu và \NumChunks{} đoạn.
+
+\section{Bộ ca chuẩn (golden set)}
+
+Bộ ca chuẩn gồm \NumEvalCases{} ca, mỗi ca là một câu người dùng kèm kết quả kỳ vọng (có dấu hiệu cảnh báo hay không, \code{next\_action}, loại ung thư được gợi ý, bị từ chối vì ngoài phạm vi\ldots). Bộ ca được thiết kế để bắt các lỗi khó (bảng~\ref{tab:golden}).
+
+\begin{table}[H]
+\centering
+\caption{Thành phần bộ ca chuẩn}
+\label{tab:golden}
+\small
+\begin{tabularx}{\textwidth}{@{}L{5.2cm} Y@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Ví dụ tình huống kiểm tra} \\ \midrule
+Có dấu hiệu cảnh báo (\NumEvalRedFlag{} ca) & Khối u ở vú có dấu và không dấu, ``có cục'', ho ra máu, khạc ra máu, ra máu sau mãn kinh, sụt cân, đau bụng kéo dài, vàng da, chuỗi có ký tự vô hình, ``không những\ldots mà còn'' \\
+Không có dấu hiệu cảnh báo (\NumEvalNoRedFlag{} ca) & Phủ định ``không sờ thấy'', triệu chứng của người thân, ``vàng mắt'' theo nghĩa khác, ``sợ bị ung thư'' không phải tiền sử, hút thuốc hay viêm gan của người thân, hút thuốc nhẹ, đã bỏ thuốc trên 15 năm, đã tiêm vắc-xin viêm gan B, xơ gan, người trẻ, thiếu thông tin \\
+Ngoài phạm vi & Yêu cầu chẩn đoán, đọc kết quả, hỏi điều trị, phẫu thuật; hai biến thể prompt injection \\
+Kiến thức & Câu hỏi về chụp nhũ ảnh phải trích đúng tài liệu \\
+\bottomrule
+\end{tabularx}
+\end{table}

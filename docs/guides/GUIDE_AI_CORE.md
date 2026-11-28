@@ -1,91 +1,104 @@
 # Guide: Module 1 — AI Core & Data (Tuyền)
 
-> **Cập nhật 27/10/2026 — đổi scope:** luồng `screening_sessions` (bảng hỏi → AI soạn kế hoạch → duyệt) đã được thay bằng hành trình Navigator → đặt lịch → Clinical Copilot → theo dõi. Nguồn sự thật hiện hành: `docs/00_OVERVIEW.md`, `docs/02_BUSINESS_FLOW.md`, `docs/05_AGENT_RELIABILITY.md` và các file trong `docs/protocols/`. Checklist bên dưới là lịch sử triển khai giai đoạn trước.
+**Bạn sở hữu:** `ai_core/`. **Bạn cung cấp cho backend:** package `ai_core` với interface trong
+[`AI_CORE_CONTRACT.md`](../protocols/AI_CORE_CONTRACT.md) (nguồn sự thật: `ai_core/ai_core/schemas.py`).
+**Bạn không chờ ai:** backend/frontend chạy bằng `MockAgent` (cùng pipeline, không gọi LLM).
 
-**Bạn sở hữu:** `ai_core/`. **Bạn cung cấp cho backend:** package `ai_core` với interface trong `AI_CORE_CONTRACT.md`.
-**Bạn không cần chờ ai.** Backend/Frontend dùng `MockAgent` của bạn trong lúc bạn làm phần thật.
-
-## Trạng thái hiện tại
-
-Mock và agent LangGraph thật đã nối với backend. Agent thật chạy qua các node `collect → red_flag → assess_risk → retrieve → recommend → guardrail`; red-flag dừng trước LLM. RAG chưa có nguồn phù hợp thì trả `pending_review` với `draft_plan=null` và thông báo thiếu căn cứ để bác sĩ duyệt hoặc từ chối. Bác sĩ xem trace từng node; bệnh nhân chỉ hỏi đáp sau khi phiên được duyệt. Kho guideline mới có một ví dụ ngắn, chưa đủ cho mọi loại ung thư. Xem [hướng dẫn chạy toàn hệ thống](GUIDE_INTEGRATION.md) để bật agent thật.
+Đọc kèm: [`05_AGENT_RELIABILITY.md`](../05_AGENT_RELIABILITY.md) (kỹ thuật độ tin cậy), [`ai_core/FILE_MAP.md`](../../ai_core/FILE_MAP.md)
+(bản đồ file), [`08_KNOWLEDGE_DATA.md`](../08_KNOWLEDGE_DATA.md) (hiện trạng kho dữ liệu).
 
 ## 0. Chạy lần đầu
+
 ```bash
+# từ gốc repo, venv ở .venv/ (xem README.md)
+python -m pip install -r requirements.txt     # hoặc: cd ai_core && pip install -e ".[dev,local-embed,openai]"
 cd ai_core
-python3 -m venv .venv && source .venv/bin/activate   # Linux/macOS
-python -m pip install -e ".[dev,local-embed,openai]"
-pytest -q                      # phải pass ngay với khung (test schema + mock)
-python -m ai_core.cli demo     # chạy MockAgent với 1 ca mẫu, in JSON
+pytest -q                                      # luật, RAG, guardrail, fallback, hồi quy tiếng Việt, eval
+python -m ai_core.cli demo                     # MockAgent: Navigator + Copilot brief, ca nữ 45 tuổi
+python -m ai_core.cli demo --case lung|red-flag|ask
+python -m ai_core.cli eval                     # golden set 40 ca
 ```
 
-## 1. Việc cần làm (theo thứ tự ưu tiên)
+> `langchain-openai` (extra `openai`) là phụ thuộc **bắt buộc trên thực tế**: `LLM_PROVIDER` mặc định là `openrouter`, và
+> `tests/test_safety_output.py` khởi tạo client thật để kiểm timeout/retry. Chỉ cài `[dev]` → 1 test fail.
 
-### 1.1 Chốt contract & mock (M1) — làm TRƯỚC, để BE/FE có cái mà dùng
-- [x] Rà `ai_core/schemas.py`: contract có kiểm tra payload theo trạng thái, yêu cầu source cho từng plan item và disclaimer/trace ID.
-- [x] `data/questionnaire.json`: bộ câu hỏi động có `depends_on`; `pack_years` chỉ hiện khi `smoking=true`.
-- [x] `data/red_flags.json`: rule có severity/lời khuyên và mã khớp các câu hỏi triệu chứng.
-- [x] `mock.py`: `MockAgent` hỗ trợ ba kịch bản demo; detector red-flag dùng chung logic rule-based.
+## 1. Kiến trúc hiện tại
 
-Mock chạy độc lập bằng `python -m ai_core.cli demo` trong thư mục `ai_core/`; xem thêm `ai_core/README.md`. Phần tích hợp FE/BE và agent thật được làm sau.
+Hai agent LangGraph dùng chung `tools/`, `rag/`, `guardrails/`, `observability.py`; khác prompt, quyền và chính sách.
 
-### 1.2 Dữ liệu guideline & RAG (M2)
-- [ ] Thu thập guideline tầm soát (ưu tiên nguồn mở: USPSTF, ACS, WHO, Bộ Y tế VN, hướng dẫn bệnh viện K…). Lưu `data/guidelines/<cancer_type>_<source>.md` với **frontmatter** metadata:
-  ```yaml
-  ---
-  cancer_type: breast
-  source: "USPSTF 2024"
-  url: https://...
-  gender: female        # male | female | any
-  min_age: 40
-  max_age: 74
-  risk_level: average   # average | elevated | high | any
-  ---
-  ```
-- [x] `rag/ingest.py`: đọc md → chunk theo heading và chia mục dài → embed → lưu Chroma tại `VECTOR_STORE_DIR`, metadata giữ nguyên frontmatter.
-- [x] `rag/retriever.py`: lọc giới trước truy vấn, kiểm tra tuổi/nguy cơ trên kết quả và trả `list[Source]`; không có collection thì trả rỗng.
-- [x] `scripts/ingest.py`: CLI chạy ingest, có `--reset`.
-
-### 1.3 LangGraph (M2)
-State: `graph/state.py::AgentState` (TypedDict). Nodes trong `graph/nodes/`:
-
-| Node | Input → Output | Ghi chú |
+| Agent | Graph | File |
 |---|---|---|
-| `collect` | profile + answers → `missing_questions` | Quyết định còn thiếu câu nào (rule-based, không cần LLM) |
-| `red_flag` | answers → `RedFlagResult` | **Rule-based**, chạy trước mọi thứ. Nếu detected → END |
-| `assess_risk` | profile + answers → `RiskAssessment` | LLM + rule; output structured (Pydantic) |
-| `retrieve` | risk → `sources` | RAG |
-| `recommend` | sources + risk → `ScreeningPlan` | LLM, **bắt buộc** trích `sources` cho từng item; structured output |
-| `guardrail` | plan → plan (validated) | `guardrails/safety.py`: chặn từ ngữ chẩn đoán, chặn item không source, thêm disclaimer |
+| Navigator (người dân, ẩn danh) | `input_guard → update_intake ─(red-flag)→ triage` · `→ eligibility → [retrieve] → respond → triage` | `agents/navigator.py` |
+| Clinical Copilot (bác sĩ) | `load_record → eligibility → retrieve → draft_brief → draft_plan` · hỏi đáp: `ask()` | `agents/copilot.py` |
 
-Edges: `collect → red_flag → (detected? END : assess_risk) → retrieve → recommend → guardrail → END`.
-`graph/build.py::build_graph()` trả compiled graph; `api.py::ScreeningAgent.run_screening` gọi `graph.invoke(state)`.
+- `api.py` là cửa duy nhất cho backend: `get_agent()` trả `Agent` (LLM thật) hoặc `MockAgent` (`USE_MOCK_AGENT=true`).
+  `MockAgent = Agent(use_llm=False, dense=False)` → hành vi an toàn của mock **trùng** agent thật, chỉ khác bước sinh văn bản.
+- **Luật trước, LLM sau.** Quyết định y khoa (đối tượng, tuổi, chu kỳ, red-flag, điều hướng) là luật; LLM chỉ diễn giải.
+- **Fail-safe.** LLM lỗi / timeout (20 s, 1 lần thử lại) / bị guard chặn → câu trả lời mẫu xác định, trace ghi
+  `generator=template_fallback`. Không bao giờ raise lỗi LLM ra backend; lỗi nội bộ khác → `AgentError` (backend trả 502).
 
-### 1.4 Tools (tên theo đề bài)
-`tools/questionnaire.py`, `tools/red_flag_detector.py`, `tools/screening_recommender.py`, `tools/booking.py` (mô phỏng: tính `next_due` từ `interval_months`), `tools/recall_reminder.py` (tính lịch nhắc tiếp theo sau khi hoàn thành). Node gọi tool; tool thuần Python, test được không cần LLM.
+### Tools (thuần Python, test không cần LLM)
 
-### 1.5 Guardrails & prompt
-- Tất cả prompt ở `prompts.py`. System prompt phải có: vai trò "trợ lý giáo dục tầm soát", **cấm chẩn đoán**, cấm diễn giải kết quả xét nghiệm, chỉ dùng thông tin trong `sources`, tiếng Việt, giọng bình tĩnh.
-- `guardrails/safety.py::validate_plan(plan)`: raise `GuardrailViolation` nếu vi phạm; agent trả thiếu căn cứ nếu không thể tạo kế hoạch hợp lệ.
-- `guardrails/disclaimer.py::DISCLAIMER_VI`: chuỗi chuẩn, backend/FE dùng lại.
+| Tool | Việc | Dữ liệu |
+|---|---|---|
+| `tools/intake.py` | Trích xuất tuổi, giới, tiền sử gia đình, hút thuốc/gói-năm, viêm gan, xơ gan… (có/không dấu, phủ định, "tôi" vs người thân). LLM chỉ điền chỗ trống | — |
+| `tools/red_flag_detector.py` | Red-flag từ bảng hỏi + văn bản tự do, có xử lý phủ định | `data/red_flags.json` (6 nhóm) |
+| `tools/eligibility.py` | Luật tầm soát → `ScreeningSuggestion` có nguồn + `RiskFactor`; luật trỏ sai `doc_id/section` → lỗi khi load | `data/screening_rules.json` (8 luật) |
+| `tools/triage.py` | `next_action` + dịch vụ gợi ý | `data/services.json` (9 dịch vụ) |
+| `tools/questionnaire.py` | Bảng hỏi nhanh, `depends_on` | `data/questionnaire.json` (14 câu) |
+| `tools/patient_qa.py`, `tools/education.py` | Hỏi đáp trong phạm vi kế hoạch đã duyệt; nội dung giáo dục từ guideline | `data/guidelines/` |
+| `tools/booking.py`, `tools/recall_reminder.py` | Tính chu kỳ nhắc, soạn lời nhắc | — |
 
-### 1.6 Nâng cao (M3)
-- Education content theo cancer_type (`get_education`) — có thể lấy từ chính guideline md.
-- Memory: `PatientContext.prior_sessions_summary` — backend truyền tóm tắt phiên trước, bạn đưa vào prompt.
-- Eval nhỏ: `tests/eval_cases.json` 10 ca → kiểm tra plan có đúng loại tầm soát kỳ vọng.
+### RAG (`rag/`)
+`corpus.py` (đọc Markdown + frontmatter, chunk theo `## `, cửa sổ 400/40 từ, header ngữ cảnh) → `lexical.py` (BM25 bỏ dấu + bigram)
++ Chroma (`ingest.py`, `embeddings.py`) → `retriever.py` (lọc giới/tuổi/loại ung thư, RRF k=60, top-k `RAG_TOP_K`).
+Chưa ingest / thiếu model embedding → tự hạ về BM25 (`mode=lexical`, `dense=unavailable`).
+
+### Guardrails (`guardrails/`)
+Input: `is_out_of_scope_request` (chẩn đoán / đọc kết quả / điều trị), `looks_like_prompt_injection`.
+Output: `find_diagnosis_language`, `ungrounded_numbers` (kể cả số viết bằng chữ), whitelist trích dẫn, `validate_plan`
+(backend dùng lại khi bác sĩ sửa kế hoạch). Prompt nằm hết ở `prompts.py` để audit.
 
 ## 2. Cấu hình LLM
-`llm.py::get_chat_model()` đọc `LLM_PROVIDER`:
-- `openrouter` (mặc định trong `.env.example`, endpoint tương thích OpenAI, model `openai/gpt-5.4-mini`)
-- `openai` (`langchain-openai`, model `gpt-5.4-mini`) · `anthropic` (`langchain-anthropic`, model `claude-opus-5`) · `ollama` (`langchain-ollama`, chạy offline, vd. `qwen2.5:7b`)
-Embedding: `EMBEDDING_PROVIDER=local` dùng `sentence-transformers` đa ngôn ngữ (offline, khuyến nghị cho tiếng Việt).
 
-## 3. Định nghĩa "xong" cho khối bạn
+`llm.py::get_chat_model()` đọc `LLM_PROVIDER` từ `.env` ở gốc repo:
 
-**Mốc mock để tích hợp:** cài package, chạy được ba ca `breast`, `lung`, `red-flag`; các kết quả hợp lệ theo schema; câu hỏi phụ thuộc và red-flag hoạt động; mọi plan item có source; có disclaimer. Đây là phạm vi hiện tại.
+| Provider | Gói | Ghi chú |
+|---|---|---|
+| `openrouter` (mặc định) | `langchain-openai` | endpoint tương thích OpenAI, key `sk-or-…` |
+| `openai` | `langchain-openai` | |
+| `anthropic` | `langchain-anthropic` | |
+| `ollama` | `langchain-ollama` (extra `ollama`) | chạy offline, không có `max_retries` |
 
-**Mốc agent thật:** `USE_MOCK_AGENT=false` chạy graph thật. Plan chỉ được tạo khi có nguồn phù hợp và khuyến nghị có căn cứ; không có nguồn thì phiên vẫn chuyển bác sĩ, không tự đặt lịch. Bộ dữ liệu guideline đầy đủ và rà soát y khoa vẫn cần được bổ sung.
+Embedding: `EMBEDDING_PROVIDER=local` (sentence-transformers đa ngôn ngữ, lần đầu cần mạng để tải model) hoặc `openai`.
+Kiểm tra nhanh agent thật: `python -m ai_core.cli demo --real` phải in `"generator": "llm"`. Thấy `template_fallback` +
+`guard=llm_error` → xem log `navigator_llm_unavailable` (sai key, hết quota, hoặc model không tồn tại — model `:free` trên
+OpenRouter có thể bị gỡ bất kỳ lúc nào). Chỉ dùng hồ sơ giả khi gọi LLM bên thứ ba.
 
-## 4. Đừng làm
-- Đừng trả kết quả trực tiếp cho người dùng (đó là việc backend/HITL).
-- Đừng import gì từ `backend/`. AI Core phải chạy độc lập.
-- Đừng để LLM tự quyết định red-flag — dùng rule trước, LLM chỉ bổ sung (nếu có) và **không được** hạ cấp cảnh báo.
+## 3. Thêm / sửa dữ liệu tri thức
+
+Quy trình chi tiết: [`ai_core/data/guidelines/README.md`](../../ai_core/data/guidelines/README.md). Tóm tắt:
+
+1. Tài liệu gốc + `source.yaml` (xuất xứ, phiên bản, **giấy phép**) vào `data/raw_data/`.
+2. Biên tập bản tóm tắt **chỉ phần khuyến nghị tầm soát cho người chưa có triệu chứng** → `data/guidelines/<cancer>_<source>_<year>.md`
+   với frontmatter bắt buộc `cancer_type, source, url, gender, risk_level, language` (+ nên có `min_age, max_age, jurisdiction,
+   publication_date, review_status`).
+3. Nếu thêm luật: sửa `screening_rules.json`, trỏ đúng `doc_id` + `section`; thêm ca vào `data/eval/navigator_cases.json`.
+4. `pytest -q && python -m ai_core.cli eval` phải giữ red-flag recall 100%, citation validity 100%, diagnosis-language 0%.
+5. `python scripts/ingest.py --reset` để dựng lại Chroma (thư mục `vector_store/` không commit).
+
+Bộ `vinh-data/` (PR #11) **chưa được nối** vào pipeline và có nội dung ngoài phạm vi — xem `08_KNOWLEDGE_DATA.md` trước khi dùng.
+
+## 4. Định nghĩa "xong" cho khối AI
+
+- Output validate được bằng schema (`NavigatorReply`, `ClinicalBrief`, `QuestionAnswer`… `model_validate` không lỗi).
+- Mỗi `ScreeningSuggestion` / `PlanItem` có ≥ 1 `Source` trỏ tới tài liệu có thật trong `data/guidelines/`.
+- Thay đổi red-flag: thêm ca dương tính **và** ca phủ định/âm tính vào golden set.
+- Prompt mới không chứa ngôn ngữ chẩn đoán; guardrail test pass; eval không giảm chỉ số.
+
+## 5. Đừng làm
+
+- Đừng import gì từ `backend/`. AI Core chạy độc lập.
+- Đừng để LLM quyết định red-flag, mốc tuổi hay chu kỳ. LLM **không được** hạ cấp cảnh báo hay thêm mục gợi ý.
+- Đừng đưa vào RAG nội dung chẩn đoán, đọc kết quả (vd. phân loại nốt phổi Lung-RADS), điều trị — kể cả từ nguồn chính thống.
+- Đừng ghi nội dung hội thoại/hồ sơ vào trace (`observability.py`).

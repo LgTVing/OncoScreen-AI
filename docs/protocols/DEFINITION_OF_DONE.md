@@ -12,15 +12,15 @@ Một task/PR được coi là **xong** khi đủ:
 - [ ] Nếu đổi env → cập nhật `.env.example` + guide.
 
 ## Riêng AI Core
-- [ ] Output validate được bằng schema (`ScreeningResult.model_validate` không lỗi).
-- [ ] Mỗi PlanItem có ≥1 source thật từ vector DB (không phải placeholder).
-- [ ] Test red-flag: ≥ 5 câu có red-flag phải bắt được, ≥ 5 câu bình thường không false-positive.
+- [ ] Output validate được bằng schema (`NavigatorReply`, `ClinicalBrief`, `QuestionAnswer`… `model_validate` không lỗi).
+- [ ] Mỗi `ScreeningSuggestion` / `PlanItem` có ≥1 source trỏ tới tài liệu có thật trong `ai_core/data/guidelines/` (không phải placeholder).
+- [ ] Đổi red-flag/intake: thêm ca dương tính **và** ca phủ định/âm tính vào golden set; `python -m ai_core.cli eval` giữ red-flag recall 100%, citation validity 100%, diagnosis-language 0%.
 - [ ] Prompt không chứa từ ngữ chẩn đoán ("bạn bị", "bạn mắc"…); guardrail test pass.
 
 ## Riêng Backend
 - [ ] Endpoint có trong Swagger `/docs`, request/response khớp `API_CONTRACT.md`.
-- [ ] Test quyền: patient không thấy `draft_plan`; patient A không đọc session của B; doctor mới được review.
-- [ ] Migration (nếu đổi schema) chạy được từ DB trống.
+- [ ] Test quyền: bệnh nhân không thấy `brief`/`draft_plan`/`clinical_notes`; bệnh nhân A không đọc dữ liệu của B (404); chỉ bác sĩ đã bắt đầu khám mới finalize được.
+- [ ] Migration (nếu đổi schema) chạy được từ DB trống (`alembic upgrade head` trên Postgres) và `alembic check` không báo lệch.
 
 ## Riêng Frontend
 - [ ] Chạy được với `NEXT_PUBLIC_USE_MOCK_API=true` **và** `false`.
@@ -29,4 +29,4 @@ Một task/PR được coi là **xong** khi đủ:
 - [ ] Không có lỗi TypeScript (`npm run build` pass).
 
 ## Mốc tích hợp (M2)
-- [ ] 3 kịch bản demo trong `02_BUSINESS_FLOW.md` chạy end-to-end với `USE_MOCK_AGENT=false`.
+- [ ] 4 kịch bản demo trong `02_BUSINESS_FLOW.md` pass `npm run e2e` (MockAgent) **và** chạy tay được với `USE_MOCK_AGENT=false` (trace `generator=llm`).

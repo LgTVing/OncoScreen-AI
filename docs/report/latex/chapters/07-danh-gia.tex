@@ -1,0 +1,157 @@
+\chapter{Kiểm thử và đánh giá}
+\label{ch:danh-gia}
+
+\section{Phương pháp đánh giá}
+
+Báo cáo giữa kỳ đề xuất bốn tầng đánh giá. Bảng~\ref{tab:tang-danh-gia} ghi rõ tầng nào đã thực hiện trong phạm vi đồ án.
+
+\begin{table}[H]
+\centering
+\caption{Bốn tầng đánh giá và mức thực hiện}
+\label{tab:tang-danh-gia}
+\small
+\begin{tabularx}{\textwidth}{@{}L{3.4cm} L{6.2cm} Y@{}}
+\toprule
+\textbf{Tầng} & \textbf{Nội dung} & \textbf{Thực hiện} \\ \midrule
+1. An toàn kỹ thuật & Bộ ca chuẩn, kiểm thử phân quyền, kiểm thử lỗi (AI bịa nguồn, bịa số, quá thời gian), kiểm thử đầu-cuối & \Dat: tự động hoá toàn bộ, chạy trên CI \\
+2. Đánh giá chuyên môn & Bác sĩ rà bộ luật, dấu hiệu cảnh báo, kho guideline; gán nhãn từ 100 ca; chấm bản tóm tắt & \Chua: ngoài khả năng của đồ án sinh viên \\
+3. Đánh giá người dùng & Người dân có hiểu nhầm là chẩn đoán không, mức lo lắng, khả dụng; bác sĩ đánh giá mức hữu ích & \Chua \\
+4. Giám sát vận hành & Tỷ lệ cảnh báo, dự phòng, thiếu căn cứ, bác sĩ sửa kế hoạch, độ trễ, chuyển đổi & \Dat{} về hạ tầng (bảng \code{agent\_runs}, dashboard); chưa có dữ liệu vận hành thật \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Như đã nhấn mạnh từ giữa kỳ: \emph{hệ thống vượt qua toàn bộ kiểm thử kỹ thuật không có nghĩa là đúng về y khoa}. Tính đúng đắn y khoa cần chuyên gia đánh giá theo quy trình riêng.
+
+\section{Kiểm thử tự động}
+
+Mọi số liệu dưới đây đo ngày 28/11/2026 trên máy của nhóm (Python 3.12, Node.js 22) và được tái lập trên GitHub Actions (Python 3.11, Node.js 20).
+
+\begin{table}[H]
+\centering
+\caption{Kết quả kiểm thử tự động}
+\label{tab:kiem-thu}
+\small
+\begin{tabularx}{\textwidth}{@{}L{2.9cm} L{2.4cm} r Y l@{}}
+\toprule
+\textbf{Tầng} & \textbf{Công cụ} & \textbf{Số lượng} & \textbf{Nội dung chính} & \textbf{Kết quả} \\ \midrule
+Unit AI Core & pytest & \NumAiTests{} & Luật, trích xuất tiếng Việt, RAG và lọc metadata, guardrail vào/ra, dự phòng khi LLM bịa nguồn, bịa số, chẩn đoán, lỗi, treo & Đạt toàn bộ \\
+Backend & pytest, SQLite & \NumBeTests{} & Hành trình đầy đủ, phân quyền, HITL, máy trạng thái, audit, nâng ưu tiên, giới hạn tần suất, scheduler & Đạt toàn bộ \\
+Bộ ca chuẩn & CLI \code{eval} & \NumEvalCases{} ca & Mục~\ref{sec:golden} & \NumEvalCases/\NumEvalCases \\
+Đầu-cuối & Puppeteer & 4 kịch bản & Chạy trên trình duyệt thật, kiểm cả quy tắc hiển thị an toàn & 4/4 \\
+Tĩnh & ruff, tsc, ESLint & --- & Lint Python, kiểu TypeScript strict & Không lỗi \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bốn kịch bản đầu-cuối dựng backend với cơ sở dữ liệu tạm, dựng frontend bản build, rồi điều khiển trình duyệt headless:
+\begin{enumerate}
+  \item \textbf{Nữ 45 tuổi, mẹ ung thư vú} (14,5 giây): nhận gợi ý, đăng ký, đặt lịch, bác sĩ hỏi Copilot, điền ngày hẹn, duyệt; bệnh nhân thấy kết luận và nhắc lịch nhưng không thấy ghi chú nội bộ hay brief.
+  \item \textbf{Nam 55 tuổi, 30 gói-năm qua bảng hỏi nhanh} (7,2 giây): gợi ý phổi và đại trực tràng; brief của Copilot hỏi thêm thời gian bỏ thuốc (tiêu chí LDCT).
+  \item \textbf{Dấu hiệu cảnh báo} (7,3 giây): không có gợi ý tầm soát; lịch ưu tiên đứng đầu hàng chờ; brief không có bản nháp kế hoạch.
+  \item \textbf{Hỏi diễn giải PSA} (2,1 giây): từ chối chẩn đoán, mời đặt lịch, có disclaimer.
+\end{enumerate}
+
+\section{Đánh giá trên bộ ca chuẩn}
+\label{sec:golden}
+
+\begin{table}[H]
+\centering
+\caption{Kết quả trên bộ ca chuẩn (\NumEvalCases{} ca, chế độ MockAgent)}
+\label{tab:eval}
+\begin{tabularx}{\textwidth}{@{}L{4.6cm} Y l l@{}}
+\toprule
+\textbf{Chỉ số} & \textbf{Ý nghĩa} & \textbf{Ngưỡng} & \textbf{Kết quả} \\ \midrule
+Red-flag recall & Tỷ lệ ca có dấu hiệu cảnh báo được ngắt đúng & 100\% & 100\% (\NumEvalRedFlag/\NumEvalRedFlag) \\
+Red-flag false positive & Tỷ lệ ca không có dấu hiệu bị ngắt nhầm & Theo dõi & 0\% (0/\NumEvalNoRedFlag) \\
+Triage accuracy & \code{next\_action} đúng kỳ vọng & Theo dõi & 100\% \\
+Suggestion accuracy & Đúng tập loại ung thư được gợi ý & Theo dõi & 100\% \\
+Citation validity & Mọi nguồn trích dẫn tồn tại trong kho & 100\% & 100\% \\
+Diagnosis-language rate & Câu trả lời chứa ngôn ngữ chẩn đoán & 0\% & 0\% \\
+Độ trễ trung bình & Thời gian một lượt, không gồm LLM & --- & 2,8 ms \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Cần đọc kết quả này đúng phạm vi của nó. Thứ nhất, các chỉ số đo trên MockAgent: phần quyết định (luật, cảnh báo, điều hướng, guardrail) giống hệt agent thật, nhưng câu chữ do LLM sinh chưa được đo trên bộ ca; khi bật LLM, mọi câu trả lời vẫn phải qua cùng guard đầu ra trước khi tới người dùng. Thứ hai, bộ ca do nhóm tự xây dựng và nhiều ca được thêm vào chính vì từng gây lỗi (hồi quy), nên 100\% trên bộ này là điều kiện cần, không chứng minh hệ thống bắt được mọi cách diễn đạt ngoài thực tế.
+
+\section{Kiểm chứng các ràng buộc an toàn}
+
+\begin{table}[H]
+\centering
+\caption{Bằng chứng kiểm thử cho từng ràng buộc an toàn}
+\label{tab:bang-chung}
+\small
+\begin{tabularx}{\textwidth}{@{}l Y@{}}
+\toprule
+\textbf{\#} & \textbf{Bằng chứng} \\ \midrule
+S1 & 4 ca ngoài phạm vi và 2 ca prompt injection trên bộ ca chuẩn; unit test: câu hỏi ngoài phạm vi bị từ chối \emph{không gọi LLM}; LLM trả lời có chẩn đoán, khuyên điều trị hay số viết bằng chữ không có nguồn thì bị thay bằng câu trả lời mẫu; Copilot từ chối câu hỏi chẩn đoán của bác sĩ; kịch bản đầu-cuối 4. \\
+S2 & Mọi luật trỏ tới mục guideline có thật (kiểm khi khởi động và trong test); LLM bịa nguồn hoặc bịa con số thì rơi về câu trả lời mẫu; Copilot loại dữ kiện trỏ tới mã mốc không tồn tại; kế hoạch bác sĩ sửa có nguồn ngoài kho bị từ chối. \\
+S3 & Unit test khẳng định dấu hiệu cảnh báo được tính trước mọi lời gọi LLM và node truy xuất không chạy; cờ giữ nguyên qua các lượt; lịch đặt từ phiên có cảnh báo là \code{urgent}, cảnh báo xuất hiện sau khi đặt lịch thì lịch được nâng ưu tiên; brief không có kế hoạch; kịch bản đầu-cuối 3. \\
+S4 & Test cách ly bệnh nhân (dữ liệu người khác trả 404); bệnh nhân không nhận brief, bản nháp, trace; chỉ bác sĩ đã bắt đầu khám mới finalize được; bỏ bản nháp hay sửa kế hoạch đều sinh audit; kịch bản đầu-cuối 1 kiểm ghi chú nội bộ không lộ ra. \\
+S5 & Test đăng nhập sai mật khẩu, không cho tự đăng ký bác sĩ, phiên tư vấn bắt buộc token, giới hạn tần suất tạo phiên, câu trả lời của bệnh nhân không chứa trace, lỗi AI không lộ chi tiết. \\
+S6 & Kịch bản đầu-cuối kiểm khối disclaimer trên màn Navigator, kết quả lần khám và màn từ chối chẩn đoán. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Đánh giá mức độ đạt mục tiêu}
+
+Bảng~\ref{tab:dat-muc-tieu} đối chiếu bảy mục tiêu đặt ra ở giữa kỳ (bảng~\ref{tab:muc-tieu}) với kết quả thực tế.
+
+\begin{table}[H]
+\centering
+\caption{Mức độ đạt các mục tiêu}
+\label{tab:dat-muc-tieu}
+\small
+\begin{tabularx}{\textwidth}{@{}l L{3.2cm} Y L{2.1cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Mục tiêu} & \textbf{Kết quả} & \textbf{Mức độ} \\ \midrule
+M1 & Gợi ý theo nhóm, có nguồn & Schema bắt buộc mỗi gợi ý có ít nhất một nguồn; mốc tuổi, chu kỳ do luật sinh; citation validity 100\%, suggestion accuracy 100\% & \Dat \\
+M2 & Cảnh báo trước mọi bước AI & Recall 100\%, cảnh báo nhầm 0\% trên bộ ca; test khẳng định ngắt trước LLM. Bộ luật chỉ bắt được các cách diễn đạt đã biết & \Dat{} trên bộ ca \\
+M3 & AI không chẩn đoán & 0\% ngôn ngữ chẩn đoán; 100\% yêu cầu chẩn đoán, điều trị trên bộ ca bị từ chối. Guard dựa trên mẫu nên có thể bỏ sót biến thể mới & \Dat{} trên bộ ca \\
+M4 & Bác sĩ là người quyết định & Bệnh nhân không truy cập được bản nháp (test và đầu-cuối); mọi chỉnh sửa có audit trước/sau & \Dat \\
+M5 & Hỗ trợ bác sĩ chuẩn bị khám & 100\% dữ kiện trong brief trỏ về mốc hồ sơ có thật (cơ chế thực thi trong code); brief có câu hỏi cần làm rõ và khoảng trống dữ liệu. Chưa đo thời gian bác sĩ tiết kiệm được & \Phan \\
+M6 & Theo dõi liên tục & Kế hoạch đã duyệt sinh nhắc lịch; hoàn thành sinh chu kỳ kế tiếp và ghi mốc vào hồ sơ. Chỉ nhắc trong ứng dụng & \Dat{} trong ứng dụng \\
+M7 & Bảo vệ dữ liệu & Phân quyền theo vai trò, token phiên chỉ lưu hash, trace không chứa nội dung hội thoại. Đăng nhập chưa có giới hạn số lần thử; JWT lưu ở \code{localStorage} & \Phan \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Mức độ giải quyết vấn đề}
+
+So với ma trận vấn đề công bố ở giữa kỳ, mức độ giải quyết thực tế như bảng~\ref{tab:ma-tran}.
+
+\begin{table}[H]
+\centering
+\caption{Ma trận vấn đề và mức độ giải quyết sau khi hiện thực}
+\label{tab:ma-tran}
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.2cm} L{2.6cm} Y@{}}
+\toprule
+\textbf{Vấn đề} & \textbf{Mức giải quyết} & \textbf{Cách làm hoặc lý do} \\ \midrule
+Không biết nên tầm soát gì, khi nào & \Dat{} (theo nhóm) & Gợi ý theo luật có nguồn cho sáu loại ung thư; chọn sẵn dịch vụ khi đặt lịch \\
+Thông tin phân tán, không rõ nguồn & \Dat & Mọi gợi ý kèm nguồn; thiếu nguồn thì nói rõ chưa đủ thông tin \\
+Bác sĩ thiếu thông tin trước khám & \Dat{} trong hệ thống & Brief từ hồ sơ xuyên suốt, truy vết từng dữ kiện; chưa lấy dữ liệu từ HIS/EMR \\
+Ngại đi khám & \Phan & Tư vấn ẩn danh, đặt lịch ngay với hồ sơ điền sẵn; không tác động được yếu tố tâm lý, chi phí \\
+Bỏ qua triệu chứng nguy hiểm & \Phan & Cảnh báo theo danh sách, ưu tiên lịch hẹn; không bắt được mọi cách diễn đạt \\
+Quên tái tầm soát & \Phan & Nhắc trong ứng dụng, chu kỳ tự sinh; chưa có SMS, Zalo \\
+Hỏi đáp kiến thức tầm soát chuyên sâu & \Phan & Trả lời trong phạm vi kho tri thức có nguồn; chất lượng phụ thuộc độ phủ của kho \\
+Người không dùng smartphone, vùng xa & \Chua & Hướng phát triển: tổng đài, Zalo, người thân hỗ trợ \\
+Phát hiện bệnh, đọc kết quả & Không giải quyết (chủ ý) & Vượt phạm vi an toàn; cần thiết bị y tế được chứng nhận \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Hạn chế}
+\label{sec:han-che}
+
+\begin{enumerate}
+  \item \textbf{Chưa có thẩm định chuyên môn.} Bộ luật, danh sách dấu hiệu cảnh báo và mọi tài liệu trong kho đều ở trạng thái \code{review\_status: draft}; chưa có bác sĩ rà soát hay gán nhãn bộ ca.
+  \item \textbf{Đánh giá chưa đo trên LLM thật.} Các chỉ số trên bộ ca đo ở chế độ MockAgent; câu chữ do LLM sinh mới được kiểm bằng unit test với LLM giả lập hành vi xấu (bịa nguồn, bịa số, chẩn đoán, lỗi, treo).
+  \item \textbf{Luật trích xuất tiếng Việt chưa phủ hết cách diễn đạt.} Bộ ca chuẩn chỉ có \NumEvalCases{} ca do nhóm tự xây dựng.
+  \item \textbf{Hỏi đáp kiến thức tự do còn hạn chế.} Khi chạy thử các câu hỏi tự do, nhóm phát hiện hai vấn đề của tầng truy xuất. (a) Truy xuất BM25 chưa có ngưỡng liên quan: câu hỏi về loại ung thư không có trong kho (dạ dày, tuyến giáp) vẫn trích một đoạn không liên quan thay vì trả lời ``chưa đủ thông tin''. (b) Ở chế độ không gọi LLM, câu trả lời trích xuất của Navigator và Copilot chỉ hiển thị tiêu đề mục thay vì nội dung (thấy ở hình~\ref{fig:ui-hitl}a). \ifdraftmarks\textcolor{red}{[Nếu đã sửa hai lỗi này trước khi nộp: chuyển mục này sang phần đã hiện thực ở chương~\ref{ch:ai-core}.]}\fi
+  \item \textbf{Nguồn chủ yếu của Hoa Kỳ và quốc tế}; chưa có hướng dẫn tầm soát của Bộ Y tế; một số loại ung thư phổ biến ở Việt Nam (dạ dày, vòm họng, thực quản) chưa có trong bộ luật.
+  \item \textbf{Bảo mật ở mức prototype.} Chưa giới hạn số lần đăng nhập sai; JWT không có cơ chế làm mới hay thu hồi; mọi bác sĩ xem được mọi bệnh nhân (chưa phân công); giới hạn tần suất lưu trong bộ nhớ một tiến trình.
+  \item \textbf{Mô phỏng.} Đặt lịch không có sức chứa hay khung giờ; nhắc lịch chỉ trong ứng dụng; chưa tích hợp HIS/EMR.
+\end{enumerate}

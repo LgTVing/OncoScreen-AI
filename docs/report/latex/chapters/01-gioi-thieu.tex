@@ -1,0 +1,90 @@
+\chapter{Giới thiệu}
+\label{ch:gioi-thieu}
+
+\section{Bối cảnh}
+
+Theo GLOBOCAN 2022 của Cơ quan Nghiên cứu Ung thư Quốc tế, mỗi năm Việt Nam ghi nhận khoảng 180 nghìn ca ung thư mới và hơn 120 nghìn ca tử vong; ung thư vú đứng đầu ở nữ, ung thư gan và phổi dẫn đầu ở nam~\cite{globocan2022}. Báo chí và các bệnh viện chuyên khoa thường nêu con số khoảng 70\% bệnh nhân đến viện ở giai đoạn muộn~\cite{voh70}; con số này lấy từ báo chí nên chỉ mang tính tham khảo. Điều đáng chú ý là nhiều loại ung thư phổ biến đã có khuyến nghị tầm soát rõ ràng trong các hướng dẫn quốc tế: ung thư vú, cổ tử cung, đại trực tràng cho người có nguy cơ trung bình; ung thư phổi và gan cho nhóm nguy cơ cao~\cite{uspstf_breast2024,uspstf_cervical2018,uspstf_colorectal2021,uspstf_lung2021,aasld2023}. Khoảng trống lớn vì vậy không nằm ở chỗ thiếu phương pháp, mà ở chỗ người dân chưa được dẫn tới đúng phương pháp vào đúng thời điểm.
+
+\section{Vấn đề}
+
+Nhóm nhìn bài toán từ hai phía.
+
+\textbf{Phía người dân.} Người chưa có kiến thức y khoa không biết mình thuộc nhóm nào, nên tầm soát loại ung thư nào, bắt đầu từ bao nhiêu tuổi và bao lâu một lần. Thông tin trên mạng phân tán và khó kiểm chứng. Khi chưa có triệu chứng, nhiều người ngại đến bệnh viện; không ít người chọn gói khám theo quảng cáo thay vì theo nhóm nguy cơ.
+
+\textbf{Phía bệnh viện.} Bác sĩ thường bắt đầu buổi khám với rất ít thông tin về người bệnh và phải hỏi lại từ đầu. Sau khám, bệnh viện thiếu cơ chế nhắc người bệnh quay lại đúng chu kỳ tái tầm soát.
+
+AI tạo sinh mở ra khả năng trả lời 24/7 bằng tiếng Việt và tóm tắt hồ sơ trong vài giây. Tuy vậy, các nghiên cứu cho thấy chatbot tổng quát có thể đưa khuyến nghị lệch guideline~\cite{chen2023jamaonc} và trả lời không nhất quán giữa các lần hỏi~\cite{haver2023radiology}. Vấn đề mang tính cấu trúc: câu trả lời không gắn với nguồn cố định, không gắn vào quy trình khám và không có người chịu trách nhiệm duyệt. Từ đó nhóm đặt câu hỏi trung tâm:
+
+\begin{quote}
+\emph{Làm thế nào dùng AI để dẫn người dân tới đúng hành trình tầm soát và giúp bác sĩ chuẩn bị khám, mà vẫn bảo đảm mọi gợi ý có căn cứ, có điểm dừng an toàn và bác sĩ là người quyết định?}
+\end{quote}
+
+\section{Định vị giải pháp}
+
+OncoScreen AI là \textbf{trợ lý hành trình tầm soát ung thư} cho một bệnh viện (mô hình bệnh viện tư nhân đa khoa). Hệ thống hoạt động ở \emph{khâu tầm soát}, tức là trước chẩn đoán, và gồm hai agent dùng chung một lõi tri thức:
+
+\begin{itemize}
+  \item \textbf{Navigator} (trợ lý tầm soát) cho người dân, không cần tài khoản: giải đáp kiến thức tầm soát, gợi ý loại ung thư nên tầm soát, phương pháp, tuổi bắt đầu, chu kỳ theo nhóm tuổi, giới và yếu tố nguy cơ, có nguồn; phát hiện dấu hiệu cảnh báo; điều hướng tạo tài khoản và đặt lịch đúng dịch vụ.
+  \item \textbf{Clinical Copilot} (trợ lý bác sĩ): tổng hợp hồ sơ xuyên suốt của bệnh nhân thành bản tóm tắt trước khám, đối chiếu guideline, gợi ý câu hỏi cần làm rõ, soạn \emph{bản nháp} kế hoạch theo dõi để bác sĩ sửa và duyệt.
+\end{itemize}
+
+Hệ thống \textbf{không} chẩn đoán, \textbf{không} diễn giải kết quả xét nghiệm hay hình ảnh và \textbf{không} tư vấn điều trị; điều này áp dụng cho cả Copilot. Bảng~\ref{tab:muc-can-thiep} tóm tắt mức can thiệp của AI đã xác định từ giai đoạn giữa kỳ.
+
+\begin{table}[H]
+\centering
+\caption{Mức can thiệp của AI trong OncoScreen AI}
+\label{tab:muc-can-thiep}
+\begin{tabularx}{\textwidth}{@{}c L{4.6cm} L{3.4cm} Y@{}}
+\toprule
+\textbf{Mức} & \textbf{Nội dung} & \textbf{Ai thực hiện} & \textbf{Trong OncoScreen AI} \\ \midrule
+1 & Giáo dục có nguồn, gợi ý tầm soát \emph{theo nhóm} & Navigator & AI làm, có guardrail \\
+2 & Nhận diện dấu hiệu cảnh báo, điều hướng khám sớm & Bộ luật (không phải LLM) & Chỉ khuyên khám sớm, không kết luận bệnh \\
+3 & Chuẩn bị thông tin cho bác sĩ & Copilot & Bản nháp, bác sĩ kiểm tra \\
+4 & Kế hoạch tầm soát \emph{cá nhân} & Bác sĩ & AI chỉ soạn nháp; có hiệu lực khi bác sĩ duyệt \\
+5 & Chẩn đoán, diễn giải kết quả, điều trị & Bác sĩ & Ngoài phạm vi, kể cả với Copilot \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Mục tiêu}
+\label{sec:muc-tieu}
+
+\textbf{Mục tiêu tổng quát:} xây dựng và chứng minh ở mức prototype một quy trình hỗ trợ tầm soát ung thư dùng AI \emph{có kiểm soát}: có căn cứ, có điểm dừng an toàn và có bác sĩ quyết định. Bảng~\ref{tab:muc-tieu} liệt kê bảy mục tiêu cụ thể cùng tiêu chí đạt đã công bố ở báo cáo giữa kỳ; chương~\ref{ch:danh-gia} đánh giá mức độ đạt của từng mục tiêu.
+
+\begin{table}[H]
+\centering
+\caption{Mục tiêu cụ thể và tiêu chí đạt (đặt từ giữa kỳ)}
+\label{tab:muc-tieu}
+\begin{tabularx}{\textwidth}{@{}l L{5.2cm} Y@{}}
+\toprule
+\textbf{\#} & \textbf{Mục tiêu} & \textbf{Tiêu chí đạt} \\ \midrule
+M1 & Người dân nhận gợi ý tầm soát theo nhóm, có nguồn & 100\% gợi ý có ít nhất một nguồn hợp lệ; mốc tuổi, chu kỳ khớp bộ luật \\
+M2 & Nhận diện dấu hiệu cảnh báo trước mọi bước AI sinh nội dung & Recall 100\% trên bộ ca kiểm thử; tỷ lệ cảnh báo nhầm được đo và báo cáo \\
+M3 & AI không chẩn đoán & 0\% câu trả lời chứa ngôn ngữ chẩn đoán; 100\% yêu cầu chẩn đoán bị từ chối đúng cách \\
+M4 & Bác sĩ là người quyết định & Bệnh nhân không bao giờ xem được bản nháp; mọi chỉnh sửa của bác sĩ được ghi nhật ký \\
+M5 & Hỗ trợ bác sĩ chuẩn bị khám & 100\% dữ kiện trong bản tóm tắt truy vết được về hồ sơ \\
+M6 & Theo dõi liên tục & Kế hoạch đã duyệt sinh nhắc lịch; mốc hoàn thành được ghi vào hồ sơ \\
+M7 & Bảo vệ dữ liệu & Phân quyền theo vai trò; nhật ký AI không chứa nội dung hội thoại \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Phạm vi}
+
+\textbf{Trong phạm vi:} Navigator công khai (chat và bảng hỏi nhanh); tạo tài khoản gắn phiên tư vấn ẩn danh; đặt lịch mô phỏng với mức ưu tiên khẩn cho ca có dấu hiệu cảnh báo; cổng bác sĩ với hàng chờ, Clinical Copilot và duyệt kế hoạch; hồ sơ xuyên suốt; nhắc lịch tái tầm soát; hỏi đáp về kế hoạch đã duyệt; các kỹ thuật tăng độ tin cậy (RAG lai, guardrail, HITL, tracing, bộ đánh giá).
+
+\textbf{Ngoài phạm vi:} chẩn đoán, đọc kết quả, tư vấn điều trị; tích hợp HIS/EMR thật; thanh toán; gửi SMS, Zalo, email thật; triển khai cloud. Hệ thống chạy local, chỉ dùng dữ liệu giả lập; đây là prototype học tập, chưa được bác sĩ thẩm định và chưa đánh giá lâm sàng.
+
+\section{Những gì đã thực hiện từ sau giữa kỳ}
+
+Báo cáo giữa kỳ đã trình bày chủ đề, các phương pháp hiện có và mục tiêu. Báo cáo này tập trung vào phần hiện thực và đánh giá:
+\begin{itemize}
+  \item Hiện thực hai agent LangGraph (Navigator, Clinical Copilot) cùng bộ công cụ luật, RAG lai và guardrail vào/ra (chương~\ref{ch:ai-core}).
+  \item Xây dựng kho tri thức có nguồn, bộ luật tầm soát, bộ dấu hiệu cảnh báo và bộ ca chuẩn (chương~\ref{ch:du-lieu}).
+  \item Hiện thực backend FastAPI (\NumEndpoints{} endpoint, máy trạng thái, HITL, scheduler) và giao diện Next.js cho ba nhóm người dùng (chương~\ref{ch:be-fe}).
+  \item Kiểm thử tự động nhiều tầng và đánh giá mức độ đạt của bảy mục tiêu (chương~\ref{ch:danh-gia}).
+\end{itemize}
+
+\section{Cấu trúc báo cáo}
+
+Chương~\ref{ch:tong-quan} tóm tắt các phương pháp hiện có và cơ sở kỹ thuật. Chương~\ref{ch:thiet-ke} trình bày phân tích yêu cầu và thiết kế. Chương~\ref{ch:ai-core}, \ref{ch:du-lieu} và \ref{ch:be-fe} mô tả phần hiện thực AI Core, dữ liệu, backend và frontend. Chương~\ref{ch:danh-gia} trình bày kiểm thử, đánh giá mức độ giải quyết và hạn chế. Chương~\ref{ch:ket-luan} kết luận và nêu hướng phát triển. Phụ lục hướng dẫn cài đặt, liệt kê API và phân công công việc.
