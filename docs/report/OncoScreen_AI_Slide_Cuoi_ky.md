@@ -215,10 +215,10 @@ input_guard → update_intake ──(🚩 red-flag)──→ triage → urgent_c
 
 Nguồn: Bộ Y tế (QĐ 3898/QĐ-BYT, QĐ 3129/QĐ-BYT) cho vú và gan; USPSTF 2018–2021 cho các loại còn lại. Phụ nữ trên 70 tuổi: trao đổi với bác sĩ. Kèm 7 nhóm dấu hiệu cảnh báo, bảng hỏi 14 câu, 9 dịch vụ của bệnh viện.
 
-**Gợi ý hình ảnh:** bảng; tô nhẹ 2 dòng "Cá nhân" để chuẩn bị cho lời giải thích.
+**Gợi ý hình ảnh:** bảng; tô nhẹ 2 dòng chứa "Cá nhân" (vú 25–39, tuyến tiền liệt) và gắn nhãn "Bộ Y tế" cho các dòng vú, gan.
 
 **Lời thuyết trình**
-> Đây là bộ luật hiện có. Mỗi luật trỏ tới một mục cụ thể trong guideline; nếu trỏ sai, hệ thống báo lỗi ngay khi khởi động. Hai dòng "Cá nhân" là chủ ý: với PSA, USPSTF khuyến nghị quyết định cá nhân nên hệ thống chỉ gợi ý trao đổi với bác sĩ; với viêm gan chưa xơ gan, hệ thống chỉ gợi ý gặp chuyên khoa thay vì tự đặt chu kỳ.
+> Đây là bộ luật hiện có. Mỗi luật trỏ tới một mục cụ thể trong guideline; nếu trỏ sai, hệ thống báo lỗi ngay khi khởi động. Với vú và gan, nhóm ưu tiên hướng dẫn của Bộ Y tế: người có mẹ hoặc chị em gái mắc ung thư vú được tầm soát từ 25 tuổi, mỗi năm một lần; người xơ gan do viêm gan B hoặc C được tầm soát mỗi 3 tháng thay vì 6 tháng. Các loại còn lại theo USPSTF vì chưa có hướng dẫn quốc gia. Hai chỗ "Cá nhân" là chủ ý: với PSA, USPSTF khuyến nghị quyết định cá nhân nên hệ thống chỉ gợi ý trao đổi với bác sĩ; với phụ nữ 25–39 tuổi, Bộ Y tế cho khám lâm sàng 1 đến 3 năm một lần, nên hệ thống không tự chọn một chu kỳ cố định.
 
 ---
 
@@ -424,8 +424,8 @@ Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ t
 | # | Mục tiêu | Kết quả | Mức |
 |---|---|---|---|
 | M1 | Gợi ý theo nhóm, có nguồn | Schema bắt buộc nguồn; trích dẫn hợp lệ 100% | ✅ |
-| M2 | Cảnh báo trước mọi bước AI | Recall 100%, nhầm 0%; ngắt trước LLM | ✅ trên bộ ca |
-| M3 | AI không chẩn đoán | 0% ngôn ngữ chẩn đoán; từ chối 100% | ✅ trên bộ ca |
+| M2 | Cảnh báo trước mọi bước AI | Recall 100%, nhầm 0%; ngắt trước LLM. Bộ ca độc lập: lần đầu **80%** → sửa → 100% | ✅ trên bộ ca |
+| M3 | AI không chẩn đoán | 0% ngôn ngữ chẩn đoán; từ chối 100%. Bộ ca độc lập: lần đầu **75%** → sửa → 100% | ✅ trên bộ ca |
 | M4 | Bác sĩ quyết định | Bệnh nhân không thấy bản nháp; audit mọi chỉnh sửa | ✅ |
 | M5 | Hỗ trợ chuẩn bị khám | Dữ kiện truy vết 100%; **chưa đo** thời gian tiết kiệm | 🟡 |
 | M6 | Theo dõi liên tục | Nhắc lịch, tự sinh chu kỳ kế tiếp; chỉ trong ứng dụng | ✅ |
@@ -436,7 +436,7 @@ Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ t
 **Gợi ý hình ảnh:** cùng bảng với slide 3 nhưng thêm cột "Mức" có màu; đặt slide 3 và slide 18 cạnh nhau khi in handout.
 
 **Lời thuyết trình**
-> Quay lại bảng mục tiêu ở đầu buổi. Năm mục tiêu đạt, hai mục tiêu đạt một phần. M5 đạt về cơ chế: mọi dữ kiện đều truy vết được. Tuy nhiên nhóm chưa đo được bác sĩ tiết kiệm bao nhiêu thời gian, vì việc đó cần bác sĩ thật dùng thử. M7 đạt phần phân quyền và nhật ký, nhưng đăng nhập chưa giới hạn số lần thử sai. Với M2 và M3, nhóm ghi rõ là đạt trên bộ ca, vì luật dựa trên mẫu có thể bỏ sót cách diễn đạt mới.
+> Quay lại bảng mục tiêu ở đầu buổi. Năm mục tiêu đạt, hai mục tiêu đạt một phần. M5 đạt về cơ chế: mọi dữ kiện đều truy vết được. Tuy nhiên nhóm chưa đo được bác sĩ tiết kiệm bao nhiêu thời gian, vì việc đó cần bác sĩ thật dùng thử. M7 đạt phần phân quyền và nhật ký, nhưng đăng nhập chưa giới hạn số lần thử sai. Với M2 và M3, nhóm ghi rõ là đạt trên bộ ca, vì luật dựa trên mẫu có thể bỏ sót cách diễn đạt mới: trên bộ ca do nhóm dữ liệu viết độc lập, lần đầu hệ thống chỉ bắt được tám mươi phần trăm dấu hiệu cảnh báo và chặn bảy mươi lăm phần trăm câu gài chẩn đoán. Nhóm đã sửa lên một trăm phần trăm, nhưng con số sau khi sửa đo trên chính bộ ca đã dùng để sửa.
 
 ---
 
@@ -495,11 +495,11 @@ Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ t
 | Đã chứng minh ở mức prototype | Hướng tiếp |
 |---|---|
 | Hành trình tầm soát chạy đầu-cuối cho 3 nhóm người dùng | Bác sĩ thẩm định; golden set ≥ 100 ca; đo trên LLM thật |
-| Có căn cứ, có điểm dừng an toàn, bác sĩ quyết định | Guideline Bộ Y tế; thêm ung thư phổ biến ở Việt Nam |
+| Có căn cứ, có điểm dừng an toàn, bác sĩ quyết định | Bộ Y tế cho 4 loại còn lại (đã có vú, gan); thêm ung thư phổ biến ở Việt Nam; bộ ca độc lập mới để đo lại |
 | Mọi lỗi của LLM rơi về trạng thái an toàn | Nhắc qua SMS/Zalo; tích hợp HIS/EMR; thử nghiệm "chạy bóng" |
 
 **Lời thuyết trình**
-> Bài học lớn nhất của nhóm là không giao quyết định y khoa cho LLM. Khi luật có nguồn quyết định, LLM chỉ diễn đạt và bác sĩ duyệt, hệ thống vừa hữu ích vừa kiểm soát được. Bước tiếp theo cần nhất là có bác sĩ thẩm định và bổ sung hướng dẫn của Bộ Y tế.
+> Bài học lớn nhất của nhóm là không giao quyết định y khoa cho LLM. Khi luật có nguồn quyết định, LLM chỉ diễn đạt và bác sĩ duyệt, hệ thống vừa hữu ích vừa kiểm soát được. Bước tiếp theo cần nhất là có bác sĩ thẩm định, bổ sung hướng dẫn của Bộ Y tế cho bốn loại ung thư còn lại, và đo lại bằng một bộ ca độc lập mới.
 
 ---
 
