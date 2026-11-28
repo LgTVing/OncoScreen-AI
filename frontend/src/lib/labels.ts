@@ -83,6 +83,7 @@ export const SYMPTOM_LABEL: Record<string, string> = {
   symptom_persistent_pain: "Đau kéo dài",
   symptom_bowel_change: "Thay đổi thói quen đại tiện",
   symptom_jaundice: "Vàng da, vàng mắt",
+  symptom_persistent_change: "Nuốt nghẹn, khàn tiếng, ho kéo dài hoặc nốt ruồi thay đổi",
 };
 
 export const EVENT_KIND_LABEL: Record<string, string> = {
