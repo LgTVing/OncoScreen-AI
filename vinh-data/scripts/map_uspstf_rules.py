@@ -156,7 +156,7 @@ USPSTF_RAW_RECOMMENDATIONS = [
                 "appliesBecauseVi": "Nam giới 55–69 tuổi",
                 "docId": "prostate_uspstf_2018",
                 "section": "Khuyến nghị",
-                "serviceCode": "prostate_screening",
+                "serviceCode": "prostate_consult",
             }
         ],
     },

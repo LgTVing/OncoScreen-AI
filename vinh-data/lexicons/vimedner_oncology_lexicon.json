@@ -1,0 +1,1619 @@
+{
+  "source": "tdtrinh11/ViMedNer (GitHub)",
+  "url": "https://github.com/tdtrinh11/ViMedNer",
+  "total_sentences_scanned": 7622,
+  "oncology_sentences_matched": 1574,
+  "usage_policy": "Chỉ dùng làm từ điển hỗ trợ mở rộng red_flags.json, intake.py và từ khóa chặn S1 trong safety.py; KHÔNG nạp vào RAG.",
+  "entities": {
+    "ten_benh": [
+      {
+        "term": "ung thư",
+        "freq": 243
+      },
+      {
+        "term": "ung thư đại tràng",
+        "freq": 95
+      },
+      {
+        "term": "bệnh ung thư",
+        "freq": 71
+      },
+      {
+        "term": "ung thư thực quản",
+        "freq": 58
+      },
+      {
+        "term": "ung thư dạ dày",
+        "freq": 50
+      },
+      {
+        "term": "ung thư vòm họng",
+        "freq": 50
+      },
+      {
+        "term": "xơ gan",
+        "freq": 45
+      },
+      {
+        "term": "ung thư gan",
+        "freq": 44
+      },
+      {
+        "term": "ung thư tuyến tụy",
+        "freq": 43
+      },
+      {
+        "term": "ung thư túi mật",
+        "freq": 32
+      },
+      {
+        "term": "ung thư bàng quang",
+        "freq": 31
+      },
+      {
+        "term": "ung thư thận",
+        "freq": 31
+      },
+      {
+        "term": "ung thư tụy",
+        "freq": 30
+      },
+      {
+        "term": "xơ gan đường mật",
+        "freq": 27
+      },
+      {
+        "term": "ung thư da",
+        "freq": 25
+      },
+      {
+        "term": "ung thư hạch không hodgkin",
+        "freq": 24
+      },
+      {
+        "term": "ung thư tuyến nước bọt",
+        "freq": 24
+      },
+      {
+        "term": "ung thư cổ họng",
+        "freq": 24
+      },
+      {
+        "term": "u tuyến nước bọt",
+        "freq": 23
+      },
+      {
+        "term": "polyp mũi",
+        "freq": 23
+      },
+      {
+        "term": "khối u não",
+        "freq": 21
+      },
+      {
+        "term": "ung thư lưỡi",
+        "freq": 21
+      },
+      {
+        "term": "ung thư phổi",
+        "freq": 20
+      },
+      {
+        "term": "bệnh ung thư thực quản",
+        "freq": 19
+      },
+      {
+        "term": "ung thư khoang miệng",
+        "freq": 19
+      },
+      {
+        "term": "ung thư xương",
+        "freq": 18
+      },
+      {
+        "term": "ung thư hậu môn",
+        "freq": 18
+      },
+      {
+        "term": "bệnh ung thư túi mật",
+        "freq": 17
+      },
+      {
+        "term": "xơ gan mật",
+        "freq": 16
+      },
+      {
+        "term": "u lympho không hodgkin",
+        "freq": 15
+      },
+      {
+        "term": "bệnh ung thư tuyến nước bọt",
+        "freq": 15
+      },
+      {
+        "term": "ung thư ruột non",
+        "freq": 15
+      },
+      {
+        "term": "bệnh ung thư phổi",
+        "freq": 14
+      },
+      {
+        "term": "ung thư dương vật",
+        "freq": 14
+      },
+      {
+        "term": "bệnh ung thư gan",
+        "freq": 13
+      },
+      {
+        "term": "ung thư da đầu",
+        "freq": 13
+      },
+      {
+        "term": "bệnh ung thư đại tràng",
+        "freq": 12
+      },
+      {
+        "term": "bệnh crohn",
+        "freq": 12
+      },
+      {
+        "term": "u ác tính",
+        "freq": 12
+      },
+      {
+        "term": "u đại tràng",
+        "freq": 11
+      },
+      {
+        "term": "khối u",
+        "freq": 11
+      },
+      {
+        "term": "bệnh ung thư vòm họng",
+        "freq": 10
+      },
+      {
+        "term": "sỏi mật",
+        "freq": 10
+      },
+      {
+        "term": "viêm gan b",
+        "freq": 10
+      },
+      {
+        "term": "u lympho tế bào t",
+        "freq": 9
+      },
+      {
+        "term": "đau dạ dày không viêm loét",
+        "freq": 9
+      },
+      {
+        "term": "u não",
+        "freq": 9
+      },
+      {
+        "term": "bệnh ung thư lưỡi",
+        "freq": 8
+      },
+      {
+        "term": "viêm thực quản bạch cầu ái toan",
+        "freq": 8
+      },
+      {
+        "term": "bệnh ung thư dạ dày",
+        "freq": 8
+      },
+      {
+        "term": "bệnh ung thư tụy",
+        "freq": 8
+      },
+      {
+        "term": "ung thư đại trực tràng",
+        "freq": 8
+      },
+      {
+        "term": "bệnh ung thư da đầu",
+        "freq": 8
+      },
+      {
+        "term": "sốt rét",
+        "freq": 8
+      },
+      {
+        "term": "ung thư tinh hoàn",
+        "freq": 8
+      },
+      {
+        "term": "ung thư trực tràng",
+        "freq": 7
+      },
+      {
+        "term": "bệnh ung thư xương",
+        "freq": 7
+      },
+      {
+        "term": "u trung thất",
+        "freq": 7
+      },
+      {
+        "term": "nhiễm trùng",
+        "freq": 7
+      },
+      {
+        "term": "hiv",
+        "freq": 7
+      },
+      {
+        "term": "bệnh u thực quản",
+        "freq": 7
+      },
+      {
+        "term": "polyp thực quản lành tính",
+        "freq": 7
+      },
+      {
+        "term": "fap",
+        "freq": 7
+      },
+      {
+        "term": "viêm xoang",
+        "freq": 7
+      },
+      {
+        "term": "bệnh viêm ruột",
+        "freq": 7
+      },
+      {
+        "term": "u nang",
+        "freq": 7
+      },
+      {
+        "term": "bệnh ung thư thận",
+        "freq": 7
+      },
+      {
+        "term": "bệnh u lympho không hodgkin",
+        "freq": 7
+      },
+      {
+        "term": "virus viêm gan b",
+        "freq": 7
+      },
+      {
+        "term": "u thực quản lành tính",
+        "freq": 6
+      },
+      {
+        "term": "bệnh u tuyến nước bọt",
+        "freq": 6
+      },
+      {
+        "term": "viêm cơ tim",
+        "freq": 6
+      },
+      {
+        "term": "u máu",
+        "freq": 6
+      },
+      {
+        "term": "thoát vị bẹn",
+        "freq": 6
+      },
+      {
+        "term": "tinh hoàn ẩn",
+        "freq": 6
+      },
+      {
+        "term": "bệnh u lympho tế bào t",
+        "freq": 6
+      },
+      {
+        "term": "bệnh ung thư bàng quang",
+        "freq": 6
+      },
+      {
+        "term": "tăng huyết áp",
+        "freq": 6
+      },
+      {
+        "term": "barrett thực quản",
+        "freq": 6
+      },
+      {
+        "term": "đột quỵ",
+        "freq": 6
+      }
+    ],
+    "trieu_chung_benh": [
+      {
+        "term": "đau",
+        "freq": 19
+      },
+      {
+        "term": "mệt mỏi",
+        "freq": 14
+      },
+      {
+        "term": "nôn",
+        "freq": 13
+      },
+      {
+        "term": "vàng da",
+        "freq": 11
+      },
+      {
+        "term": "đau bụng",
+        "freq": 10
+      },
+      {
+        "term": "buồn nôn",
+        "freq": 10
+      },
+      {
+        "term": "chảy máu",
+        "freq": 9
+      },
+      {
+        "term": "sốt",
+        "freq": 9
+      },
+      {
+        "term": "khó thở",
+        "freq": 7
+      },
+      {
+        "term": "ù tai",
+        "freq": 6
+      },
+      {
+        "term": "nuốt nghẹn",
+        "freq": 6
+      },
+      {
+        "term": "táo bón",
+        "freq": 6
+      },
+      {
+        "term": "thiếu máu",
+        "freq": 6
+      },
+      {
+        "term": "chán ăn",
+        "freq": 6
+      },
+      {
+        "term": "tiêu chảy",
+        "freq": 4
+      },
+      {
+        "term": "giảm cân",
+        "freq": 4
+      },
+      {
+        "term": "đi ngoài phân đen",
+        "freq": 4
+      },
+      {
+        "term": "khó nuốt",
+        "freq": 4
+      },
+      {
+        "term": "gầy sút cân",
+        "freq": 4
+      },
+      {
+        "term": "sụt cân",
+        "freq": 4
+      },
+      {
+        "term": "vàng mắt",
+        "freq": 3
+      },
+      {
+        "term": "ho",
+        "freq": 3
+      },
+      {
+        "term": "tiêu lỏng",
+        "freq": 3
+      },
+      {
+        "term": "ho ra máu",
+        "freq": 3
+      },
+      {
+        "term": "ngứa",
+        "freq": 3
+      },
+      {
+        "term": "gan to",
+        "freq": 3
+      },
+      {
+        "term": "hạch cổ",
+        "freq": 3
+      },
+      {
+        "term": "đau đầu",
+        "freq": 3
+      },
+      {
+        "term": "khối u",
+        "freq": 2
+      },
+      {
+        "term": "nhịp tim nhanh",
+        "freq": 2
+      },
+      {
+        "term": "đau dữ dội",
+        "freq": 2
+      },
+      {
+        "term": "khít hàm",
+        "freq": 2
+      },
+      {
+        "term": "thở khò khè",
+        "freq": 2
+      },
+      {
+        "term": "đau xương",
+        "freq": 2
+      },
+      {
+        "term": "tràn dịch màng phổi",
+        "freq": 2
+      },
+      {
+        "term": "loét",
+        "freq": 2
+      },
+      {
+        "term": "ho kéo dài",
+        "freq": 2
+      },
+      {
+        "term": "nhức đầu",
+        "freq": 2
+      },
+      {
+        "term": "đau tim",
+        "freq": 2
+      },
+      {
+        "term": "nhiễm trùng",
+        "freq": 2
+      },
+      {
+        "term": "chảy máu trực tràng",
+        "freq": 2
+      },
+      {
+        "term": "cổ trướng",
+        "freq": 2
+      },
+      {
+        "term": "sưng phồng",
+        "freq": 2
+      },
+      {
+        "term": "rối loạn ý thức",
+        "freq": 2
+      },
+      {
+        "term": "đầy hơi",
+        "freq": 2
+      },
+      {
+        "term": "hôn mê",
+        "freq": 2
+      },
+      {
+        "term": "ngạt mũi",
+        "freq": 1
+      },
+      {
+        "term": "đau dai dẳng vùng thượng vị",
+        "freq": 1
+      },
+      {
+        "term": "tan huyết",
+        "freq": 1
+      },
+      {
+        "term": "lác mắt",
+        "freq": 1
+      },
+      {
+        "term": "tê bì mặt",
+        "freq": 1
+      },
+      {
+        "term": "nuốt có cảm giác nghẹn",
+        "freq": 1
+      },
+      {
+        "term": "vướng sau xương ức khi ăn thức ăn đặc",
+        "freq": 1
+      },
+      {
+        "term": "sử dụng các chất lỏng cũng có cảm giác bị nghẹn",
+        "freq": 1
+      },
+      {
+        "term": "u vùng dưới hàm",
+        "freq": 1
+      },
+      {
+        "term": "khối sưng lên ở sàn miệng",
+        "freq": 1
+      },
+      {
+        "term": "gan xơ",
+        "freq": 1
+      },
+      {
+        "term": "đại tiện phân đen",
+        "freq": 1
+      },
+      {
+        "term": "phân có nhầy máu",
+        "freq": 1
+      },
+      {
+        "term": "phát ban",
+        "freq": 1
+      },
+      {
+        "term": "phù ngoại vi",
+        "freq": 1
+      },
+      {
+        "term": "khối u ở vùng cổ",
+        "freq": 1
+      },
+      {
+        "term": "phù nề mặt cổ",
+        "freq": 1
+      },
+      {
+        "term": "gõ bụng chướng",
+        "freq": 1
+      },
+      {
+        "term": "phản ứng thành bụng",
+        "freq": 1
+      },
+      {
+        "term": "cảm ứng phúc mạc",
+        "freq": 1
+      },
+      {
+        "term": "đau khi hít vào",
+        "freq": 1
+      },
+      {
+        "term": "thở gấp",
+        "freq": 1
+      },
+      {
+        "term": "khối u ở ổ bụng",
+        "freq": 1
+      },
+      {
+        "term": "bụng to",
+        "freq": 1
+      },
+      {
+        "term": "da xanh xao",
+        "freq": 1
+      },
+      {
+        "term": "viêm nhiễm vùng miệng",
+        "freq": 1
+      },
+      {
+        "term": "xạm da",
+        "freq": 1
+      },
+      {
+        "term": "loét da",
+        "freq": 1
+      },
+      {
+        "term": "một khối u ở cổ gây ra bởi một hạch bạch huyết sưng",
+        "freq": 1
+      },
+      {
+        "term": "cục dưới da",
+        "freq": 1
+      },
+      {
+        "term": "gầy sút",
+        "freq": 1
+      },
+      {
+        "term": "khàn giọng",
+        "freq": 1
+      },
+      {
+        "term": "sút cân đột ngột",
+        "freq": 1
+      },
+      {
+        "term": "đái máu vi thể",
+        "freq": 1
+      }
+    ],
+    "bien_phap_chan_doan": [
+      {
+        "term": "nội soi",
+        "freq": 65
+      },
+      {
+        "term": "sinh thiết",
+        "freq": 58
+      },
+      {
+        "term": "siêu âm",
+        "freq": 26
+      },
+      {
+        "term": "xét nghiệm máu",
+        "freq": 15
+      },
+      {
+        "term": "chụp cắt lớp vi tính",
+        "freq": 11
+      },
+      {
+        "term": "mri",
+        "freq": 10
+      },
+      {
+        "term": "sinh thiết gan",
+        "freq": 8
+      },
+      {
+        "term": "ct scan",
+        "freq": 7
+      },
+      {
+        "term": "siêu âm ổ bụng",
+        "freq": 6
+      },
+      {
+        "term": "mô bệnh học",
+        "freq": 6
+      },
+      {
+        "term": "chụp cộng hưởng từ",
+        "freq": 6
+      },
+      {
+        "term": "nội soi ổ bụng",
+        "freq": 6
+      },
+      {
+        "term": "x quang",
+        "freq": 5
+      },
+      {
+        "term": "ct",
+        "freq": 5
+      },
+      {
+        "term": "chụp ct",
+        "freq": 5
+      },
+      {
+        "term": "nội soi dạ dày",
+        "freq": 4
+      },
+      {
+        "term": "giải phẫu bệnh",
+        "freq": 4
+      },
+      {
+        "term": "ca 19-9",
+        "freq": 4
+      },
+      {
+        "term": "nội soi đại tràng",
+        "freq": 4
+      },
+      {
+        "term": "pet/ct",
+        "freq": 3
+      },
+      {
+        "term": "chụp x-quang",
+        "freq": 3
+      },
+      {
+        "term": "sinh thiết hạch",
+        "freq": 3
+      },
+      {
+        "term": "sinh thiết da",
+        "freq": 3
+      },
+      {
+        "term": "nội soi tiêu hóa",
+        "freq": 3
+      },
+      {
+        "term": "chụp cắt lớp vi tính ổ bụng",
+        "freq": 3
+      },
+      {
+        "term": "siêu âm bụng",
+        "freq": 3
+      },
+      {
+        "term": "chụp x quang phổi",
+        "freq": 2
+      },
+      {
+        "term": "xạ hình xương",
+        "freq": 2
+      },
+      {
+        "term": "nội soi thực quản",
+        "freq": 2
+      },
+      {
+        "term": "chụp mri",
+        "freq": 2
+      },
+      {
+        "term": "kiểm tra trực quan bên trong xoang",
+        "freq": 2
+      },
+      {
+        "term": "cắt lớp vi tính",
+        "freq": 2
+      },
+      {
+        "term": "chụp xquang phổi",
+        "freq": 2
+      },
+      {
+        "term": "vi tính cắt lớp",
+        "freq": 2
+      },
+      {
+        "term": "nội soi mũi",
+        "freq": 2
+      },
+      {
+        "term": "chụp xạ hình xương",
+        "freq": 2
+      },
+      {
+        "term": "xét nghiệm nước tiểu",
+        "freq": 2
+      },
+      {
+        "term": "x-quang",
+        "freq": 2
+      },
+      {
+        "term": "mô học",
+        "freq": 2
+      },
+      {
+        "term": "đèn nội soi",
+        "freq": 2
+      },
+      {
+        "term": "sinh thiết cơ tim",
+        "freq": 2
+      },
+      {
+        "term": "ctc",
+        "freq": 2
+      },
+      {
+        "term": "chụp cắt lớp phát xạ positron",
+        "freq": 2
+      },
+      {
+        "term": "pet",
+        "freq": 2
+      },
+      {
+        "term": "nội soi tai mũi họng",
+        "freq": 2
+      },
+      {
+        "term": "xét nghiệm msafp",
+        "freq": 2
+      },
+      {
+        "term": "nhìn vào cổ họng",
+        "freq": 1
+      },
+      {
+        "term": "nội soi tử cung",
+        "freq": 1
+      },
+      {
+        "term": "tổng phân tích tế bào máu ngoại vi",
+        "freq": 1
+      },
+      {
+        "term": "kiểm tra bên ngoài của mắt",
+        "freq": 1
+      },
+      {
+        "term": "ìm kiếm mở rộng mạch máu",
+        "freq": 1
+      },
+      {
+        "term": "mẫu tế bào",
+        "freq": 1
+      },
+      {
+        "term": "nội soi toàn bộ đại tràng",
+        "freq": 1
+      },
+      {
+        "term": "nội soi dạ dày ống mềm",
+        "freq": 1
+      },
+      {
+        "term": "bấm sinh thiết",
+        "freq": 1
+      },
+      {
+        "term": "hóa trị",
+        "freq": 1
+      },
+      {
+        "term": "xạ trị",
+        "freq": 1
+      },
+      {
+        "term": "sinh thiết tim",
+        "freq": 1
+      },
+      {
+        "term": "nôi soi thực quản",
+        "freq": 1
+      },
+      {
+        "term": "marker ung thư",
+        "freq": 1
+      },
+      {
+        "term": "nội soi thực quản dạ dày tá tràng",
+        "freq": 1
+      },
+      {
+        "term": "sinh thiết bằng kim nhỏ dưới hướng dẫn siêu âm",
+        "freq": 1
+      },
+      {
+        "term": "nội soi hậu môn và trực tràng",
+        "freq": 1
+      },
+      {
+        "term": "kiểm tra trực quan",
+        "freq": 1
+      },
+      {
+        "term": "xét nghiệm các chất chỉ điểm khối u",
+        "freq": 1
+      },
+      {
+        "term": "xét nghiệm chức năng gan thận",
+        "freq": 1
+      },
+      {
+        "term": "x-ray",
+        "freq": 1
+      },
+      {
+        "term": "sinh thiết qua da",
+        "freq": 1
+      },
+      {
+        "term": "khám thần kin",
+        "freq": 1
+      },
+      {
+        "term": "nội soi ruột non bằng viên nang",
+        "freq": 1
+      },
+      {
+        "term": "thử nghiệm xơ nang",
+        "freq": 1
+      },
+      {
+        "term": "laryngoscopy",
+        "freq": 1
+      },
+      {
+        "term": "thu thập một mẫu mô",
+        "freq": 1
+      },
+      {
+        "term": "nội soi sinh thiết",
+        "freq": 1
+      },
+      {
+        "term": "mẫu mô gan",
+        "freq": 1
+      },
+      {
+        "term": "thử nghiệm ama",
+        "freq": 1
+      },
+      {
+        "term": "xạ hinh xương",
+        "freq": 1
+      },
+      {
+        "term": "nội soi phế quản",
+        "freq": 1
+      },
+      {
+        "term": "đoạn st type vòm điển hình",
+        "freq": 1
+      },
+      {
+        "term": "cắt lớp vi tính ổ bụng",
+        "freq": 1
+      }
+    ],
+    "bien_phap_dieu_tri": [
+      {
+        "term": "phẫu thuật",
+        "freq": 126
+      },
+      {
+        "term": "xạ trị",
+        "freq": 120
+      },
+      {
+        "term": "hóa trị",
+        "freq": 56
+      },
+      {
+        "term": "hóa chất",
+        "freq": 13
+      },
+      {
+        "term": "hóa trị liệu",
+        "freq": 11
+      },
+      {
+        "term": "phẫu thuật nội soi",
+        "freq": 10
+      },
+      {
+        "term": "liệu pháp miễn dịch tự thân",
+        "freq": 7
+      },
+      {
+        "term": "hóa xạ trị",
+        "freq": 5
+      },
+      {
+        "term": "aspirin",
+        "freq": 5
+      },
+      {
+        "term": "cetuximab",
+        "freq": 3
+      },
+      {
+        "term": "thuốc hóa trị liệu",
+        "freq": 3
+      },
+      {
+        "term": "tia xạ",
+        "freq": 3
+      },
+      {
+        "term": "canxi",
+        "freq": 3
+      },
+      {
+        "term": "ercp",
+        "freq": 3
+      },
+      {
+        "term": "mổ nội soi",
+        "freq": 3
+      },
+      {
+        "term": "cyclophosphamide",
+        "freq": 3
+      },
+      {
+        "term": "điều trị miễn dịch",
+        "freq": 3
+      },
+      {
+        "term": "ghép tủy xương",
+        "freq": 3
+      },
+      {
+        "term": "bức xạ",
+        "freq": 3
+      },
+      {
+        "term": "liệu pháp bức xạ",
+        "freq": 2
+      },
+      {
+        "term": "ghép gan",
+        "freq": 2
+      },
+      {
+        "term": "xạ trị áp sát",
+        "freq": 2
+      },
+      {
+        "term": "brachytheraphy",
+        "freq": 2
+      },
+      {
+        "term": "hóa chất toàn thân",
+        "freq": 2
+      },
+      {
+        "term": "kháng sinh",
+        "freq": 2
+      },
+      {
+        "term": "phẫu thuật tái tạo",
+        "freq": 2
+      },
+      {
+        "term": "xạ phẫu",
+        "freq": 2
+      },
+      {
+        "term": "cấy ghép",
+        "freq": 2
+      },
+      {
+        "term": "phẫu thuật cắt bỏ một phần gan",
+        "freq": 2
+      },
+      {
+        "term": "infliximab",
+        "freq": 2
+      },
+      {
+        "term": "liệu pháp tế bào car-t",
+        "freq": 2
+      },
+      {
+        "term": "phóng xạ",
+        "freq": 2
+      },
+      {
+        "term": "neoadjuvant hóa trị liệu",
+        "freq": 2
+      },
+      {
+        "term": "phẫu thuật cắt bỏ",
+        "freq": 2
+      },
+      {
+        "term": "tia laser",
+        "freq": 2
+      },
+      {
+        "term": "thuốc chẹn beta",
+        "freq": 2
+      },
+      {
+        "term": "thuốc điều trị ung thư",
+        "freq": 2
+      },
+      {
+        "term": "nội soi ngược dòng",
+        "freq": 2
+      },
+      {
+        "term": "erlotinib",
+        "freq": 2
+      },
+      {
+        "term": "thuốc kháng acid",
+        "freq": 2
+      },
+      {
+        "term": "phẫu thuậ",
+        "freq": 2
+      },
+      {
+        "term": "điều trị đích",
+        "freq": 2
+      },
+      {
+        "term": "sorafenib",
+        "freq": 2
+      },
+      {
+        "term": "giảm đau",
+        "freq": 2
+      },
+      {
+        "term": "điều trị sinh học",
+        "freq": 1
+      },
+      {
+        "term": "điều trị bằng miễn dịch",
+        "freq": 1
+      },
+      {
+        "term": "phẫu thuật lấy u qua đường niệu đạo",
+        "freq": 1
+      },
+      {
+        "term": "thuốc kháng sinh",
+        "freq": 1
+      },
+      {
+        "term": "cắ bỏ u ung thư bàng quang niệu đạo",
+        "freq": 1
+      },
+      {
+        "term": "cắt bỏ bàng quang bán phầ",
+        "freq": 1
+      },
+      {
+        "term": "cắt bỏ bàng quang triệt để",
+        "freq": 1
+      },
+      {
+        "term": "cắt bỏ các hạch lân cận",
+        "freq": 1
+      },
+      {
+        "term": "cắt bỏ một phần niệu đạo",
+        "freq": 1
+      },
+      {
+        "term": "modafinil",
+        "freq": 1
+      },
+      {
+        "term": "provigil",
+        "freq": 1
+      },
+      {
+        "term": "lấy bỏ toàn bộ khối u và tổ chức tuyến",
+        "freq": 1
+      },
+      {
+        "term": "xạ trị tại chỗ",
+        "freq": 1
+      },
+      {
+        "term": "tiêm cồn vào khối u",
+        "freq": 1
+      },
+      {
+        "term": "bức xạ cho khối u",
+        "freq": 1
+      },
+      {
+        "term": "bevacizumab",
+        "freq": 1
+      },
+      {
+        "term": "panitumumab",
+        "freq": 1
+      },
+      {
+        "term": "phẫu thuật để diệt tế bào khối u",
+        "freq": 1
+      },
+      {
+        "term": "cắt bán phần",
+        "freq": 1
+      },
+      {
+        "term": "cắt tuyến thượng thận",
+        "freq": 1
+      },
+      {
+        "term": "dùng thuốc",
+        "freq": 1
+      },
+      {
+        "term": "cắt bỏ túi mật",
+        "freq": 1
+      },
+      {
+        "term": "chặn động mạch gan cung cấp máu cho ung thư",
+        "freq": 1
+      },
+      {
+        "term": "huốc xịt mũi corticosteroid",
+        "freq": 1
+      },
+      {
+        "term": "hóa chất kháng u",
+        "freq": 1
+      },
+      {
+        "term": "hậu môn nhân tạo",
+        "freq": 1
+      },
+      {
+        "term": "phẫu thuật cắt bỏ hoàn toàn là có thể",
+        "freq": 1
+      },
+      {
+        "term": "thắt băng nội soi",
+        "freq": 1
+      },
+      {
+        "term": "ung thư phổi",
+        "freq": 1
+      },
+      {
+        "term": "thuốc trị ung thư",
+        "freq": 1
+      },
+      {
+        "term": "thuốc lợi tiểu",
+        "freq": 1
+      },
+      {
+        "term": "thuốc quinine",
+        "freq": 1
+      },
+      {
+        "term": "thuốc chống trầm cảm",
+        "freq": 1
+      },
+      {
+        "term": "hóa trị liệu bổ trợ",
+        "freq": 1
+      },
+      {
+        "term": "laser trị liệu",
+        "freq": 1
+      },
+      {
+        "term": "liệu pháp quang động",
+        "freq": 1
+      }
+    ],
+    "nguyen_nhan_benh": [
+      {
+        "term": "khối u",
+        "freq": 14
+      },
+      {
+        "term": "đột biến gen",
+        "freq": 5
+      },
+      {
+        "term": "tăng áp lực tĩnh mạch cửa",
+        "freq": 3
+      },
+      {
+        "term": "xơ gan",
+        "freq": 3
+      },
+      {
+        "term": "h.pylori",
+        "freq": 3
+      },
+      {
+        "term": "chấn thương",
+        "freq": 3
+      },
+      {
+        "term": "virus epstein-barr",
+        "freq": 3
+      },
+      {
+        "term": "ung thư bắt đầu ở nơi khác và lan truyền đến não",
+        "freq": 2
+      },
+      {
+        "term": "nhiễm khuẩn",
+        "freq": 2
+      },
+      {
+        "term": "dị dạng mạch máu",
+        "freq": 2
+      },
+      {
+        "term": "khối u thần kinh",
+        "freq": 2
+      },
+      {
+        "term": "p.falciparum",
+        "freq": 2
+      },
+      {
+        "term": "hút thuốc lá",
+        "freq": 2
+      },
+      {
+        "term": "hcv",
+        "freq": 2
+      },
+      {
+        "term": "rượu",
+        "freq": 2
+      },
+      {
+        "term": "thuốc lá",
+        "freq": 2
+      },
+      {
+        "term": "virus herpes",
+        "freq": 2
+      },
+      {
+        "term": "virus",
+        "freq": 2
+      },
+      {
+        "term": "uống rượu",
+        "freq": 2
+      },
+      {
+        "term": "bức xạ ion hó",
+        "freq": 1
+      },
+      {
+        "term": "phơi nhiễm bức xạ gây ra bởi bom nguyên tử",
+        "freq": 1
+      },
+      {
+        "term": "xoắn khuẩn",
+        "freq": 1
+      },
+      {
+        "term": "vi khuẩn escherichia coli",
+        "freq": 1
+      },
+      {
+        "term": "phát triển trong các tế bào của uvea",
+        "freq": 1
+      },
+      {
+        "term": "các lớp mạch máu của mắt kẹp giữa võng mạc",
+        "freq": 1
+      },
+      {
+        "term": "kết quả của chấn thương",
+        "freq": 1
+      },
+      {
+        "term": "virus viêm gan siêu vi",
+        "freq": 1
+      },
+      {
+        "term": "rối loạn gen",
+        "freq": 1
+      },
+      {
+        "term": "một khối u ép vào mạch máu trong đầu hoặc cổ",
+        "freq": 1
+      },
+      {
+        "term": "khối u trung thất",
+        "freq": 1
+      },
+      {
+        "term": "gây ra bởi khối u",
+        "freq": 1
+      },
+      {
+        "term": "do chấn thương",
+        "freq": 1
+      },
+      {
+        "term": "giảm miễn dịch",
+        "freq": 1
+      },
+      {
+        "term": "điều trị bằng steroid hoặc thuốc hóa trị",
+        "freq": 1
+      },
+      {
+        "term": "căng thẳng",
+        "freq": 1
+      },
+      {
+        "term": "mệt mỏi",
+        "freq": 1
+      },
+      {
+        "term": "chế độ ăn uống nghèo nàn",
+        "freq": 1
+      },
+      {
+        "term": "nhiễm trùng tai",
+        "freq": 1
+      },
+      {
+        "term": "xương tăng trưởng bất thường",
+        "freq": 1
+      },
+      {
+        "term": "các khối u của tai ngoài",
+        "freq": 1
+      },
+      {
+        "term": "vỡ tĩnh mạch",
+        "freq": 1
+      },
+      {
+        "term": "như một khối u",
+        "freq": 1
+      },
+      {
+        "term": "tổn thương tủy sống",
+        "freq": 1
+      },
+      {
+        "term": "thiệt hại các dây thần kinh đến mặt",
+        "freq": 1
+      },
+      {
+        "term": "sử dụng các sản phẩm thuốc lá",
+        "freq": 1
+      },
+      {
+        "term": "do xạ trị",
+        "freq": 1
+      },
+      {
+        "term": "nội soi",
+        "freq": 1
+      },
+      {
+        "term": "sử dụng rượu",
+        "freq": 1
+      },
+      {
+        "term": "hút thuốc hoặc nhai thuốc lá",
+        "freq": 1
+      },
+      {
+        "term": "yếu tố di truyền",
+        "freq": 1
+      },
+      {
+        "term": "môi trường",
+        "freq": 1
+      },
+      {
+        "term": "gây ra bởi nhiễm trùng",
+        "freq": 1
+      },
+      {
+        "term": "gây ra bởi khối u trong xoang",
+        "freq": 1
+      },
+      {
+        "term": "lệch vách ngăn mũi",
+        "freq": 1
+      },
+      {
+        "term": "nhiễm hbv",
+        "freq": 1
+      },
+      {
+        "term": "nhiễm trùng do vi khuẩn",
+        "freq": 1
+      },
+      {
+        "term": "bao gồm bệnh lyme",
+        "freq": 1
+      },
+      {
+        "term": "sốt đầu mèo và bệnh giang mai",
+        "freq": 1
+      },
+      {
+        "term": "hoặc virus như hiv",
+        "freq": 1
+      },
+      {
+        "term": "viêm gan b và herpes",
+        "freq": 1
+      },
+      {
+        "term": "chất gây ung thư",
+        "freq": 1
+      },
+      {
+        "term": "carcinogen",
+        "freq": 1
+      },
+      {
+        "term": "sử dụng thuốc lá",
+        "freq": 1
+      },
+      {
+        "term": "hút thuốc",
+        "freq": 1
+      },
+      {
+        "term": "nhai thuốc lá",
+        "freq": 1
+      },
+      {
+        "term": "stress do phẫu thuật",
+        "freq": 1
+      },
+      {
+        "term": "tự miễn",
+        "freq": 1
+      },
+      {
+        "term": "tổn thương ở ruột non",
+        "freq": 1
+      },
+      {
+        "term": "sử dụng máy trợ thở",
+        "freq": 1
+      },
+      {
+        "term": "xạ trị",
+        "freq": 1
+      },
+      {
+        "term": "hóa trị",
+        "freq": 1
+      },
+      {
+        "term": "bia",
+        "freq": 1
+      },
+      {
+        "term": "elicobacter pylori",
+        "freq": 1
+      },
+      {
+        "term": "khối u hạch bạch huyết",
+        "freq": 1
+      },
+      {
+        "term": "xâm nhập cấu trúc xung quanh và cuối cùng lây lan",
+        "freq": 1
+      },
+      {
+        "term": "di căn",
+        "freq": 1
+      },
+      {
+        "term": "đột biến dna",
+        "freq": 1
+      },
+      {
+        "term": "siêu vi viêm gan",
+        "freq": 1
+      },
+      {
+        "term": "do virus",
+        "freq": 1
+      },
+      {
+        "term": "tiếp xúc với xạ ion hóa",
+        "freq": 1
+      }
+    ]
+  }
+}
