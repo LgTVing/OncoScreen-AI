@@ -210,9 +210,17 @@ function firstMatch(sentence: string, re: RegExp): RegExpExecArray | null {
   return re.exec(sentence);
 }
 
+// Như ai_core/tools/red_flag_detector.py: từ có dấu trùng dạng không dấu với triệu chứng ("vắng mặt", "mặt" ≠ "mắt").
+const ACCENTED_HOMOGRAPHS: Array<[string, string]> = [
+  ["vắng mặt", "vang-mat"],
+  ["mặt", "mặt_"],
+];
+
 export function symptomCodesFromText(text: string): string[] {
   const codes: string[] = [];
-  for (const sentence of fold(text).split(/[.!?;\n]+/)) {
+  let low = text.normalize("NFC").toLowerCase();
+  for (const [word, replacement] of ACCENTED_HOMOGRAPHS) low = low.split(word).join(replacement);
+  for (const sentence of fold(low).split(/[.!?;\n]+/)) {
     for (const def of RED_FLAG_DEFS) {
       for (const pattern of def.patterns) {
         const m = firstMatch(sentence, pattern);
@@ -335,10 +343,18 @@ export function redFlagFor(codes: string[]): RedFlagResult {
 }
 
 // ---------------------------------------------------------------- eligibility
+// Cùng ngữ nghĩa với ai_core/tools/eligibility.py::_requirement_met.
 function requirementMet(req: ScreeningRule["requires"][number], intake: IntakeProfile): boolean {
+  const hep = Boolean(intake.hepatitis_b_or_c);
+  const cir = Boolean(intake.cirrhosis);
   if (req === "pack_years>=20") return Boolean(intake.smoking) && (intake.pack_years ?? 0) >= 20;
-  if (req === "cirrhosis") return Boolean(intake.cirrhosis);
-  return Boolean(intake.hepatitis_b_or_c) && !intake.cirrhosis;
+  if (req === "cirrhosis") return cir;
+  if (req === "hepatitis_without_cirrhosis") return hep && !cir;
+  if (req === "viral_cirrhosis") return cir && hep;
+  if (req === "liver_high_not_viral_cirrhosis") return (hep || cir) && !(cir && hep);
+  const [kind, value] = req.split(":");
+  const has = intake.family_history.includes(value as CancerType);
+  return kind === "family" ? has : !has;
 }
 
 export function evaluate(intake: IntakeProfile): {
@@ -386,7 +402,8 @@ export function evaluate(intake: IntakeProfile): {
       interval_months: r.interval_months,
       applies_because: r.applies_because,
       note: family ? r.family_note : null,
-      elevated_risk: family,
+      // như AI Core: người thân mắc HOẶC có yếu tố nguy cơ (viêm gan, xơ gan, hút thuốc nặng) cho loại này
+      elevated_risk: family || (risk.get(r.cancer_type)?.level ?? "average") !== "average",
       sources: [GUIDELINE_SOURCES[r.doc_id]],
     };
   });
