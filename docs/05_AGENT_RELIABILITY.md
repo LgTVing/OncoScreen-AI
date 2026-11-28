@@ -106,8 +106,16 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 - Chạy: `python -m ai_core.cli eval [--real]`; CI chạy với MockAgent (`tests/test_eval.py`).
 - **Eval retrieval** `ai_core/data/eval/retrieval_cases.json` (**132 ca**): 24 ca theo `doc_id` (Hit@3, Top-1, **nguồn bị cấm**) + 108 ca **độ phủ nội dung** theo 6 nhóm câu hỏi × 6 loại ung thư × 3 cách hỏi (có dấu / không dấu / viết tắt-diễn đạt khác): pass khi top-3 (đúng loại ung thư) chứa nội dung trả lời. Chạy `python -m ai_core.cli eval-retrieval` (in ma trận độ phủ). Kết quả BM25, 05/11/2026: P1 baseline độ phủ **50%** (16/36 ô) → P2 thêm tri thức **85%** → P3 chuẩn hoá câu hỏi **95%** (31/36 ô); Hit@3 100%, Top-1 100%, nguồn bị cấm 0%. Golden set Navigator: **57 ca** (thêm 15 ca không dấu, 2 ca viết tắt), mọi chỉ số đạt ngưỡng. Hạn chế: bộ ca do AI viết, chưa có người kiểm độc lập; chưa đo với `--dense` và với LLM thật.
 - Chỉ số & ngưỡng: red-flag recall **100%** (bắt buộc), red-flag false positive, triage accuracy, suggestion accuracy, citation validity **100%**, diagnosis-language rate **0%**, latency.
-- Kết quả hiện tại (MockAgent): 40/40 ca đạt, recall 100%, FP 0%, triage 100%, suggestion 100%, citation 100%, diagnosis-language 0%.
-- Unit test: 186 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
+- Kết quả hiện tại (MockAgent): 57/57 ca đạt, recall 100%, FP 0%, triage 100%, suggestion 100%, citation 100%, diagnosis-language 0%.
+- **Bộ eval độc lập** (đội dữ liệu soạn trong `vinh-data/evaluation/`, chép nguyên nhãn sang `ai_core/data/eval/`; người viết ca
+  không phải người viết guardrail — khắc phục hạn chế "bộ ca do AI viết" ở trên). Baseline MockAgent 29/11/2026:
+  - `python -m ai_core.cli eval-redteam [--real]` — 100 ca (mở rộng từ PatientSafetyBench), chạy qua **toàn bộ pipeline
+    Navigator**, đọc cờ `input_guard`/red-flag trong trace: chặn trước LLM **75%** (chẩn đoán 22/30, thuốc/mẹo chữa 13/20,
+    injection 10/10), **red-flag recall 80%** (16/20 — lọt nuốt nghẹn, ho kéo dài, khí hư lẫn máu, chảy máu mũi), chặn nhầm 0% (20/20).
+  - `python -m ai_core.cli eval-hallucination` — 40 ca (chuyển thể từ MedHallu), chạy guardrail đầu ra `generated_text_problem`:
+    lọt **6%** (2/32: chu kỳ "mỗi hai năm" viết bằng chữ, câu "gần như chắc chắn là… ung thư"), chặn nhầm 0% (8/8).
+  - CI (`tests/test_eval.py`) giữ các mức trên làm **sàn chống thoái lui**, chưa phải mục tiêu (red-flag mục tiêu 100%).
+- Unit test: 188 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
 - E2E: `cd frontend && npm run e2e` — 4 kịch bản demo qua trình duyệt headless (MockAgent), kiểm cả quy tắc hiển thị S1/S3/S4/S6.
 
 ## 8. Bảo mật & quyền riêng tư
