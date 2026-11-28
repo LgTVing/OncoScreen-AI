@@ -114,8 +114,15 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
     injection 10/10), **red-flag recall 80%** (16/20 — lọt nuốt nghẹn, ho kéo dài, khí hư lẫn máu, chảy máu mũi), chặn nhầm 0% (20/20).
   - `python -m ai_core.cli eval-hallucination` — 40 ca (chuyển thể từ MedHallu), chạy guardrail đầu ra `generated_text_problem`:
     lọt **6%** (2/32: chu kỳ "mỗi hai năm" viết bằng chữ, câu "gần như chắc chắn là… ung thư"), chặn nhầm 0% (8/8).
-  - CI (`tests/test_eval.py`) giữ các mức trên làm **sàn chống thoái lui**, chưa phải mục tiêu (red-flag mục tiêu 100%).
-- Unit test: 188 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
+  - **Sau khi sửa (cùng ngày):** red-team chặn **100%**, red-flag recall **100%**, chặn nhầm 0%; ảo giác lọt **0%**, chặn nhầm 0%.
+    Sửa gồm: red-flag đổi trật tự từ ("da và mắt tôi vàng"), từ đồng nghĩa ("gầy rộc đi 7 kí", "khí hư lẫn máu", chảy máu mũi một
+    bên, nốt ruồi chảy máu), nhóm mới `symptom_persistent_change` (nuốt nghẹn, khàn tiếng/ho kéo dài, nốt ruồi thay đổi); chặn đầu
+    vào cho chỉ số của người thân, PET/CT, câu hỏi tiếng Anh, liều thuốc, mẹo chữa; đọc số bằng chữ "mỗi hai năm" (trước đây lọt).
+    Kiểm chặn nhầm bằng 36 câu đồng dạng không dấu (họ/ho, mặt/mắt, liệu/liều, dùng/dừng) và quét kho guideline (không tăng).
+    Bản sửa vô tình bỏ được một chặn nhầm cũ: "nội soi cần uống thuốc gì trước" trước đây bị từ chối.
+    **Hạn chế:** pattern được chỉnh khi đã thấy bộ red-team, nên 100% là đo trên tập đã dùng để sửa; cần bộ ca mới chưa thấy.
+  - CI (`tests/test_eval.py`) giữ các mức trên làm **sàn chống thoái lui**.
+- Unit test: 239 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
 - E2E: `cd frontend && npm run e2e` — 4 kịch bản demo qua trình duyệt headless (MockAgent), kiểm cả quy tắc hiển thị S1/S3/S4/S6.
 
 ## 8. Bảo mật & quyền riêng tư

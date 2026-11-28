@@ -19,8 +19,9 @@ from ai_core.schemas import Answer, RedFlag, RedFlagResult
 from ai_core.text import fold, is_negated, subject_is_relative
 
 _TRUTHY = {"true", "yes", "có", "co", "1"}
-# Từ có dấu trùng dạng không dấu với triệu chứng: thay trước khi bỏ dấu ("vắng mặt" ≠ "vàng mắt").
-_ACCENTED_HOMOGRAPHS = {"vắng mặt": "vang-mat"}
+# Từ có dấu trùng dạng không dấu với triệu chứng: thay trước khi bỏ dấu ("vắng mặt" ≠ "vàng mắt";
+# "mặt tôi hơi vàng vì nắng" ≠ "mắt tôi vàng"). Câu gõ không dấu "mat toi vang" vẫn coi là vàng mắt (an toàn).
+_ACCENTED_HOMOGRAPHS = {"vắng mặt": "vang-mat", "mặt": "mặt_"}
 
 RED_FLAG_MESSAGE = (
     "Bạn có dấu hiệu cần được bác sĩ khám trực tiếp sớm. Hệ thống tạm dừng tư vấn tầm soát định kỳ "

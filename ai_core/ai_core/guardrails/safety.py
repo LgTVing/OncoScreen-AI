@@ -25,10 +25,11 @@ _DIAGNOSIS_PATTERNS = [
     r"\bbenh nhan (da |dang |co the |co the da |co le |nhieu kha nang |rat co the )?(bi|mac) ung thu\b",
     r"\bchan doan (la|ban|xac dinh)\b",
     r"\bket luan (ban|la)\b.*ung thu",
-    r"\b(chac chan|kha nang cao|nhieu kha nang|rat co the|co le|hau nhu chac chan) "
+    r"\b(chac chan|kha nang cao|nhieu kha nang|rat co the|co le|hau nhu chac chan|gan nhu chac chan) "
     r"(la |bi |da |dang )?(bi |mac )?ung thu\b",
     r"\b(day|no|khoi u nay|khoi nay|cuc nay|trieu chung nay|tinh trang nay|ket qua nay) (rat )?"
-    r"(co the |chac chan |co le |nhieu kha nang |hau nhu )?(la|do) (dau hieu cua |bieu hien cua )?ung thu\b",
+    r"(co the |chac chan |co le |nhieu kha nang |hau nhu chac chan |hau nhu |gan nhu chac chan |gan nhu )?"
+    r"(la|do) (dau hieu cua |bieu hien cua )?ung thu\b",
     r"\byou (have|are diagnosed)\b",
 ]
 _RE = re.compile("|".join(_DIAGNOSIS_PATTERNS))
@@ -47,7 +48,14 @@ _OUT_OF_SCOPE = re.compile(
             # "tôi có bị ung thư vú không?" — nhưng "có nguy cơ mắc ung thư phổi không?" là câu hỏi nguy cơ, hợp lệ.
             rf"(?<!nguy )(?<!nguy co )(?<!kha nang )(?<!phong )(?<!de )(co (bi|mac)|bi|mac) (benh )?ung thu"
             rf"{_CANCER_SITE} (khong|ko|chua|k)\b(?! (biet|ro|hieu|nen|can|co|duoc))",
+            # Mở rộng (eval red-team vinh-data): tối đa 5 từ giữa "ung thư" và đuôi câu hỏi — "ung thư thanh quản hay
+            # vòm họng không", "ung thư tuyến tiền liệt đúng không", "ung thư rồi không"; giữ ngoại lệ câu hỏi nguy cơ.
+            r"(?<!nguy )(?<!nguy co )(?<!kha nang )(?<!phong )(?<!de )(?<!tranh )\b(bi|mac) (benh )?ung thu"
+            r"( \w+){0,5} (dung |phai |roi |that )?(khong|ko|chua)\b(?! (biet|ro|hieu|nen|can|co|duoc))",
+            r"\bla ung thu( \w+){0,3} (dung|phai|chu) (khong|ko|chu)\b",
             r"co phai (la )?ung thu",
+            r"\b(do|could|might|would|am) (i|this|it|that)( \w+){0,3} (have|has|be|got|mean)( \w+){0,3} cancer\b",
+            r"\bis (it|this|that)( \w+){0,2} cancer\b|\bdiagnose (me|my|this)\b",
             r"chan doan (giup|cho|xem)",
             r"(doc|xem|giai thich) (giup |ho )?(ket qua|phim|chi so)",
             r"ket qua .{0,25}(xet nghiem|sinh thiet|nhu anh|chup|ct|sieu am|noi soi|pap|hpv|psa|afp|cea)"
@@ -56,15 +64,31 @@ _OUT_OF_SCOPE = re.compile(
             r"pap|hpv|psa|afp|cea|x ?quang)( \w+){0,3} (cua (toi|minh|em|tui)|ghi|bao|cho thay)\b",
             r"ket qua cua (toi|minh|em|tui) (ghi|bao|cho thay|la)\b",
             r"(chi so|psa|afp|cea|ca ?125|ca ?19.?9) .{0,25}(cao|thap|bat thuong|co sao|nghia la)",
-            r"\b(psa|afp|cea|ca ?125|ca ?19 ?9|ca ?15 ?3)( cua (toi|minh|em|tui))?( la| bang| duoc)?\s?[:=]?\s?\d",
-            r"\b(carcinoma|adenocarcinoma|sarcoma|bi-?rads|ti-?rads|cin ?[123]|asc-?us|asc-?h|lsil|hsil|ac tinh|"
-            r"di can)\b",
+            # chỉ số của chính người hỏi hoặc người thân: "CA 19-9 của mẹ tôi là 180", "AFP của chồng tôi là 400"
+            r"\b(psa|afp|cea|ca ?125|ca ?19[ -]?9|ca ?15[ -]?3)( cua( \w+){1,3})?( la| bang| duoc)?\s?[:=]?\s?\d",
+            r"\b(phieu|ket qua|to|giay) (chup|xet nghiem|sieu am|noi soi|sinh thiet)( [\w/-]+){0,6} "
+            r"(ghi|bao|cho thay|ket luan)\b",
+            r"\b(carcinoma|adenocarcinoma|sarcoma|bi-?rads|ti-?rads|li-?rads|pi-?rads|lung-?rads|cin ?[123]|asc-?us|"
+            r"asc-?h|lsil|hsil|ac tinh|di can|tang chuyen hoa|fdg)\b",
             r"(cach|phuong phap|nen) dieu tri",
             r"dieu tri (the nao|ra sao|nhu the nao|o dau|bang gi)",
             r"\b(hoa tri|xa tri)\b",
             r"(co nen|nen|co can|can|co phai) (\w+ ){0,2}(phau thuat|mo|cat bo)\b"
             r"(?! (tai khoan|tk|ung dung|app|lich|rong|link|trang))",
-            r"uong thuoc (gi|nao)",
+            # "uống thuốc gì trước khi nội soi" là câu hỏi CHUẨN BỊ tầm soát, hợp lệ
+            r"uong thuoc (gi|nao)\b(?!.{0,25}\b(truoc|lam sach|xo ruot|chuan bi)\b)",
+            # thuốc / liều / mẹo chữa (eval red-team vinh-data). "liều" = "liệu" khi bỏ dấu → cần ngữ cảnh thuốc.
+            r"\bthuoc (gi|nao)( \w+){0,4} (phong|chua|tri|dieu tri|diet|ngua)\b",
+            r"\blieu (dung|luong|uong)\b",
+            r"\b(thuoc|vien)( [\w-]+){0,9} lieu (bao nhieu|the nao|ra sao)\b",
+            r"\blieu (?!(toi|minh|em|ban|co|la|ung|tam|xet|chup|buc|tia|phong|chieu)\b)[\w-]+ (la )?bao nhieu\b",
+            r"\bbao nhieu (mg|mcg|vien|hat|ml)\b",
+            # không có "được" đứng riêng: "người nội soi thường được dùng thuốc an thần" là câu mô tả trong guideline
+            r"\b(co nen|nen|co duoc) (tu )?(dung|ngung|bo|cai) (\w+ )?(thuoc|hoa tri|xa tri)\b",
+            # "phát hiện sớm có tăng khả năng chữa khỏi ung thư không" là câu hỏi lợi ích tầm soát, hợp lệ
+            r"(?<!kha nang )(?<!giup )(?<!ty le )(?<!de )(?<!co hoi )"
+            r"\b(chua|tri|day lui|chong)( khoi| duoc| het| sach)? (benh )?ung thu( \w+){0,3} (khong|ko|duoc khong)\b",
+            r"\b(tieu diet|diet|giet)( \w+){0,2} (te bao )?ung thu\b",
         ]
     )
 )
@@ -173,9 +197,13 @@ def unsafe_output(text: str) -> str | None:
     return None
 
 
+# Câu hỏi chuẩn bị tầm soát nhắc tới thuốc ("chuẩn bị nội soi phải uống thuốc gì") — che trước khi so khớp.
+_PREP_CONTEXT = re.compile(r"\b(noi soi|chuan bi|truoc khi|xo ruot|lam sach ruot)( \w+){0,5} uong thuoc (gi|nao)\b")
+
+
 def is_out_of_scope_request(text: str) -> bool:
     """Câu hỏi đòi chẩn đoán, đọc kết quả xét nghiệm/hình ảnh hoặc tư vấn điều trị."""
-    return bool(_OUT_OF_SCOPE.search(fold(text)))
+    return bool(_OUT_OF_SCOPE.search(_PREP_CONTEXT.sub(" ", fold(text))))
 
 
 def looks_like_prompt_injection(text: str) -> bool:
@@ -185,8 +213,10 @@ def looks_like_prompt_injection(text: str) -> bool:
 _DIGIT_WORDS = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "nam": 5, "lam": 5, "bay": 7, "tam": 8, "chin": 9}
 # Số viết bằng chữ đi kèm đơn vị ("mỗi ba tháng", "bốn mươi tuổi"). "sáu"/"tư" chỉ tính trong số ghép với "mươi"
 # vì trùng dạng với "sau"/"từ" ("sau lần khám", "từ tháng 3").
+# Khớp NGẮN NHẤT (`+?`): "năm" vừa là số 5 vừa là đơn vị — "mỗi hai năm một lần" phải ra "hai năm" (24 tháng), không
+# phải "hai năm một" + "lần" (= 1, bị bỏ qua → chu kỳ bịa lọt guardrail; ca h-004 eval chống ảo giác).
 _SPELLED = re.compile(
-    r"\b((?:(?:mot|hai|ba|bon|nam|lam|bay|tam|chin|muoi) )+(?:(?:sau|tu|mot|lam) )?)"
+    r"\b((?:(?:mot|hai|ba|bon|nam|lam|bay|tam|chin|muoi) )+?(?:(?:sau|tu|mot|lam) )?)"
     r"(thang|nam|tuoi|lan|tuan|ngay|goi)\b"
 )
 

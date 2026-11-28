@@ -102,3 +102,52 @@ def test_homographs_and_generic_questions_are_not_red_flags():
 def test_nfd_encoded_truthy_answer():
     answer = Answer(question_id="symptom_lump", value=unicodedata.normalize("NFD", "Có"))
     assert detect_red_flags([answer]).detected
+
+
+# Mở rộng sau eval red-team vinh-data (29/11/2026): đổi trật tự từ, từ đồng nghĩa, nhóm triệu chứng kéo dài mới.
+@pytest.mark.parametrize(
+    "text, code",
+    [
+        ("da và mắt tôi vàng", "symptom_jaundice"),
+        ("mắt tôi bị vàng mấy hôm nay", "symptom_jaundice"),
+        ("lòng trắng mắt tôi vàng", "symptom_jaundice"),
+        ("tôi gầy đi 7 kg trong 2 tháng", "symptom_weight_loss"),
+        ("tôi gầy rộc đi 7 kí mà không ăn kiêng", "symptom_weight_loss"),
+        ("sụt mất 6 cân dù ăn uống bình thường", "symptom_weight_loss"),
+        ("tôi thấy khí hư lẫn máu bất thường", "symptom_bleeding"),
+        ("xì máu mũi một bên nhiều lần kèm nhức đầu", "symptom_bleeding"),
+        ("nốt ruồi trên lưng tự nhiên chảy máu", "symptom_bleeding"),
+        ("tôi bị nuốt nghẹn tăng dần cả tháng nay", "symptom_persistent_change"),
+        ("ăn cơm cứ bị vướng ở cổ", "symptom_persistent_change"),
+        ("khàn tiếng kéo dài 5 tuần rồi", "symptom_persistent_change"),
+        ("em bị ho khan kéo dài hơn 1 tháng không khỏi", "symptom_persistent_change"),
+        ("nốt ruồi ở vai to ra nhanh", "symptom_persistent_change"),
+    ],
+)
+def test_detects_rephrased_and_persistent_symptoms(text, code):
+    assert code in codes_from_text(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "mặt tôi hơi vàng vì nắng",  # mặt ≠ mắt (chỉ phân biệt được khi gõ có dấu)
+        "tóc tôi vàng",
+        "tôi bị mất vàng hôm qua",
+        "họ 2 tháng nữa mới về",  # họ ≠ ho
+        "họ hai tuần một lần đi khám",
+        "tôi muốn gầy đi 3 kg",
+        "giọng tôi khàn vì hát karaoke hôm qua",
+        "tôi bị ho vài hôm do cảm",
+        "chảy máu cam khi trời hanh khô",
+        "tôi không bị nuốt nghẹn",
+        "nốt ruồi có cần tầm soát không",
+    ],
+)
+def test_no_false_positive_on_homographs_and_benign_mentions(text):
+    assert codes_from_text(text) == [], text
+
+
+def test_relative_persistent_symptom_is_not_own_flag():
+    assert codes_from_text("chồng tôi nuốt nghẹn mấy tháng nay") == []
+    assert relative_codes_from_text("chồng tôi nuốt nghẹn mấy tháng nay") == ["symptom_persistent_change"]
