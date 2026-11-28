@@ -842,18 +842,20 @@ Bản gốc (xuất xứ, giấy phép) ─► Tóm tắt tiếng Việt có met
 
 ## Phụ lục B — Ví dụ khuyến nghị tầm soát theo nhóm (tham chiếu)
 
-*Bảng dưới minh họa loại tri thức mà bộ luật sử dụng. Nguồn là guideline nước ngoài, **chưa được bác sĩ Việt Nam rà soát**, không dùng làm tư vấn y tế.*
+*Bảng dưới minh họa loại tri thức mà bộ luật sử dụng (luật v0.4). Vú và gan theo hướng dẫn **Bộ Y tế Việt Nam**; các loại khác theo guideline nước ngoài vì chưa có hướng dẫn quốc gia. Nội dung **chưa được bác sĩ rà soát**, không dùng làm tư vấn y tế.*
 
 | Loại ung thư | Đối tượng | Phương pháp | Chu kỳ | Nguồn |
 |---|---|---|---|---|
-| Vú | Phụ nữ 40–74 tuổi | Chụp nhũ ảnh | 2 năm/lần | USPSTF 2024 |
+| Vú | Phụ nữ 25–39 tuổi, nguy cơ trung bình | Khám lâm sàng vú (kèm tự khám hàng tháng) | 1–3 năm/lần | Bộ Y tế QĐ 3898/QĐ-BYT |
+| Vú | Phụ nữ 40–70 tuổi, nguy cơ trung bình | Khám lâm sàng + chụp X-quang tuyến vú (kèm siêu âm nếu mô vú đặc) | 1 năm/lần | Bộ Y tế QĐ 3898/QĐ-BYT |
+| Vú | Nguy cơ cao (người thân bậc 1 mắc UTV), từ 25 tuổi | Khám lâm sàng + X-quang vú, có thể MRI | 1 năm/lần | Bộ Y tế QĐ 3898/QĐ-BYT |
 | Cổ tử cung | Phụ nữ 21–29 tuổi | Tế bào học cổ tử cung (Pap) | 3 năm/lần | USPSTF 2018 |
 | Cổ tử cung | Phụ nữ 30–65 tuổi | Xét nghiệm HPV nguy cơ cao (hoặc Pap mỗi 3 năm) | 5 năm/lần | USPSTF 2018 |
 | Đại trực tràng | Người 45–75 tuổi | Xét nghiệm FIT (hoặc nội soi đại tràng mỗi 10 năm) | 1 năm/lần | USPSTF 2021 |
 | Phổi | Người 50–80 tuổi, hút thuốc từ 20 gói-năm, đang hút hoặc bỏ dưới 15 năm | CT phổi liều thấp | 1 năm/lần | USPSTF 2021 |
 | Tuyến tiền liệt | Nam 55–69 tuổi | Trao đổi với bác sĩ về PSA (quyết định cá nhân) | Không đặt sẵn | USPSTF 2018 |
-| Gan | Người xơ gan | Siêu âm gan, có thể kèm AFP | 6 tháng/lần | AASLD 2023 |
-| Gan | Người viêm gan B/C mạn chưa ghi nhận xơ gan | Trao đổi với bác sĩ chuyên khoa về việc giám sát | Bác sĩ xác định | AASLD 2023 |
+| Gan | Viêm gan B/C mạn, hoặc xơ gan không do virus | Siêu âm bụng + AFP, AFP-L3, PIVKA II | 6 tháng/lần | Bộ Y tế QĐ 3129/QĐ-BYT |
+| Gan | Xơ gan do viêm gan virus B/C | Siêu âm bụng + AFP, AFP-L3, PIVKA II | 3 tháng/lần | Bộ Y tế QĐ 3129/QĐ-BYT |
 
 Người có tiền sử gia đình mắc ung thư: hệ thống **chỉ nêu lưu ý "bác sĩ cần đánh giá kế hoạch riêng"**, không tự điều chỉnh mốc tuổi hay chu kỳ.
 

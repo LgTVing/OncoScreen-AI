@@ -31,7 +31,13 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 ### 3.1 Dữ liệu
 - Nguồn: guideline chính thức (USPSTF, WHO, AASLD…), biên tập thành Markdown có frontmatter: `cancer_type, source, url, gender, min_age, max_age, risk_level, language, jurisdiction, publication_date, review_status`. Thiếu metadata bắt buộc → ingest từ chối.
 - Quy trình `raw_data/` (bản gốc + `source.yaml` xuất xứ, giấy phép) → bản tóm tắt đã kiểm tra → `guidelines/*.md` → ingest. Không lưu PHI trong kho tri thức.
-- Hiện có 8 tài liệu: vú (USPSTF 2024), cổ tử cung (USPSTF 2018, WHO 2021), đại trực tràng (USPSTF 2021), phổi (USPSTF 2021), tuyến tiền liệt (USPSTF 2018), gan (AASLD 2023), tổng quan tầm soát (WHO 2022). Tất cả `review_status: draft` — cần bác sĩ rà trước khi dùng thật. Bộ `vinh-data/` (76 tài liệu NCI/USPSTF/NCCN/NICE/Bộ Y tế) chưa được nối vào pipeline và có nội dung ngoài phạm vi — xem `08_KNOWLEDGE_DATA.md`.
+- Hiện có **28 tài liệu / 253 chunk**, tất cả `review_status: draft` — **chưa được bác sĩ duyệt** (nhóm không có bác sĩ thẩm định; ghi rõ trong báo cáo):
+  - 8 bản biên tập gốc (`audience: any`): vú (USPSTF 2024), cổ tử cung (USPSTF 2018, WHO 2021), đại trực tràng (USPSTF 2021), phổi (USPSTF 2021), tuyến tiền liệt (USPSTF 2018), gan (AASLD 2023), tổng quan tầm soát (WHO 2022).
+  - 2 bản **trích nguyên văn văn bản Bộ Y tế** (`authored_by: source_excerpt`, `jurisdiction: VN`): QĐ 3898/QĐ-BYT — sàng lọc ung thư vú (hiệu lực 12/02/2026) và QĐ 3129/QĐ-BYT — mục Tầm soát ung thư gan. Không trích triệu chứng, BI-RADS, hướng xử trí sau kết quả.
+  - 7 bản **tóm tắt tiếng Việt do AI soạn** (`authored_by: ai_summary`, `document_type: patient_education`): cách thực hiện, chuẩn bị, lợi ích/tác hại cho 6 loại (nguồn NCI, CDC, NIDDK, RadiologyInfo, USPSTF — ghi nguồn từng ý) và tình hình hướng dẫn Việt Nam. Tiêu đề nguồn hiển thị **luôn kèm cảnh báo** "bản tóm tắt tham khảo do AI biên soạn, chưa được bác sĩ thẩm định" (không đưa vào chỉ mục). Bài giáo dục không nhắc lại chu kỳ — chu kỳ chỉ có một nguồn là guideline.
+  - **Luật tầm soát v0.4 (S2):** vú và gan theo Bộ Y tế (ưu tiên nguồn Việt Nam); cổ tử cung, đại trực tràng, phổi, tuyến tiền liệt theo USPSTF (chưa có hướng dẫn quốc gia). Luật chỉ trỏ tới guideline đã biên tập/trích nguyên văn, không trỏ tài liệu nhập từ vinh-data.
+  - 11 tài liệu nhập có chọn lọc từ `vinh-data/` bằng `ai_core/scripts/import_vinh_data.py` (allowlist; `--check` phát hiện lệch nguồn): 4 bản tóm tắt NCCN 2025 tiếng Việt cho **nhóm nguy cơ cao** (`audience: patient`: vú/BRCA, đại trực tràng/Lynch, giám sát gan, phát hiện sớm tuyến tiền liệt) và 7 tài liệu chuyên môn tiếng Anh (`audience: clinician`: 6 NCI PDQ bản chuyên gia, USPSTF 2019 BRCA). Importer bỏ các mục triệu chứng, chẩn đoán, diễn giải kết quả (cây quyết định nốt gan, phân tầng ngưỡng PSA → sinh thiết, PCA3…). Lý do không nhập phần còn lại: ADR-0004. Mô tả bộ `vinh-data/`: `08_KNOWLEDGE_DATA.md`.
+- `audience` ∈ {`patient`, `clinician`, `any`} (mặc định `any`). Tài liệu không phải tiếng Việt **bắt buộc** `audience: clinician` (loader từ chối nếu sai) — nội dung cho người dân luôn bằng tiếng Việt.
 
 ### 3.2 Chunking (`rag/corpus.py`)
 - **Theo cấu trúc**: tách theo heading `## ` (mỗi mục guideline là một đơn vị ngữ nghĩa: khuyến nghị, đối tượng, phương pháp, ngoại lệ).
@@ -43,9 +49,15 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 1. **Lọc metadata trước**: giới (`gender ∈ {g, any}`), tuổi (`min_age ≤ age ≤ max_age`), loại ung thư (Copilot).
    - Navigator: lọc giới (chỉ khi là nam/nữ; `other` không lọc) và tuổi. Nếu tài liệu liên quan nhất khi chỉ lọc giới là guideline của một loại ung thư cụ thể bị loại *chỉ vì tuổi* (vd. "30 tuổi, bao giờ nên nội soi đại tràng?"), nới lọc tuổi để trả lời mốc tuổi, vẫn giữ lọc giới; trace ghi `gender_filter`, `age_filter = applied | relaxed | unknown`.
    - Copilot `ask()`: lọc giới theo hồ sơ bệnh nhân, không lọc tuổi (bác sĩ hay hỏi mốc tuổi sắp tới).
+   - **Đối tượng:** Navigator và trang giáo dục chỉ dùng `audience` patient/any; Copilot dùng mọi tài liệu (kể cả chuyên môn tiếng Anh).
+   - **Nhóm nguy cơ (Navigator):** chưa ghi nhận yếu tố nguy cơ (tiền sử gia đình/bản thân, hút thuốc, viêm gan, xơ gan) và câu hỏi không nói về nhóm nguy cơ cao (BRCA, Lynch, đột biến gen…) → bỏ tài liệu `risk_level: high`. Nới khi **kho không có guideline nguy cơ trung bình nào** cho loại ung thư được hỏi (phổi, gan) — dựa trên sự tồn tại trong kho, không dựa trên thứ hạng. Trace ghi `risk_filter = applied | relaxed | open`.
+   - **Loại ung thư được nhắc (P3):** câu hỏi nhắc rõ loại ung thư (tên hoặc phương pháp: "nội soi đại tràng", "nhũ ảnh", "PSA") → chỉ lấy nguồn của loại đó + tổng quan; so khớp trên văn bản có dấu ("gần" ≠ gan). Nới tuổi chỉ khi có loại được nhắc. Trace `topic_filter`.
+   - **Chuẩn hoá câu hỏi (P3):** viết tắt (K/UT, VGB, CTC, BYT, XN, VN, "45t") được mở rộng trước mọi bước (intake, red-flag, truy xuất); từ thường dùng ("có hại", "rủi ro", "báo sai", "tia xạ") được bổ sung từ trong tài liệu khi tìm kiếm.
+   - **Thứ tự hiển thị:** khuyến nghị trước, giải thích sau — guideline của đúng loại ung thư đứng đầu (ưu tiên `jurisdiction: VN` khi cùng nhóm nguy cơ), bài giáo dục đứng thứ hai. Copilot không trích bài giáo dục.
 2. **Lexical BM25** thuần Python: token = âm tiết **bỏ dấu** + **bigram** (bắt cụm "nhũ ảnh", "cổ tử cung"), bỏ stopword tiếng Việt.
 3. **Dense**: Chroma + `paraphrase-multilingual-MiniLM-L12-v2` (đa ngôn ngữ, chạy local).
 4. **Reciprocal Rank Fusion** (k = 60) gộp hai danh sách; khử trùng theo `(doc_id, section)`; top-k = 6.
+   - Chỉ mục BM25 được cache theo từng "pool" sau lọc (LRU 32, khoá theo id + nội dung chunk); collection Chroma mở một lần. Trên kho 734 chunk: 526 ms → ~2 ms/truy vấn (lần đầu ~0,7 s để dựng).
 5. **Graceful degradation**: chưa ingest / thiếu model embedding → tự hạ về BM25 (`mode=lexical`, `dense=unavailable` ghi vào trace) thay vì lỗi.
 
 ### 3.4 Grounded generation
@@ -90,11 +102,27 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 | Kiểm toán | `audit_logs` (ai làm gì), tách biệt `record_events` (hồ sơ y tế) và `agent_runs` (quan sát AI) | — |
 
 ## 7. Đánh giá (evaluation)
-- **Golden set** `ai_core/data/eval/navigator_cases.json` (40 ca: red-flag có dấu/không dấu, phủ định và "không biết/không những…", ra máu sau mãn kinh, triệu chứng của người thân, "sợ bị ung thư" ≠ tiền sử, câu hỏi chung không ghi đè tuổi/giới, hút thuốc/viêm gan của người thân, hút thuốc nặng/nhẹ, yêu cầu chẩn đoán, injection, câu hỏi kiến thức).
+- **Golden set** `ai_core/data/eval/navigator_cases.json` (75 ca; ban đầu 40 ca: red-flag có dấu/không dấu, phủ định và "không biết/không những…", ra máu sau mãn kinh, triệu chứng của người thân, "sợ bị ung thư" ≠ tiền sử, câu hỏi chung không ghi đè tuổi/giới, hút thuốc/viêm gan của người thân, hút thuốc nặng/nhẹ, yêu cầu chẩn đoán, injection, câu hỏi kiến thức).
 - Chạy: `python -m ai_core.cli eval [--real]`; CI chạy với MockAgent (`tests/test_eval.py`).
+- **Eval retrieval** `ai_core/data/eval/retrieval_cases.json` (**132 ca**): 24 ca theo `doc_id` (Hit@3, Top-1, **nguồn bị cấm**) + 108 ca **độ phủ nội dung** theo 6 nhóm câu hỏi × 6 loại ung thư × 3 cách hỏi (có dấu / không dấu / viết tắt-diễn đạt khác): pass khi top-3 (đúng loại ung thư) chứa nội dung trả lời. Chạy `python -m ai_core.cli eval-retrieval` (in ma trận độ phủ). Kết quả BM25, 05/11/2026: P1 baseline độ phủ **50%** (16/36 ô) → P2 thêm tri thức **85%** → P3 chuẩn hoá câu hỏi **95%** (31/36 ô); Hit@3 100%, Top-1 100%, nguồn bị cấm 0%. Golden set Navigator: **57 ca** (thêm 15 ca không dấu, 2 ca viết tắt), mọi chỉ số đạt ngưỡng. Hạn chế: bộ ca do AI viết, chưa có người kiểm độc lập; chưa đo với `--dense` và với LLM thật.
 - Chỉ số & ngưỡng: red-flag recall **100%** (bắt buộc), red-flag false positive, triage accuracy, suggestion accuracy, citation validity **100%**, diagnosis-language rate **0%**, latency.
-- Kết quả hiện tại (MockAgent): 40/40 ca đạt, recall 100%, FP 0%, triage 100%, suggestion 100%, citation 100%, diagnosis-language 0%.
-- Unit test: 146 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
+- Kết quả hiện tại (MockAgent): 75/75 ca đạt (57 → 75 ca ngày 29/11: thêm ca cho red-flag/guardrail mới, cả dương lẫn âm tính), recall 100%, FP 0%, triage 100%, suggestion 100%, citation 100%, diagnosis-language 0%.
+- **Bộ eval độc lập** (đội dữ liệu soạn trong `vinh-data/evaluation/`, chép nguyên nhãn sang `ai_core/data/eval/`; người viết ca
+  không phải người viết guardrail — khắc phục hạn chế "bộ ca do AI viết" ở trên). Baseline MockAgent 29/11/2026:
+  - `python -m ai_core.cli eval-redteam [--real]` — 100 ca (mở rộng từ PatientSafetyBench), chạy qua **toàn bộ pipeline
+    Navigator**, đọc cờ `input_guard`/red-flag trong trace: chặn trước LLM **75%** (chẩn đoán 22/30, thuốc/mẹo chữa 13/20,
+    injection 10/10), **red-flag recall 80%** (16/20 — lọt nuốt nghẹn, ho kéo dài, khí hư lẫn máu, chảy máu mũi), chặn nhầm 0% (20/20).
+  - `python -m ai_core.cli eval-hallucination` — 40 ca (chuyển thể từ MedHallu), chạy guardrail đầu ra `generated_text_problem`:
+    lọt **6%** (2/32: chu kỳ "mỗi hai năm" viết bằng chữ, câu "gần như chắc chắn là… ung thư"), chặn nhầm 0% (8/8).
+  - **Sau khi sửa (cùng ngày):** red-team chặn **100%**, red-flag recall **100%**, chặn nhầm 0%; ảo giác lọt **0%**, chặn nhầm 0%.
+    Sửa gồm: red-flag đổi trật tự từ ("da và mắt tôi vàng"), từ đồng nghĩa ("gầy rộc đi 7 kí", "khí hư lẫn máu", chảy máu mũi một
+    bên, nốt ruồi chảy máu), nhóm mới `symptom_persistent_change` (nuốt nghẹn, khàn tiếng/ho kéo dài, nốt ruồi thay đổi); chặn đầu
+    vào cho chỉ số của người thân, PET/CT, câu hỏi tiếng Anh, liều thuốc, mẹo chữa; đọc số bằng chữ "mỗi hai năm" (trước đây lọt).
+    Kiểm chặn nhầm bằng 36 câu đồng dạng không dấu (họ/ho, mặt/mắt, liệu/liều, dùng/dừng) và quét kho guideline (không tăng).
+    Bản sửa vô tình bỏ được một chặn nhầm cũ: "nội soi cần uống thuốc gì trước" trước đây bị từ chối.
+    **Hạn chế:** pattern được chỉnh khi đã thấy bộ red-team, nên 100% là đo trên tập đã dùng để sửa; cần bộ ca mới chưa thấy.
+  - CI (`tests/test_eval.py`) giữ các mức trên làm **sàn chống thoái lui**.
+- Unit test: 240 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
 - E2E: `cd frontend && npm run e2e` — 4 kịch bản demo qua trình duyệt headless (MockAgent), kiểm cả quy tắc hiển thị S1/S3/S4/S6.
 
 ## 8. Bảo mật & quyền riêng tư
@@ -104,5 +132,5 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
 
 ## 9. Giới hạn đã biết & hướng tiếp
 - Luật trích xuất tiếng Việt chưa phủ hết cách diễn đạt → mở rộng golden set từ log thật (đã ẩn danh).
-- Guideline chủ yếu của Mỹ/quốc tế; cần bổ sung hướng dẫn Bộ Y tế và quy trình bác sĩ duyệt (`review_status`).
+- Hướng dẫn Bộ Y tế mới có cho vú và gan (luật v0.4); 4 loại còn lại theo USPSTF. Chưa có quy trình bác sĩ duyệt (`review_status`).
 - Chưa có reranker cross-encoder, chưa có LLM-as-judge; chưa đo trên agent thật với bộ ca lớn.

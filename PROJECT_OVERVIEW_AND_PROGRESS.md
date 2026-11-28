@@ -1,5 +1,7 @@
 # OncoScreen AI — Tổng quan dự án & Tiến độ phát triển
 
+> **Đọc trước:** §1–§14 là bản rà soát chốt ngày 04/11/2026 (giữ nguyên làm mốc). Trạng thái mới nhất ở **§15** (05/11) và **§16** (29/11/2026).
+
 > **Ngày rà soát:** 04/11/2026 · **Nhánh:** `feature/be-foundation-and-hitl` (trỏ cùng commit với `main` = `86b8ac4`)
 > **Phương pháp:** đọc toàn bộ docs, source 3 khối, migration, Git history (36 commit, PR #1–#12), và **chạy lại** test/lint/build/eval/migration trên máy local ngày 04/11/2026.
 > **Quy ước bằng chứng:** `đường/dẫn/file.py:dòng`, mã commit rút gọn (`3e9bcdb`), số PR (`#9`).
@@ -437,7 +439,7 @@ Thứ tự ưu tiên theo yêu cầu: dang dở → lỗi → tích hợp → lu
 
 ## 15. Tiến độ triển khai theo §13 (cập nhật 05/11/2026)
 
-> Nhánh `feature/plan-execution-nov` (tách từ `86b8ac4`), **chưa commit**. Phạm vi lần này: task #1, #2, #3, #7, #8, #9.
+> Nhánh `feature/plan-execution-nov` (tách từ `86b8ac4`), **chưa commit**. Phạm vi lần này: task #1, #2, #3, #7, #8, #9 (phần Postgres của #8 hoàn tất ngày 05/11/2026).
 > Các task #4, #5, #6, #10, #11, #12 cố ý không triển khai: cần credentials, quyết định của nhóm, bác sĩ duyệt hoặc là thao tác phá huỷ.
 > Mọi kết quả bên dưới đều được chạy lại trên máy local (Windows 11, Python 3.13.5, Node 24.16).
 
@@ -447,11 +449,12 @@ Thứ tự ưu tiên theo yêu cầu: dang dở → lỗi → tích hợp → lu
 | Sửa lỗi | #2 Encoding CLI Windows | COMPLETED | 2/2 | `ai_core/ai_core/cli.py`, `ai_core/tests/test_cli.py` | PASS: tái hiện lỗi cp1252; test fail khi chưa sửa và pass khi đã sửa; `cli eval` chạy thẳng trên console mặc định |
 | Sửa lỗi | #3 Lọc metadata khi retrieve | COMPLETED | 4/4 | `ai_core/ai_core/rag/retriever.py`, `agents/navigator.py`, `agents/copilot.py`, `tests/test_navigator.py`, `tests/test_copilot.py`, `docs/05_AGENT_RELIABILITY.md` | PASS: 146 test (trước 136) + eval 40 ca giữ nguyên 100%/0% |
 | Kiểm thử | #7 E2E 4 kịch bản demo | COMPLETED | 4/4 kịch bản | `frontend/e2e/*`, `frontend/package.json`, `frontend/next.config.mjs`, `frontend/tsconfig.json`, `.gitignore`, `.github/workflows/ci.yml`, `docs/guides/GUIDE_FRONTEND.md` | PASS local, 3 lần liên tiếp đạt 4/4. NOT VERIFIED: job `e2e` trên GitHub Actions |
-| Kiểm thử | #8 Test scheduler/metrics + Postgres | IN PROGRESS | SQLite xong; Postgres BLOCKED | `backend/tests/test_scheduler_metrics.py` | PASS: 8 test mới. BLOCKED: Docker Desktop không chạy → chưa chạy `alembic upgrade head`/test trên Postgres |
+| Kiểm thử | #8 Test scheduler/metrics + Postgres | COMPLETED | 2/2 | `backend/tests/test_scheduler_metrics.py`, `backend/tests/conftest.py`, `docs/guides/GUIDE_BACKEND.md` | PASS: 8 test mới; trên PostgreSQL 16 (Docker): `alembic upgrade head` + `alembic check` sạch, **49/49 test pass**; SQLite vẫn 49/49 |
 | Hardening | #9 Rate limit tạo phiên ẩn danh | COMPLETED | 3/3 | `backend/app/core/rate_limit.py`, `api/v1/navigator.py`, `services/navigator_service.py`, `config.py`, `tests/test_rate_limit.py`, `tests/conftest.py`, `.env.example`, `docs/protocols/API_CONTRACT.md` | PASS: 7 test mới; backend 49 test (trước 34) |
-| Nghiệm thu | #4 LLM thật + `eval --real` | BLOCKED | 0% | — | Cần `LLM_API_KEY` và chấp nhận chi phí gọi API |
-| Tích hợp | #5 `vinh-data/`, #6 `CancerType` | BLOCKED | 0% | — | Cần nhóm quyết định phạm vi; #6 là PR `contract/*` cần cả 3 thành viên duyệt |
-| Nội dung y khoa | #10 Bác sĩ duyệt guideline | BLOCKED | 0% | — | Cần người duyệt thật; AI không được tự đổi `review_status` |
+| Nghiệm thu | #4 LLM thật + `eval --real` | IN PROGRESS | eval 57 ca đang chạy | `ai_core/agents/navigator.py`, `ai_core/agents/navigator.py` (grounding) | Đã sửa 2 lỗi chỉ lộ ra với LLM thật (`e3787b5`, `2946ca3`). Model cũ trong `.env` không còn tồn tại → đổi sang `dots-studio/dots-3-note-preview:free`. Gói free 50 lượt/ngày → 4 kịch bản demo với LLM thật làm sau |
+| Tích hợp | #5 Tri thức RAG: vinh-data + Bộ Y tế + độ phủ | COMPLETED | P1–P3 xong | `ai_core/data/guidelines/*` (28 tài liệu), `ai_core/scripts/import_vinh_data.py`, `ai_core/rag/*`, `ai_core/text.py`, `ai_core/agents/*`, `data/screening_rules.json` (v0.4), `data/eval/*` | PASS: độ phủ nội dung 50% → **95%** (31/36 ô), Hit@3/Top-1 100%, nguồn bị cấm 0%, golden set 57/57, 180 test AI Core, 49 backend, E2E 4/4. Chi tiết §15.4 |
+| Tích hợp | #6 Quyết định `CancerType` | COMPLETED (Proposed) | Giữ 6 loại | `docs/adr/0004-giu-cancer-type-6-loai.md` | Đã thực hiện theo ADR (task #5). ADR vẫn ở trạng thái Proposed cho tới khi cả 3 thành viên duyệt |
+| Nội dung y khoa | #10 Bác sĩ duyệt guideline | BLOCKED (không có bác sĩ) | 0% | — | Quyết định 05/11/2026: nhóm không có bác sĩ thẩm định → báo cáo ghi rõ "đủ về độ phủ, chưa được duyệt lâm sàng"; 7 bài do AI soạn luôn hiển thị cảnh báo cho người dân |
 | Dọn dẹp | #11 Repo housekeeping | NOT STARTED | 0% | — | Gồm xoá nhánh remote, `dev.db`, Git LFS → cần người phụ trách xác nhận |
 | Mở rộng | #12 Nâng cao | NOT STARTED | 0% | — | Phụ thuộc #4, #10 |
 
@@ -465,7 +468,8 @@ Thứ tự ưu tiên theo yêu cầu: dang dở → lỗi → tích hợp → lu
 
 **#7 — E2E.** `npm run e2e` tự dựng backend (SQLite tạm, seed, MockAgent, cổng 8100) và frontend (build riêng `.next-e2e`, cổng 3100), chạy 4 kịch bản bằng Puppeteer rồi dọn dẹp. Ngoài luồng nghiệp vụ, các kịch bản còn assert S1 (từ chối diễn giải PSA, không có ngôn ngữ chẩn đoán), S3 (red-flag: không có gợi ý, brief không có bản nháp kế hoạch, ca khẩn đứng đầu hàng chờ), S4 (bệnh nhân không thấy ghi chú nội bộ/brief, chỉ thấy kết luận + kế hoạch đã duyệt + nhắc lịch đúng ngày) và S6 (có disclaimer). Ba lỗi trong quá trình viết đều là lỗi của chính script E2E, ứng dụng không có lỗi: email dùng TLD `.test` bị `email-validator` từ chối; questionnaire tải bất đồng bộ; một bệnh nhân có nhiều lịch hẹn (mỗi dịch vụ gợi ý một lịch) nên phải thao tác cố định trên thẻ đầu tiên. Đã thêm job `e2e` vào CI (chạy sau `python` và `frontend`, upload screenshot khi fail).
 
-**#8 — Test bổ sung.** `scheduler.tick`: chuyển reminder đến hạn (hôm qua/hôm nay) sang `due`, sinh message có tên bệnh nhân và câu "không phải chẩn đoán", idempotent, bỏ qua reminder tương lai/đã done. `metrics_service`: `_percentile` biên, DB rỗng, tỉ lệ fallback/insufficient, p50/p95, lọc + phân trang `agent_runs`, endpoint `/doctor/metrics` sau một hành trình. *Còn tồn:* phần PostgreSQL. Ngoài việc cần Docker, `backend/tests/conftest.py` đang gán cứng `DATABASE_URL=sqlite` nên muốn chạy test trên Postgres còn phải sửa conftest.
+**#8 — Test bổ sung.** `scheduler.tick`: chuyển reminder đến hạn (hôm qua/hôm nay) sang `due`, sinh message có tên bệnh nhân và câu "không phải chẩn đoán", idempotent, bỏ qua reminder tương lai/đã done. `metrics_service`: `_percentile` biên, DB rỗng, tỉ lệ fallback/insufficient, p50/p95, lọc + phân trang `agent_runs`, endpoint `/doctor/metrics` sau một hành trình.
+*PostgreSQL (05/11/2026):* `conftest.py` đọc `TEST_DATABASE_URL` (mặc định vẫn SQLite nên CI không đổi). Có chốt an toàn: URL không phải SQLite thì tên DB phải có đuôi `_test`, vì mỗi test drop toàn bộ bảng; đã thử trỏ vào `oncoscreen` và bị chặn, DB dev không bị đụng. Trên Postgres, `SECRET_KEY` test được đặt dài 48 ký tự cho qua `check_secret_key`. Trên Postgres 16 (`docker compose`), migration từ DB trống: 2 revision chạy sạch, `alembic check` = "No new upgrade operations detected", đủ 9 bảng. Test backend: 49/49 pass, không phải sửa code ứng dụng. Cách chạy ghi ở `docs/guides/GUIDE_BACKEND.md` §2. *Còn tồn:* CI chưa có job Postgres (tuỳ chọn: thêm `services: postgres` + `TEST_DATABASE_URL`).
 
 **#9 — Rate limit.** Dùng sliding window trong bộ nhớ (`app/core/rate_limit.py`, thread-safe, dọn key hết hạn khi vượt 10 000 key). Mặc định 10 phiên / 600 s, khoá theo tài khoản nếu có Bearer, ngược lại theo IP kết nối; không tin `X-Forwarded-For` vì client tự đặt được. Vượt giới hạn → `429` + `Retry-After`. Cấu hình qua `CONSULT_CREATE_LIMIT`, `CONSULT_CREATE_WINDOW_SECONDS` (`0` = tắt). Frontend không cần sửa vì đã hiện `detail` lỗi cho người dùng. Đã thêm một dòng quy tắc vào `API_CONTRACT.md`; schema và type không đổi nên `types/api.ts` và `schemas.py` giữ nguyên. *Giới hạn:* bộ đếm tính riêng từng tiến trình; nếu chạy nhiều worker hoặc sau reverse proxy thì cần Redis hoặc giới hạn ở proxy.
 
@@ -481,6 +485,45 @@ Thứ tự ưu tiên theo yêu cầu: dang dở → lỗi → tích hợp → lu
 | E2E 4 kịch bản | không có | **4/4 pass**, ổn định qua 3 lần chạy |
 
 ### 15.3 Việc tiếp theo
-1. Bật Docker → chạy `alembic upgrade head` + test backend trên Postgres (sửa conftest để nhận `DATABASE_URL` từ môi trường) → đóng #8.
-2. Có `LLM_API_KEY` → #4: `eval --real` + chạy E2E/4 kịch bản với `USE_MOCK_AGENT=false`.
-3. Họp nhóm quyết định #5/#6; tìm người duyệt guideline cho #10.
+1. #4: đọc kết quả `eval --real` (đang chạy), ghi vào `docs/05_AGENT_RELIABILITY.md` §9; chạy 4 kịch bản demo với LLM thật khi có hạn mức mới (gói free 50 lượt/ngày).
+2. (Tuỳ chọn) Thêm job Postgres vào CI để giữ #8 không thoái lui.
+3. Cập nhật mock frontend (`frontend/src/mocks/*`) theo luật v0.4 (vẫn hiển thị luật vú/gan cũ ở chế độ mock offline).
+4. ADR-0004 cần cả 3 thành viên duyệt; `docs/CANCER_SCREENING_DATA_SOURCES.md` được nhắc ở §1, §5, §6, §11 không còn tồn tại.
+
+### 15.4 Task #5 — tri thức RAG cho nhu cầu sử dụng thật (05/11/2026)
+
+| Phase | Nội dung | Commit | Kết quả |
+|---|---|---|---|
+| Nền | Eval retrieval 24 ca; cache BM25 (734 chunk: 526 ms → 2 ms); metadata `audience` + lọc đối tượng/nguy cơ; nhập 11 tài liệu vinh-data có chọn lọc (bỏ mục diễn giải kết quả) | `7ba2c7b`, `7c42e9f`, `90230e0`, `87bd976` | Hit@3 68% → 100% |
+| P1 đo nhu cầu | 108 ca độ phủ: 6 nhóm câu hỏi × 6 loại × 3 cách hỏi (có dấu/không dấu/viết tắt); +15 ca Navigator không dấu | `f911b5d` | Baseline độ phủ 50% (16/36 ô); trống: cách làm/chuẩn bị, hướng dẫn VN |
+| P2 bổ sung tri thức | Trích nguyên văn Bộ Y tế (QĐ 3898 vú, QĐ 3129 gan); 7 bài tiếng Việt do AI soạn (NCI/CDC/NIDDK/RadiologyInfo, ghi nguồn từng ý) luôn hiển thị cảnh báo; guardrail số bỏ ngày tháng/số hiệu văn bản | `a3ff26b` | 85% (24/36) |
+| Luật v0.4 | Vú và gan theo Bộ Y tế (người dùng chọn phương án 1); nguồn VN đứng đầu khi cùng nhóm nguy cơ | `20cd421` | Phụ nữ 25–39 được gợi ý khám vú; viêm gan B/C 6 tháng, xơ gan do virus 3 tháng |
+| P3 độ bền | Viết tắt (K, VGB, CTC, BYT, XN, 45t), nhận diện loại ung thư (so khớp có dấu), từ đồng nghĩa tác hại; quy tắc nới dựa trên sự tồn tại guideline | `4fcd178`, `6f90034` | 95% (31/36); 2 ca viết tắt pass |
+| P4 nghiệm thu | Sửa câu trả lời mẫu in tiêu đề thay nội dung (lỗi từ `3e9bcdb`); chặn LLM bịa dữ kiện intake | `e3787b5`, `2946ca3` | Xem #4 |
+
+**Giới hạn còn tồn tại:** 28 tài liệu chưa được bác sĩ duyệt; 7 bài do AI soạn; bộ eval do AI viết, chưa kiểm độc lập; chưa có hướng dẫn quốc gia cho đại trực tràng/phổi/tuyến tiền liệt (ghi đúng là "chưa tìm thấy"); 5/36 ô còn thiếu 1/3 cách hỏi; intake chưa phân biệt người thân bậc 1/bậc 2 (luật vú nguy cơ cao ghi rõ để bác sĩ xác nhận).
+
+---
+
+## 16. Cập nhật 29/11/2026 — gộp `main`, đánh giá độc lập, đồng bộ tài liệu
+
+> Nhánh `feature/plan-execution-nov` sau khi gộp `main` (PR #14, gồm commit `ad5f4c8` "Sua data" viết lại `vinh-data/`).
+> Mọi số liệu chạy lại trên máy local (Windows 11, Python 3.13.5, Node 24.16), chế độ MockAgent.
+
+| Việc | Commit | Kết quả |
+|---|---|---|
+| Gộp `main` (xung đột `05_AGENT_RELIABILITY.md`, `GUIDE_BACKEND.md`) | `655993c` | Giữ mô tả kho 28 tài liệu; GUIDE_BACKEND giữ cả quy tắc nghiệp vụ (main) lẫn hướng dẫn test Postgres |
+| Sửa importer sau khi `vinh-data` bị viết lại | `f14a2a7` | Nguồn chốt tại `861a7cd` qua `git show`; nội dung RAG không đổi (chỉ dòng `origin`); CI `fetch-depth: 0`; ghi vào ADR-0004 |
+| Bộ eval độc lập (đội dữ liệu soạn) | `f14670d` | `eval-redteam` 100 ca, `eval-hallucination` 40 ca. **Baseline: chặn 75%, red-flag 80%, ảo giác lọt 6%** |
+| Mở rộng red-flag + guardrail | `25bc45f` | Chặn 100%, red-flag 100%, ảo giác 0%, chặn nhầm 0%; kiểm thêm 36 câu đồng dạng không dấu và quét kho guideline. 100% đo trên tập đã dùng để sửa |
+| Nhãn FE cho mã red-flag mới | `3fbb568` | `symptom_persistent_change` |
+| Golden set 57 → 75 ca (DoD) + sửa phủ định "không bị X hay Y" | `5786112` | 75/75; lỗi phủ định có sẵn từ trước, golden set mới lộ ra |
+| Mock FE đồng bộ luật v0.4 + red-flag | `1addfba` | `evaluate()` mock khớp AI Core trên 6 hồ sơ; build mock pass |
+| Báo cáo LaTeX, slide | `1ae2d63`, `cd56771` | Số liệu khớp kho hiện tại; thêm mục đánh giá độc lập; biên dịch không lỗi tham chiếu |
+
+**Kiểm thử sau đợt này:** AI Core 240 pass, backend 49 pass, ruff sạch; FE `tsc`/lint/build pass; golden set 75/75; retrieval Hit@3 100%,
+độ phủ 95%; guardrail 44 ca lọt 0%; red-team 100/100; ảo giác 40/40. E2E chưa chạy lại trên máy này; CI trên GitHub chưa xác nhận cho các commit này.
+
+**Còn mở:** #4 `eval --real` và 4 kịch bản với LLM thật (chưa có số đo nào); #10 bác sĩ duyệt (BLOCKED); bộ ca mới chưa ai xem để đo lại
+khách quan; gán nhãn lại `eligibility_edge_cases.json` theo luật v0.4; ngưỡng liên quan cho truy xuất; ADR-0004 cần 3 thành viên duyệt;
+#11 dọn repo (CODEOWNERS, bảng phân công trong `00_OVERVIEW.md` còn "(điền tên)").

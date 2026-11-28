@@ -11,7 +11,7 @@ ai_core/data/
 │   └── source.yaml.example         # Mẫu ghi xuất xứ, phiên bản, giấy phép
 ├── guidelines/                     # Bản Markdown đã biên tập; đầu vào hiện tại của RAG
 │   ├── README.md                   # Hướng dẫn thu thập và chuẩn hóa (tài liệu này)
-│   └── <cancer_type>_<source>_<year>.md   # 8 bản tóm tắt đã chuẩn hóa
+│   └── <cancer_type>_<source>_<year>[_<chủ đề>].md   # 28 tài liệu: 8 biên tập, 2 trích Bộ Y tế, 7 tóm tắt AI, 11 nhập vinh-data
 ├── questionnaire.json              # Bảng hỏi nhanh của Navigator
 ├── red_flags.json                  # Quy tắc cảnh báo (mã + pattern văn bản tự do)
 ├── screening_rules.json            # Luật tầm soát → doc_id/section của guideline
@@ -111,7 +111,7 @@ Ghi nhóm guideline không áp dụng, bằng chứng chưa đủ, hoặc cần 
 Tên tài liệu, cơ quan phát hành, phiên bản/ngày, URL và ngày nhóm truy cập/kiểm tra.
 ```
 
-Các giá trị `cancer_type`: `breast`, `cervical`, `colorectal`, `liver`, `lung`, `prostate`, `other`. `gender`: `female`, `male`, `any`. `risk_level`: `average`, `elevated`, `high`, `any`. `min_age`/`max_age` là số nguyên; chỉ đặt khoảng tuổi khi nguồn nêu rõ. `jurisdiction`, `publication_date`, `reviewed_on`, `document_type` và `license` là metadata bổ sung để truy vết.
+Các giá trị `cancer_type`: `breast`, `cervical`, `colorectal`, `liver`, `lung`, `prostate`, `other`. `gender`: `female`, `male`, `any`. `risk_level`: `average`, `elevated`, `high`, `any`. `min_age`/`max_age` là số nguyên; chỉ đặt khoảng tuổi khi nguồn nêu rõ. `audience`: `patient` (người dân, bắt buộc tiếng Việt), `clinician` (chỉ Clinical Copilot), `any` (mặc định). `authored_by`: `editor` (mặc định), `source_excerpt` (trích nguyên văn), `ai_summary` (do AI soạn — bắt buộc `review_status: draft`, hiển thị cảnh báo). `document_type: patient_education` = bài giáo dục (không chứa chu kỳ; Copilot không trích). Tài liệu có `language` khác `vi` phải là `clinician`. `jurisdiction`, `publication_date`, `reviewed_on`, `document_type` và `license` là metadata bổ sung để truy vết.
 
 Phần nội dung dùng heading cấp hai `## ` vì ingest chia theo mục và tự chia tiếp mục dài thành chunk tối đa 400 từ, chồng lấp 40 từ. Giữ mỗi mục ngắn, đủ ngữ cảnh, khoảng 300–500 token. Không để bảng lớn, footnote hoặc điều kiện áp dụng tách khỏi khuyến nghị mà chúng giải thích.
 
@@ -151,4 +151,4 @@ Repo hiện **không có crawler web**. `ai_core/scripts/ingest.py` chỉ đọc
 - [ ] Có ngày truy cập/kiểm tra và ghi chú giấy phép; không commit nội dung không được phép phân phối.
 - [ ] Người khác đã rà lại nội dung y khoa trước khi dùng cho agent thật.
 
-**Giới hạn hiện tại:** kho có 8 bản tóm tắt (vú, cổ tử cung ×2, đại trực tràng, phổi, tuyến tiền liệt, gan, tổng quan WHO), tất cả `review_status: draft`. Retriever lọc metadata (giới, tuổi, loại ung thư) rồi kết hợp BM25 và vector bằng RRF; chưa ingest thì chỉ dùng BM25. Mốc tầm soát cho người dùng lấy từ `../screening_rules.json`, mỗi luật trỏ tới `doc_id` + `section` ở đây — đổi tên file hoặc heading phải cập nhật luật (test `test_eligibility.py` sẽ báo). Mọi kế hoạch cá nhân vẫn phải được bác sĩ duyệt.
+**Giới hạn hiện tại:** kho có 2 bản trích nguyên văn Bộ Y tế (`*_moh_*`), 7 bản tóm tắt do AI soạn (`*_oncoscreen_2026_*`, `authored_by: ai_summary`, luôn hiển thị cảnh báo chưa được bác sĩ thẩm định), 8 bản biên tập (vú, cổ tử cung ×2, đại trực tràng, phổi, tuyến tiền liệt, gan, tổng quan WHO) và 11 bản nhập từ `vinh-data/` (không sửa tay: sửa `IMPORTS` trong `ai_core/scripts/import_vinh_data.py` rồi chạy lại; test `test_vinh_import.py` báo khi lệch nguồn), tất cả `review_status: draft`. Retriever lọc metadata (giới, tuổi, loại ung thư) rồi kết hợp BM25 và vector bằng RRF; chưa ingest thì chỉ dùng BM25. Mốc tầm soát cho người dùng lấy từ `../screening_rules.json`, mỗi luật trỏ tới `doc_id` + `section` ở đây — đổi tên file hoặc heading phải cập nhật luật (test `test_eligibility.py` sẽ báo). Mọi kế hoạch cá nhân vẫn phải được bác sĩ duyệt.

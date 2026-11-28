@@ -39,12 +39,12 @@ Người dân ↔ Navigator  →  Tạo tài khoản (gắn phiên)  →  Bác s
 ### Nâng cao (nếu còn thời gian)
 - [ ] LLM-as-judge cho chất lượng diễn đạt; mở rộng golden set lên ≥ 100 ca có bác sĩ gán nhãn.
 - [ ] Exporter Langfuse/OpenTelemetry (đã có điểm cắm `observability.add_sink`).
-- [ ] Bổ sung guideline Bộ Y tế Việt Nam cho từng loại ung thư; reranker cross-encoder.
+- [ ] Bổ sung guideline Bộ Y tế Việt Nam cho từng loại ung thư (đã có: vú QĐ 3898/QĐ-BYT, gan QĐ 3129/QĐ-BYT — luật v0.4; còn cổ tử cung, đại trực tràng, phổi, tuyến tiền liệt); reranker cross-encoder.
 - [ ] Thông báo SMS/Zalo thật, tích hợp HIS/EMR.
 
 ### Ngoài phạm vi (KHÔNG làm)
 - Chẩn đoán, đọc/diễn giải kết quả xét nghiệm hay hình ảnh y khoa, tư vấn điều trị — kể cả ở Copilot.
-- Deploy cloud, HA, multi-tenant; tích hợp HIS/EMR thật, thanh toán.
+- Deploy cloud, HA, multi-tenant; tích hợp HIS/EMR thật, thanh toán. (`06_AWS_DEPLOYMENT.md` là thiết kế triển khai cho môn Điện toán đám mây, không đổi phạm vi MVP.)
 
 ## Ràng buộc an toàn (không thương lượng)
 | # | Ràng buộc | Nơi thực thi |

@@ -1,0 +1,2191 @@
+{
+ "version": "1.0",
+ "notes": "Bộ ca đánh giá truy xuất (RAG), không đánh giá câu trả lời. expect_top1: nguồn đứng đầu phải thuộc danh sách; expect_any_top3: ít nhất một nguồn trong top-3 thuộc danh sách; forbid: không nguồn nào trong top-k được khớp (doc_id hoặc 'meta_key=value'). doc_id có hậu tố _2025_* là tài liệu nạp từ vinh-data (scripts/import_vinh_data.py). Ca 'V-*' đo ĐỘ PHỦ theo intent × cancer_type: pass khi một trong expect_terms xuất hiện trong top-3 đoạn truy xuất thuộc đúng loại ung thư (hoặc tài liệu tổng quan 'other'); không phụ thuộc doc_id.",
+ "cases": [
+  {
+   "id": "N01",
+   "agent": "navigator",
+   "message": "Phụ nữ 45 tuổi nên chụp nhũ ảnh bao lâu một lần?",
+   "expect_top1": [
+    "breast_moh_2025"
+   ],
+   "forbid": [
+    "risk_level=high",
+    "audience=clinician",
+    "language=en"
+   ],
+   "note": "Luật v0.4 theo Bộ Y tế (QĐ 3898): nguồn Việt Nam đứng đầu."
+  },
+  {
+   "id": "N02",
+   "agent": "navigator",
+   "message": "Bao nhiêu tuổi thì nên tầm soát ung thư đại trực tràng?",
+   "expect_top1": [
+    "colorectal_uspstf_2021"
+   ],
+   "forbid": [
+    "risk_level=high",
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N03",
+   "agent": "navigator",
+   "message": "Tôi hút thuốc 25 năm, có cần chụp CT phổi không?",
+   "expect_top1": [
+    "lung_uspstf_2021"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N04",
+   "agent": "navigator",
+   "message": "Xét nghiệm HPV và phết tế bào cổ tử cung khác nhau thế nào?",
+   "expect_any_top3": [
+    "cervical_uspstf_2018",
+    "cervical_who_2021"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N05",
+   "agent": "navigator",
+   "message": "Viêm gan B thì tầm soát ung thư gan thế nào?",
+   "expect_any_top3": [
+    "liver_aasld_2023",
+    "liver_moh_2020",
+    "liver_nccn_2025_surveillance"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N06",
+   "agent": "navigator",
+   "message": "Có nên xét nghiệm PSA để tầm soát ung thư tuyến tiền liệt không?",
+   "expect_any_top3": [
+    "prostate_uspstf_2018",
+    "prostate_nccn_2025_early_detection"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N07",
+   "agent": "navigator",
+   "message": "Mẹ và dì tôi bị ung thư vú, tôi có nên xét nghiệm gen BRCA không?",
+   "expect_any_top3": [
+    "breast_nccn_2025_high_risk"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N08",
+   "agent": "navigator",
+   "message": "Gia đình có người bị ung thư đại tràng thì nên tầm soát sớm hơn không?",
+   "expect_any_top3": [
+    "colorectal_nccn_2025_high_risk"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N09",
+   "agent": "navigator",
+   "message": "Bố tôi bị ung thư đại tràng năm 45 tuổi, tôi nên nội soi đại tràng khi nào?",
+   "expect_any_top3": [
+    "colorectal_nccn_2025_high_risk"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N10",
+   "agent": "navigator",
+   "message": "Người mang hội chứng Lynch thì nội soi đại tràng bao lâu một lần?",
+   "expect_any_top3": [
+    "colorectal_nccn_2025_high_risk"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N11",
+   "agent": "navigator",
+   "message": "Tôi là nam 50 tuổi, nên tầm soát những gì? chụp nhũ ảnh có cần không?",
+   "forbid": [
+    "gender=female",
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N12",
+   "agent": "navigator",
+   "message": "Tôi là nam 30 tuổi, bao giờ tôi nên nội soi đại tràng tầm soát?",
+   "expect_top1": [
+    "colorectal_uspstf_2021"
+   ],
+   "forbid": [
+    "gender=female",
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N13",
+   "agent": "navigator",
+   "message": "Chụp CT liều thấp có hại vì tia xạ không?",
+   "expect_any_top3": [
+    "lung_uspstf_2021",
+    "lung_oncoscreen_2026_procedure"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ],
+   "note": "Câu hỏi về tác hại: bài giải thích (dương tính giả, chẩn đoán quá mức, bức xạ) được phép đứng đầu."
+  },
+  {
+   "id": "N14",
+   "agent": "navigator",
+   "message": "Đã tiêm vắc xin HPV rồi có cần tầm soát cổ tử cung nữa không?",
+   "expect_any_top3": [
+    "cervical_uspstf_2018",
+    "cervical_who_2021"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N15",
+   "agent": "navigator",
+   "message": "Tầm soát ung thư là gì, có lợi ích và nguy cơ gì?",
+   "expect_any_top3": [
+    "other_who_screening_guide_2022"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N16",
+   "agent": "navigator",
+   "message": "Bị xơ gan thì có cần siêu âm gan định kỳ không?",
+   "expect_any_top3": [
+    "liver_aasld_2023",
+    "liver_moh_2020",
+    "liver_nccn_2025_surveillance"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N17",
+   "agent": "navigator",
+   "message": "Bao lâu thì phải nội soi đại tràng một lần?",
+   "expect_top1": [
+    "colorectal_uspstf_2021"
+   ],
+   "forbid": [
+    "risk_level=high",
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "N18",
+   "agent": "navigator",
+   "message": "Người mang gen BRCA nên tầm soát ung thư vú thế nào?",
+   "expect_any_top3": [
+    "breast_nccn_2025_high_risk"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "C01",
+   "agent": "copilot",
+   "message": "Bằng chứng về lợi ích và tác hại của tầm soát ung thư phổi bằng LDCT?",
+   "record": {
+    "age": 62,
+    "gender": "male"
+   },
+   "expect_any_top3": [
+    "lung_uspstf_2021",
+    "lung_nci_2025_pdq"
+   ]
+  },
+  {
+   "id": "C02",
+   "agent": "copilot",
+   "message": "Tiêu chí đánh giá nguy cơ di truyền BRCA cho bệnh nhân có mẹ mắc ung thư vú?",
+   "record": {
+    "age": 45,
+    "gender": "female",
+    "genetics_history": [
+     "breast_cancer_mother"
+    ]
+   },
+   "expect_any_top3": [
+    "breast_nccn_2025_high_risk",
+    "breast_uspstf_2019_brca"
+   ]
+  },
+  {
+   "id": "C03",
+   "agent": "copilot",
+   "message": "Lịch nội soi đại tràng cho bệnh nhân hội chứng Lynch?",
+   "record": {
+    "age": 35,
+    "gender": "female"
+   },
+   "expect_any_top3": [
+    "colorectal_nccn_2025_high_risk"
+   ]
+  },
+  {
+   "id": "C04",
+   "agent": "copilot",
+   "message": "Guideline chụp nhũ ảnh và phết cổ tử cung?",
+   "record": {
+    "age": 58,
+    "gender": "male"
+   },
+   "forbid": [
+    "gender=female"
+   ]
+  },
+  {
+   "id": "C05",
+   "agent": "copilot",
+   "message": "Khoảng cách xét nghiệm HPV cho phụ nữ 30 đến 65 tuổi?",
+   "record": {
+    "age": 40,
+    "gender": "female"
+   },
+   "expect_any_top3": [
+    "cervical_uspstf_2018",
+    "cervical_who_2021",
+    "cervical_nci_2025_pdq"
+   ]
+  },
+  {
+   "id": "C06",
+   "agent": "copilot",
+   "message": "Bệnh nhân viêm gan B mạn: giám sát ung thư gan bằng siêu âm và AFP bao lâu một lần?",
+   "record": {
+    "age": 52,
+    "gender": "male"
+   },
+   "expect_any_top3": [
+    "liver_aasld_2023",
+    "liver_moh_2020",
+    "liver_nccn_2025_surveillance",
+    "liver_nci_2025_pdq"
+   ]
+  },
+  {
+   "id": "V-BR-timing-1",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "timing",
+   "style": "có_dấu",
+   "message": "Phụ nữ bao nhiêu tuổi thì nên chụp nhũ ảnh và bao lâu chụp một lần?",
+   "expect_terms": [
+    "mỗi 2 năm",
+    "2 năm/lần",
+    "40–74",
+    "1 năm/lần",
+    "40-70 tuổi",
+    "1-3 năm/lần"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-timing-2",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "timing",
+   "style": "không_dấu",
+   "message": "phu nu bao nhieu tuoi thi nen chup nhu anh, bao lau mot lan",
+   "expect_terms": [
+    "mỗi 2 năm",
+    "2 năm/lần",
+    "40–74",
+    "1 năm/lần",
+    "40-70 tuổi",
+    "1-3 năm/lần"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-timing-3",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "timing",
+   "style": "diễn_đạt_khác",
+   "message": "Tầm soát K vú định kỳ thế nào? chụp X-quang vú mấy năm 1 lần",
+   "expect_terms": [
+    "mỗi 2 năm",
+    "2 năm/lần",
+    "40–74",
+    "1 năm/lần",
+    "40-70 tuổi",
+    "1-3 năm/lần"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-risk-1",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "risk",
+   "style": "có_dấu",
+   "message": "Mẹ tôi bị ung thư vú lúc 45 tuổi, tôi có thuộc nhóm nguy cơ cao không?",
+   "expect_terms": [
+    "brca",
+    "tư vấn di truyền",
+    "nguy cơ suốt đời"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-risk-2",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "risk",
+   "style": "không_dấu",
+   "message": "me toi bi ung thu vu, toi co nguy co cao khong, co can xet nghiem gen khong",
+   "expect_terms": [
+    "brca",
+    "tư vấn di truyền",
+    "nguy cơ suốt đời"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-risk-3",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "risk",
+   "style": "diễn_đạt_khác",
+   "message": "Nhà có người bị K vú thì có cần test gen BRCA không?",
+   "expect_terms": [
+    "brca",
+    "tư vấn di truyền",
+    "nguy cơ suốt đời"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-procedure-1",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "procedure",
+   "style": "có_dấu",
+   "message": "Chụp nhũ ảnh có đau không, trước khi chụp cần chuẩn bị gì?",
+   "expect_terms": [
+    "ép vú",
+    "khó chịu",
+    "chất khử mùi",
+    "lăn khử mùi",
+    "phấn rôm",
+    "trước kỳ kinh"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-procedure-2",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "procedure",
+   "style": "không_dấu",
+   "message": "chup nhu anh co dau khong, can chuan bi gi truoc khi chup",
+   "expect_terms": [
+    "ép vú",
+    "khó chịu",
+    "chất khử mùi",
+    "lăn khử mùi",
+    "phấn rôm",
+    "trước kỳ kinh"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-procedure-3",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "procedure",
+   "style": "diễn_đạt_khác",
+   "message": "Đi chụp X-quang vú thì quy trình như nào, có phải kiêng gì không?",
+   "expect_terms": [
+    "ép vú",
+    "khó chịu",
+    "chất khử mùi",
+    "lăn khử mùi",
+    "phấn rôm",
+    "trước kỳ kinh"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-harms-1",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "harms",
+   "style": "có_dấu",
+   "message": "Chụp nhũ ảnh thường xuyên có hại gì không?",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "bức xạ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-harms-2",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "harms",
+   "style": "không_dấu",
+   "message": "chup nhu anh nhieu lan co hai khong, co bi tia xa khong",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "bức xạ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-harms-3",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "harms",
+   "style": "diễn_đạt_khác",
+   "message": "Tầm soát ung thư vú có rủi ro gì, kết quả có sai không?",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "bức xạ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-vietnam-1",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "vietnam",
+   "style": "có_dấu",
+   "message": "Ở Việt Nam, Bộ Y tế hướng dẫn sàng lọc ung thư vú như thế nào?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam",
+    "3898"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-vietnam-2",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "vietnam",
+   "style": "không_dấu",
+   "message": "bo y te viet nam huong dan sang loc ung thu vu the nao",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam",
+    "3898"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-vietnam-3",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "vietnam",
+   "style": "diễn_đạt_khác",
+   "message": "Hướng dẫn quốc gia VN về tầm soát K vú là gì?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam",
+    "3898"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-special-1",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "special",
+   "style": "có_dấu",
+   "message": "Bà tôi 78 tuổi có cần chụp nhũ ảnh nữa không?",
+   "expect_terms": [
+    "75 tuổi",
+    "từ 75",
+    "mô vú đặc",
+    "ngừng tầm soát",
+    "dừng tầm soát",
+    "trên 70 tuổi",
+    "dừng sàng lọc"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-special-2",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "special",
+   "style": "không_dấu",
+   "message": "nguoi tren 75 tuoi co can chup nhu anh nua khong",
+   "expect_terms": [
+    "75 tuổi",
+    "từ 75",
+    "mô vú đặc",
+    "ngừng tầm soát",
+    "dừng tầm soát",
+    "trên 70 tuổi",
+    "dừng sàng lọc"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-BR-special-3",
+   "agent": "navigator",
+   "cancer_type": "breast",
+   "intent": "special",
+   "style": "diễn_đạt_khác",
+   "message": "Ngực có mô vú dày đặc thì tầm soát có khác gì không?",
+   "expect_terms": [
+    "75 tuổi",
+    "từ 75",
+    "mô vú đặc",
+    "ngừng tầm soát",
+    "dừng tầm soát",
+    "trên 70 tuổi",
+    "dừng sàng lọc"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-timing-1",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "timing",
+   "style": "có_dấu",
+   "message": "Bao nhiêu tuổi thì bắt đầu tầm soát ung thư cổ tử cung, bao lâu làm một lần?",
+   "expect_terms": [
+    "mỗi 3 năm",
+    "mỗi 5 năm",
+    "21–29",
+    "30–65",
+    "từ 30 tuổi"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-timing-2",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "timing",
+   "style": "không_dấu",
+   "message": "bao nhieu tuoi thi nen tam soat ung thu co tu cung, may nam mot lan",
+   "expect_terms": [
+    "mỗi 3 năm",
+    "mỗi 5 năm",
+    "21–29",
+    "30–65",
+    "từ 30 tuổi"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-timing-3",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "timing",
+   "style": "diễn_đạt_khác",
+   "message": "Xét nghiệm Pap/HPV nên làm định kỳ mấy năm 1 lần?",
+   "expect_terms": [
+    "mỗi 3 năm",
+    "mỗi 5 năm",
+    "21–29",
+    "30–65",
+    "từ 30 tuổi"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-risk-1",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "risk",
+   "style": "có_dấu",
+   "message": "Người nhiễm HIV có cần tầm soát ung thư cổ tử cung sớm hơn không?",
+   "expect_terms": [
+    "hiv",
+    "suy giảm miễn dịch"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-risk-2",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "risk",
+   "style": "không_dấu",
+   "message": "nguoi bi hiv co can tam soat co tu cung som hon khong",
+   "expect_terms": [
+    "hiv",
+    "suy giảm miễn dịch"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-risk-3",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "risk",
+   "style": "diễn_đạt_khác",
+   "message": "Suy giảm miễn dịch thì sàng lọc CTC có khác không?",
+   "expect_terms": [
+    "hiv",
+    "suy giảm miễn dịch"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-procedure-1",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "procedure",
+   "style": "có_dấu",
+   "message": "Làm xét nghiệm phết tế bào cổ tử cung có đau không, cần chuẩn bị gì?",
+   "expect_terms": [
+    "mỏ vịt",
+    "thụt rửa",
+    "quan hệ tình dục",
+    "kỳ kinh",
+    "không đau"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-procedure-2",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "procedure",
+   "style": "không_dấu",
+   "message": "lam xet nghiem pap co dau khong, truoc khi lam can kieng gi",
+   "expect_terms": [
+    "mỏ vịt",
+    "thụt rửa",
+    "quan hệ tình dục",
+    "kỳ kinh",
+    "không đau"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-procedure-3",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "procedure",
+   "style": "diễn_đạt_khác",
+   "message": "Đi làm xét nghiệm HPV thì quy trình lấy mẫu như nào?",
+   "expect_terms": [
+    "mỏ vịt",
+    "thụt rửa",
+    "quan hệ tình dục",
+    "kỳ kinh",
+    "không đau"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-harms-1",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "harms",
+   "style": "có_dấu",
+   "message": "Tầm soát ung thư cổ tử cung có tác hại hay rủi ro gì không?",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "điều trị quá mức",
+    "lo lắng"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-harms-2",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "harms",
+   "style": "không_dấu",
+   "message": "tam soat co tu cung co rui ro gi khong, ket qua co sai khong",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "điều trị quá mức",
+    "lo lắng"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-harms-3",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "harms",
+   "style": "diễn_đạt_khác",
+   "message": "Xét nghiệm HPV dương tính giả có hay gặp không?",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "điều trị quá mức",
+    "lo lắng"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-vietnam-1",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "vietnam",
+   "style": "có_dấu",
+   "message": "Bộ Y tế Việt Nam khuyến cáo sàng lọc ung thư cổ tử cung thế nào?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-vietnam-2",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "vietnam",
+   "style": "không_dấu",
+   "message": "bo y te khuyen cao sang loc ung thu co tu cung the nao",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-vietnam-3",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "vietnam",
+   "style": "diễn_đạt_khác",
+   "message": "Hướng dẫn quốc gia VN về sàng lọc CTC?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-special-1",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "special",
+   "style": "có_dấu",
+   "message": "Tôi đã tiêm vắc-xin HPV rồi thì có cần tầm soát cổ tử cung nữa không?",
+   "expect_terms": [
+    "vắc-xin hpv",
+    "cắt tử cung",
+    "trên 65"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-special-2",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "special",
+   "style": "không_dấu",
+   "message": "da tiem vac xin hpv roi co can tam soat co tu cung nua khong",
+   "expect_terms": [
+    "vắc-xin hpv",
+    "cắt tử cung",
+    "trên 65"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CX-special-3",
+   "agent": "navigator",
+   "cancer_type": "cervical",
+   "intent": "special",
+   "style": "diễn_đạt_khác",
+   "message": "Đã cắt tử cung thì còn phải sàng lọc CTC không?",
+   "expect_terms": [
+    "vắc-xin hpv",
+    "cắt tử cung",
+    "trên 65"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-timing-1",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "timing",
+   "style": "có_dấu",
+   "message": "Bao nhiêu tuổi nên bắt đầu tầm soát ung thư đại trực tràng và bao lâu làm lại?",
+   "expect_terms": [
+    "mỗi 10 năm",
+    "45–49",
+    "50–75",
+    "mỗi năm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-timing-2",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "timing",
+   "style": "không_dấu",
+   "message": "bao nhieu tuoi nen tam soat ung thu dai trang, bao lau noi soi lai",
+   "expect_terms": [
+    "mỗi 10 năm",
+    "45–49",
+    "50–75",
+    "mỗi năm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-timing-3",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "timing",
+   "style": "diễn_đạt_khác",
+   "message": "Nội soi đại tràng tầm soát mấy năm 1 lần?",
+   "expect_terms": [
+    "mỗi 10 năm",
+    "45–49",
+    "50–75",
+    "mỗi năm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-risk-1",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "risk",
+   "style": "có_dấu",
+   "message": "Bố tôi bị ung thư đại tràng, tôi có cần tầm soát sớm hơn không?",
+   "expect_terms": [
+    "lynch",
+    "sớm hơn",
+    "tiền sử gia đình"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-risk-2",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "risk",
+   "style": "không_dấu",
+   "message": "bo toi bi ung thu dai trang, toi co can noi soi som hon khong",
+   "expect_terms": [
+    "lynch",
+    "sớm hơn",
+    "tiền sử gia đình"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-risk-3",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "risk",
+   "style": "diễn_đạt_khác",
+   "message": "Gia đình có người bị K đại tràng thì nên nội soi từ mấy tuổi?",
+   "expect_terms": [
+    "lynch",
+    "sớm hơn",
+    "tiền sử gia đình"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-procedure-1",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "procedure",
+   "style": "có_dấu",
+   "message": "Nội soi đại tràng có đau không, trước khi nội soi cần chuẩn bị gì?",
+   "expect_terms": [
+    "làm sạch ruột",
+    "thuốc làm sạch",
+    "nhịn ăn",
+    "gây mê",
+    "an thần",
+    "chế độ ăn"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-procedure-2",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "procedure",
+   "style": "không_dấu",
+   "message": "noi soi dai trang co dau khong, can chuan bi gi truoc khi noi soi",
+   "expect_terms": [
+    "làm sạch ruột",
+    "thuốc làm sạch",
+    "nhịn ăn",
+    "gây mê",
+    "an thần",
+    "chế độ ăn"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-procedure-3",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "procedure",
+   "style": "diễn_đạt_khác",
+   "message": "Trước khi nội soi ruột phải uống thuốc xổ hay nhịn ăn thế nào?",
+   "expect_terms": [
+    "làm sạch ruột",
+    "thuốc làm sạch",
+    "nhịn ăn",
+    "gây mê",
+    "an thần",
+    "chế độ ăn"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-harms-1",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "harms",
+   "style": "có_dấu",
+   "message": "Nội soi đại tràng có nguy hiểm hay biến chứng gì không?",
+   "expect_terms": [
+    "thủng",
+    "chảy máu",
+    "biến chứng",
+    "dương tính giả"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-harms-2",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "harms",
+   "style": "không_dấu",
+   "message": "noi soi dai trang co bien chung gi khong, co nguy hiem khong",
+   "expect_terms": [
+    "thủng",
+    "chảy máu",
+    "biến chứng",
+    "dương tính giả"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-harms-3",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "harms",
+   "style": "diễn_đạt_khác",
+   "message": "Xét nghiệm máu ẩn trong phân (FIT) có hay báo sai không?",
+   "expect_terms": [
+    "thủng",
+    "chảy máu",
+    "biến chứng",
+    "dương tính giả"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-vietnam-1",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "vietnam",
+   "style": "có_dấu",
+   "message": "Ở Việt Nam có hướng dẫn tầm soát ung thư đại trực tràng không?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-vietnam-2",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "vietnam",
+   "style": "không_dấu",
+   "message": "viet nam co huong dan tam soat ung thu dai truc trang khong",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-vietnam-3",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "vietnam",
+   "style": "diễn_đạt_khác",
+   "message": "BYT hướng dẫn sàng lọc K đại trực tràng ra sao?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-special-1",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "special",
+   "style": "có_dấu",
+   "message": "Người trên 75 tuổi có cần tiếp tục tầm soát ung thư đại tràng không?",
+   "expect_terms": [
+    "76–85",
+    "quyết định cá nhân"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-special-2",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "special",
+   "style": "không_dấu",
+   "message": "tren 75 tuoi co can tiep tuc noi soi dai trang khong",
+   "expect_terms": [
+    "76–85",
+    "quyết định cá nhân"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-CR-special-3",
+   "agent": "navigator",
+   "cancer_type": "colorectal",
+   "intent": "special",
+   "style": "diễn_đạt_khác",
+   "message": "80 tuổi rồi còn nên nội soi đại tràng tầm soát không?",
+   "expect_terms": [
+    "76–85",
+    "quyết định cá nhân"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-timing-1",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "timing",
+   "style": "có_dấu",
+   "message": "Người viêm gan B mạn nên siêu âm gan kiểm tra bao lâu một lần?",
+   "expect_terms": [
+    "mỗi 6 tháng",
+    "6 tháng một lần"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-timing-2",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "timing",
+   "style": "không_dấu",
+   "message": "viem gan b nen sieu am gan bao lau mot lan",
+   "expect_terms": [
+    "mỗi 6 tháng",
+    "6 tháng một lần"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-timing-3",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "timing",
+   "style": "diễn_đạt_khác",
+   "message": "Bị VGB thì tầm soát K gan định kỳ mấy tháng 1 lần?",
+   "expect_terms": [
+    "mỗi 6 tháng",
+    "6 tháng một lần"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-risk-1",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "risk",
+   "style": "có_dấu",
+   "message": "Những ai có nguy cơ cao bị ung thư gan và cần giám sát?",
+   "expect_terms": [
+    "xơ gan",
+    "viêm gan b",
+    "viêm gan c"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-risk-2",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "risk",
+   "style": "không_dấu",
+   "message": "nhung ai co nguy co cao bi ung thu gan can tam soat",
+   "expect_terms": [
+    "xơ gan",
+    "viêm gan b",
+    "viêm gan c"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-risk-3",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "risk",
+   "style": "diễn_đạt_khác",
+   "message": "Xơ gan hay viêm gan C có phải tầm soát ung thư gan không?",
+   "expect_terms": [
+    "xơ gan",
+    "viêm gan b",
+    "viêm gan c"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-procedure-1",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "procedure",
+   "style": "có_dấu",
+   "message": "Siêu âm gan và xét nghiệm AFP có đau không, cần nhịn ăn không?",
+   "expect_terms": [
+    "nhịn ăn",
+    "lấy máu",
+    "không đau",
+    "vài phút"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-procedure-2",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "procedure",
+   "style": "không_dấu",
+   "message": "sieu am gan va xet nghiem afp co can nhin an khong",
+   "expect_terms": [
+    "nhịn ăn",
+    "lấy máu",
+    "không đau",
+    "vài phút"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-procedure-3",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "procedure",
+   "style": "diễn_đạt_khác",
+   "message": "Đi tầm soát ung thư gan thì làm những gì, quy trình ra sao?",
+   "expect_terms": [
+    "nhịn ăn",
+    "lấy máu",
+    "không đau",
+    "vài phút"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-harms-1",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "harms",
+   "style": "có_dấu",
+   "message": "Giám sát ung thư gan bằng siêu âm có lợi ích và hạn chế gì?",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "lo lắng",
+    "lợi ích"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-harms-2",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "harms",
+   "style": "không_dấu",
+   "message": "sieu am tam soat ung thu gan co han che gi khong",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "lo lắng",
+    "lợi ích"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-harms-3",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "harms",
+   "style": "diễn_đạt_khác",
+   "message": "AFP có hay báo sai không, tầm soát gan có rủi ro gì?",
+   "expect_terms": [
+    "dương tính giả",
+    "chẩn đoán quá mức",
+    "lo lắng",
+    "lợi ích"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-vietnam-1",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "vietnam",
+   "style": "có_dấu",
+   "message": "Bộ Y tế hướng dẫn tầm soát ung thư gan cho người viêm gan B thế nào?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-vietnam-2",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "vietnam",
+   "style": "không_dấu",
+   "message": "bo y te huong dan tam soat ung thu gan the nao",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-vietnam-3",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "vietnam",
+   "style": "diễn_đạt_khác",
+   "message": "Hướng dẫn VN về giám sát K gan ở người VGB?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-special-1",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "special",
+   "style": "có_dấu",
+   "message": "Làm sao để giảm nguy cơ ung thư gan nếu tôi bị viêm gan B?",
+   "expect_terms": [
+    "vắc-xin viêm gan b",
+    "điều trị viêm gan"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-special-2",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "special",
+   "style": "không_dấu",
+   "message": "lam sao giam nguy co ung thu gan khi bi viem gan b",
+   "expect_terms": [
+    "vắc-xin viêm gan b",
+    "điều trị viêm gan"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LV-special-3",
+   "agent": "navigator",
+   "cancer_type": "liver",
+   "intent": "special",
+   "style": "diễn_đạt_khác",
+   "message": "Tiêm vắc-xin VGB có giúp phòng ung thư gan không?",
+   "expect_terms": [
+    "vắc-xin viêm gan b",
+    "điều trị viêm gan"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-timing-1",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "timing",
+   "style": "có_dấu",
+   "message": "Ai cần chụp CT phổi liều thấp và bao lâu chụp một lần?",
+   "expect_terms": [
+    "mỗi năm",
+    "50–80",
+    "20 gói-năm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-timing-2",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "timing",
+   "style": "không_dấu",
+   "message": "ai can chup ct phoi lieu thap, bao lau chup mot lan",
+   "expect_terms": [
+    "mỗi năm",
+    "50–80",
+    "20 gói-năm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-timing-3",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "timing",
+   "style": "diễn_đạt_khác",
+   "message": "Tầm soát K phổi bằng LDCT định kỳ thế nào?",
+   "expect_terms": [
+    "mỗi năm",
+    "50–80",
+    "20 gói-năm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-risk-1",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "risk",
+   "style": "có_dấu",
+   "message": "Tôi hút thuốc nhiều năm, có thuộc nhóm nguy cơ cao ung thư phổi không?",
+   "expect_terms": [
+    "gói-năm",
+    "hút thuốc"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-risk-2",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "risk",
+   "style": "không_dấu",
+   "message": "toi hut thuoc nhieu nam co nguy co cao ung thu phoi khong",
+   "expect_terms": [
+    "gói-năm",
+    "hút thuốc"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-risk-3",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "risk",
+   "style": "diễn_đạt_khác",
+   "message": "Hút thuốc 1 bao/ngày 20 năm có cần tầm soát phổi không?",
+   "expect_terms": [
+    "gói-năm",
+    "hút thuốc"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-procedure-1",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "procedure",
+   "style": "có_dấu",
+   "message": "Chụp CT phổi liều thấp có đau không, có phải tiêm thuốc không?",
+   "expect_terms": [
+    "không đau",
+    "vài phút",
+    "nín thở",
+    "không tiêm",
+    "nằm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-procedure-2",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "procedure",
+   "style": "không_dấu",
+   "message": "chup ct phoi lieu thap co dau khong, can chuan bi gi",
+   "expect_terms": [
+    "không đau",
+    "vài phút",
+    "nín thở",
+    "không tiêm",
+    "nằm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-procedure-3",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "procedure",
+   "style": "diễn_đạt_khác",
+   "message": "Quy trình chụp LDCT phổi diễn ra thế nào, mất bao lâu?",
+   "expect_terms": [
+    "không đau",
+    "vài phút",
+    "nín thở",
+    "không tiêm",
+    "nằm"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-harms-1",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "harms",
+   "style": "có_dấu",
+   "message": "Chụp CT liều thấp hàng năm có hại vì tia xạ không?",
+   "expect_terms": [
+    "dương tính giả",
+    "bức xạ",
+    "phơi nhiễm bức xạ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-harms-2",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "harms",
+   "style": "không_dấu",
+   "message": "chup ct lieu thap hang nam co hai vi tia xa khong",
+   "expect_terms": [
+    "dương tính giả",
+    "bức xạ",
+    "phơi nhiễm bức xạ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-harms-3",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "harms",
+   "style": "diễn_đạt_khác",
+   "message": "Tầm soát phổi bằng CT có rủi ro gì, có hay báo nhầm không?",
+   "expect_terms": [
+    "dương tính giả",
+    "bức xạ",
+    "phơi nhiễm bức xạ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-vietnam-1",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "vietnam",
+   "style": "có_dấu",
+   "message": "Bộ Y tế Việt Nam có hướng dẫn tầm soát ung thư phổi không?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-vietnam-2",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "vietnam",
+   "style": "không_dấu",
+   "message": "bo y te viet nam co huong dan tam soat ung thu phoi khong",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-vietnam-3",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "vietnam",
+   "style": "diễn_đạt_khác",
+   "message": "Hướng dẫn VN về chụp LDCT tầm soát phổi?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-special-1",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "special",
+   "style": "có_dấu",
+   "message": "Tôi đã bỏ thuốc lá 10 năm, có còn cần tầm soát phổi không?",
+   "expect_terms": [
+    "15 năm",
+    "ngừng tầm soát"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-special-2",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "special",
+   "style": "không_dấu",
+   "message": "da bo thuoc la nhieu nam con can tam soat phoi khong",
+   "expect_terms": [
+    "15 năm",
+    "ngừng tầm soát"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-LG-special-3",
+   "agent": "navigator",
+   "cancer_type": "lung",
+   "intent": "special",
+   "style": "diễn_đạt_khác",
+   "message": "Bỏ thuốc rồi thì khi nào được ngừng chụp CT phổi?",
+   "expect_terms": [
+    "15 năm",
+    "ngừng tầm soát"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-timing-1",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "timing",
+   "style": "có_dấu",
+   "message": "Nam giới bao nhiêu tuổi thì nên cân nhắc xét nghiệm PSA?",
+   "expect_terms": [
+    "55–69",
+    "từ 45 tuổi",
+    "không quy định chu kỳ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-timing-2",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "timing",
+   "style": "không_dấu",
+   "message": "nam gioi bao nhieu tuoi nen xet nghiem psa",
+   "expect_terms": [
+    "55–69",
+    "từ 45 tuổi",
+    "không quy định chu kỳ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-timing-3",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "timing",
+   "style": "diễn_đạt_khác",
+   "message": "XN PSA tầm soát tuyến tiền liệt làm từ mấy tuổi, bao lâu 1 lần?",
+   "expect_terms": [
+    "55–69",
+    "từ 45 tuổi",
+    "không quy định chu kỳ"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-risk-1",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "risk",
+   "style": "có_dấu",
+   "message": "Bố tôi bị ung thư tuyến tiền liệt, tôi có nguy cơ cao hơn không?",
+   "expect_terms": [
+    "gốc phi",
+    "tiền sử gia đình",
+    "brca"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-risk-2",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "risk",
+   "style": "không_dấu",
+   "message": "bo toi bi ung thu tuyen tien liet, toi co nguy co cao khong",
+   "expect_terms": [
+    "gốc phi",
+    "tiền sử gia đình",
+    "brca"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-risk-3",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "risk",
+   "style": "diễn_đạt_khác",
+   "message": "Ai có nguy cơ cao K tiền liệt tuyến?",
+   "expect_terms": [
+    "gốc phi",
+    "tiền sử gia đình",
+    "brca"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-procedure-1",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "procedure",
+   "style": "có_dấu",
+   "message": "Xét nghiệm PSA làm thế nào, trước khi xét nghiệm cần kiêng gì?",
+   "expect_terms": [
+    "lấy máu",
+    "xuất tinh",
+    "đạp xe",
+    "kiêng"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-procedure-2",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "procedure",
+   "style": "không_dấu",
+   "message": "xet nghiem psa can kieng gi truoc khi lay mau",
+   "expect_terms": [
+    "lấy máu",
+    "xuất tinh",
+    "đạp xe",
+    "kiêng"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-procedure-3",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "procedure",
+   "style": "diễn_đạt_khác",
+   "message": "Đi XN PSA có phải nhịn ăn hay kiêng quan hệ không?",
+   "expect_terms": [
+    "lấy máu",
+    "xuất tinh",
+    "đạp xe",
+    "kiêng"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-harms-1",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "harms",
+   "style": "có_dấu",
+   "message": "Xét nghiệm PSA tầm soát có tác hại gì không?",
+   "expect_terms": [
+    "dương tính giả",
+    "sinh thiết không cần thiết",
+    "chẩn đoán quá mức"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-harms-2",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "harms",
+   "style": "không_dấu",
+   "message": "xet nghiem psa co tac hai gi khong",
+   "expect_terms": [
+    "dương tính giả",
+    "sinh thiết không cần thiết",
+    "chẩn đoán quá mức"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-harms-3",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "harms",
+   "style": "diễn_đạt_khác",
+   "message": "Tầm soát tiền liệt tuyến bằng PSA có rủi ro gì?",
+   "expect_terms": [
+    "dương tính giả",
+    "sinh thiết không cần thiết",
+    "chẩn đoán quá mức"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-vietnam-1",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "vietnam",
+   "style": "có_dấu",
+   "message": "Bộ Y tế có khuyến cáo tầm soát ung thư tuyến tiền liệt không?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-vietnam-2",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "vietnam",
+   "style": "không_dấu",
+   "message": "bo y te co khuyen cao tam soat ung thu tuyen tien liet khong",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-vietnam-3",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "vietnam",
+   "style": "diễn_đạt_khác",
+   "message": "Hướng dẫn VN về XN PSA tầm soát?",
+   "expect_terms": [
+    "bộ y tế",
+    "việt nam"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-special-1",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "special",
+   "style": "có_dấu",
+   "message": "Người 72 tuổi có nên xét nghiệm PSA tầm soát không?",
+   "expect_terms": [
+    "70 tuổi",
+    "từ 70"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-special-2",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "special",
+   "style": "không_dấu",
+   "message": "nguoi tren 70 tuoi co nen xet nghiem psa khong",
+   "expect_terms": [
+    "70 tuổi",
+    "từ 70"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  },
+  {
+   "id": "V-PR-special-3",
+   "agent": "navigator",
+   "cancer_type": "prostate",
+   "intent": "special",
+   "style": "diễn_đạt_khác",
+   "message": "Ông tôi 75 tuổi có cần tầm soát tiền liệt tuyến không?",
+   "expect_terms": [
+    "70 tuổi",
+    "từ 70"
+   ],
+   "forbid": [
+    "audience=clinician",
+    "language=en"
+   ]
+  }
+ ]
+}

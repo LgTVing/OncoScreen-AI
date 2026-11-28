@@ -6,7 +6,7 @@ import json
 from functools import lru_cache
 
 from ai_core.config import DATA_DIR
-from ai_core.rag.corpus import load_docs
+from ai_core.rag.corpus import display_title, load_docs
 from ai_core.schemas import CancerType, EducationContent, Source
 from ai_core.tools.eligibility import LABEL_VI
 
@@ -20,22 +20,22 @@ def _warning_signs() -> list[str]:
 def get_education_content(cancer_type: CancerType) -> EducationContent:
     sources: list[Source] = []
     sections: list[str] = []
-    for doc in load_docs().values():
-        if doc.meta.get("cancer_type") != cancer_type.value:
-            continue
+    # Khuyến nghị chung trước, tài liệu cho nhóm nguy cơ cao sau (người đọc phần lớn thuộc nhóm nguy cơ trung bình).
+    for doc in sorted(load_docs().values(), key=lambda d: d.meta.get("risk_level") == "high"):
+        if doc.meta.get("cancer_type") != cancer_type.value or doc.meta.get("audience") == "clinician":
+            continue  # trang giáo dục dành cho người dân: bỏ tài liệu chuyên môn (thường bằng tiếng Anh)
         first = next(iter(doc.sections))
         sources.append(
             Source(
                 doc_id=doc.doc_id,
-                title=doc.title,
+                title=display_title(doc.meta, doc.doc_id),
                 section=first,
                 excerpt=doc.sections[first][:500],
                 url=doc.meta.get("url"),
             )
         )
-        sections.append(
-            f"### {doc.title}\n" + "\n\n".join(f"**{name}.** {text}" for name, text in doc.sections.items())
-        )
+        body_parts = "\n\n".join(f"**{name}.** {text}" for name, text in doc.sections.items())
+        sections.append(f"### {display_title(doc.meta, doc.doc_id)}\n{body_parts}")
     body = (
         "\n\n".join(sections) if sections else "Chưa có tài liệu phù hợp để cung cấp nội dung giáo dục cho chủ đề này."
     )

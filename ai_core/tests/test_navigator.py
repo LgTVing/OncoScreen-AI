@@ -278,3 +278,90 @@ def test_navigate_trace_records_metadata_filter():
     event = next(e for e in reply.trace_events if e["node"] == "retrieve")
     assert event["gender_filter"] is True and event["age_filter"] == "applied"
     assert not {s.doc_id for s in reply.sources} & FEMALE_ONLY_DOCS
+
+
+# --------------------------------------------------------------------------- lọc theo nhóm nguy cơ
+
+
+def _risk_state(message: str, **intake) -> dict:
+    return {"message": message, "intake": IntakeProfile(**intake), "suggestions": []}
+
+
+def test_has_risk_context_from_intake_or_high_risk_topic():
+    assert not nav_module.has_risk_context(IntakeProfile(age=45, gender="female"), "chụp nhũ ảnh bao lâu một lần?")
+    assert nav_module.has_risk_context(IntakeProfile(family_history=["breast"]), "")
+    assert nav_module.has_risk_context(IntakeProfile(smoking=True), "")
+    assert nav_module.has_risk_context(IntakeProfile(), "Người mang gen BRCA nên tầm soát thế nào?")
+    assert nav_module.has_risk_context(IntakeProfile(), "hội chứng Lynch")
+
+
+def test_average_risk_question_does_not_use_high_risk_guidelines():
+    out = NavigatorAgent(use_llm=False, dense=False)._retrieve(
+        _risk_state("Phụ nữ 45 tuổi nên chụp nhũ ảnh bao lâu một lần?")
+    )
+    from ai_core.rag.retriever import doc_meta
+
+    assert out["trace_attrs"]["risk_filter"] == "applied"
+    assert all(doc_meta(s.doc_id)["risk_level"] != "high" for s in out["sources"])
+
+
+def test_risk_filter_relaxes_when_only_high_risk_guideline_covers_the_cancer():
+    # Phổi chỉ có guideline cho nhóm nguy cơ cao (USPSTF: người hút thuốc) → vẫn phải trả lời được câu hỏi chung.
+    out = NavigatorAgent(use_llm=False, dense=False)._retrieve(_risk_state("Ai cần chụp CT phổi liều thấp?"))
+    assert out["trace_attrs"]["risk_filter"] == "relaxed"
+    assert out["sources"][0].doc_id == "lung_uspstf_2021"
+
+
+def test_known_risk_factor_opens_high_risk_guidelines():
+    out = NavigatorAgent(use_llm=False, dense=False)._retrieve(
+        _risk_state("Tôi có cần chụp CT phổi không?", smoking=True, pack_years=30)
+    )
+    assert out["trace_attrs"]["risk_filter"] == "open" and out["sources"][0].doc_id == "lung_uspstf_2021"
+
+
+def test_navigator_never_retrieves_clinician_documents(monkeypatch):
+    from ai_core.rag import retriever
+
+    seen: list[set | None] = []
+    real = retriever.retrieve
+
+    def spy(query, **kw):
+        seen.append(kw.get("audiences"))
+        return real(query, **kw)
+
+    monkeypatch.setattr(nav_module, "retrieve", spy)
+    NavigatorAgent(use_llm=False, dense=False)._retrieve(
+        _risk_state("Tôi là nam 30 tuổi, bao giờ nên nội soi đại tràng?", age=30)
+    )
+    assert seen and all(a == {"patient"} for a in seen)
+
+
+# --------------------------------------------------------------------------- P4: LLM thật bịa dữ kiện intake
+
+
+def test_llm_extraction_cannot_invent_risk_factors(monkeypatch):
+    # Tái hiện lỗi đo được với LLM thật (05/11/2026): câu hỏi về chụp nhũ ảnh → LLM trả "hút thuốc 25 gói-năm".
+    monkeypatch.setattr(
+        "ai_core.llm.get_chat_model",
+        lambda: _Model(RuntimeError("no reply"), extract={"age": 40, "smoking": True, "pack_years": 25,
+                                                          "hepatitis_b_or_c": True}),
+    )
+    reply = NavigatorAgent(use_llm=True, dense=False).run(
+        message="Chụp nhũ ảnh có đau không, cần chuẩn bị gì?", answers=[], intake=IntakeProfile(), history=[]
+    )
+    assert reply.intake.smoking is None and reply.intake.pack_years is None
+    assert reply.intake.hepatitis_b_or_c is None and reply.intake.age is None
+    assert "gói-năm" not in reply.reply and not reply.risk_factors
+
+
+def test_llm_extraction_keeps_grounded_fields_and_rejects_numbers_with_other_units():
+    from ai_core.agents.navigator import ground_extraction
+
+    kept, dropped = ground_extraction(
+        IntakeProfile(age=55, gender="male", smoking=True, pack_years=30), "Tôi nam 55 tuổi, hút thuốc 30 gói-năm"
+    )
+    assert (kept.age, kept.gender.value, kept.smoking, kept.pack_years) == (55, "male", True, 30) and not dropped
+    kept, dropped = ground_extraction(IntakeProfile(age=25, smoking=True), "Tôi hút thuốc 25 năm rồi")
+    assert kept.age is None and kept.smoking is True and dropped == {"age"}  # 25 là số năm hút, không phải tuổi
+    kept, _ = ground_extraction(IntakeProfile(gender="male"), "Mình mới tầm soát năm ngoái")
+    assert kept.gender is None  # "năm" (có dấu) không phải "nam"

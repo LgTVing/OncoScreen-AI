@@ -70,7 +70,25 @@ alembic/versions/   e4ae8d137edf_init → 7b3c9d2e1f40_navigator_copilot_journey
 
 ## 3. Test (`backend/tests/`)
 
-SQLite + `TestClient`, fixture trong `conftest.py`, luôn chạy với MockAgent.
+Mặc định dùng SQLite file tạm (`backend/test.db`) + `TestClient`, fixture trong `conftest.py`, luôn chạy với MockAgent.
+
+**Chạy trên PostgreSQL** (DB đích). Mỗi test drop toàn bộ bảng, nên luôn dùng DB riêng có đuôi `_test`; `conftest.py` từ chối URL khác:
+
+```powershell
+docker compose up -d db
+docker exec oncoscreen-db createdb -U postgres oncoscreen_test     # một lần
+cd backend
+# 1) Migration trên DB trống (chạy TRƯỚC pytest: pytest dựng bảng bằng create_all, không qua Alembic)
+$env:DATABASE_URL = "postgresql+psycopg://postgres:postgres@localhost:5432/oncoscreen_test"; $env:SECRET_KEY = "t" * 48
+alembic upgrade head; alembic check                                 # "No new upgrade operations detected"
+Remove-Item Env:DATABASE_URL, Env:SECRET_KEY
+# 2) Test
+$env:TEST_DATABASE_URL = "postgresql+psycopg://postgres:postgres@localhost:5432/oncoscreen_test"
+python -m pytest -q
+Remove-Item Env:TEST_DATABASE_URL
+```
+
+Bash: thay `$env:X = ...` bằng `export X=...`. Kiểm tra lại migration từ đầu: `docker exec oncoscreen-db dropdb -U postgres oncoscreen_test && docker exec oncoscreen-db createdb -U postgres oncoscreen_test`.
 
 | File | Nội dung |
 |---|---|

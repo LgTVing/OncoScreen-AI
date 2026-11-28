@@ -36,16 +36,45 @@ def test_hepatitis_triggers_liver_surveillance():
     assert "liver" in _types(IntakeProfile(age=40, gender=Gender.male, hepatitis_b_or_c=True))
 
 
-def test_six_month_liver_surveillance_only_for_cirrhosis():
-    """AASLD 2023: xơ gan → siêu âm + AFP mỗi 6 tháng; viêm gan B/C đơn thuần → bác sĩ xác định (không đặt chu kỳ)."""
-    hepatitis = evaluate(IntakeProfile(age=30, gender=Gender.male, hepatitis_b_or_c=True))
-    liver = [s for s in hepatitis.suggestions if s.cancer_type == CancerType.liver]
-    assert len(liver) == 1 and liver[0].interval_months is None
-    assert liver[0].sources[0].section == "Đối tượng" and liver[0].elevated_risk
+def _liver(intake: IntakeProfile):
+    result = evaluate(intake)
+    return [s for s in result.suggestions if s.cancer_type == CancerType.liver], result
+
+
+def test_liver_surveillance_follows_moh_3129():
+    """Bộ Y tế QĐ 3129/QĐ-BYT: viêm gan B/C mạn hoặc xơ gan không do virus → 6 tháng; xơ gan do virus → 3 tháng."""
+    liver, hepatitis = _liver(IntakeProfile(age=30, gender=Gender.male, hepatitis_b_or_c=True))
+    assert len(liver) == 1 and liver[0].interval_months == 6 and liver[0].elevated_risk
+    assert liver[0].sources[0].doc_id == "liver_moh_2020"
     assert any(f.cancer_type == CancerType.liver and f.level == RiskLevel.high for f in hepatitis.risk_factors)
-    cirrhosis = evaluate(IntakeProfile(age=30, gender=Gender.male, hepatitis_b_or_c=True, cirrhosis=True))
-    liver = [s for s in cirrhosis.suggestions if s.cancer_type == CancerType.liver]
+    liver, _ = _liver(IntakeProfile(age=30, gender=Gender.male, hepatitis_b_or_c=True, cirrhosis=True))
+    assert len(liver) == 1 and liver[0].interval_months == 3
+    liver, _ = _liver(IntakeProfile(age=50, gender=Gender.male, cirrhosis=True))  # xơ gan không do virus
     assert len(liver) == 1 and liver[0].interval_months == 6
+
+
+def _breast(**kw):
+    suggestions = evaluate(IntakeProfile(gender=Gender.female, **kw)).suggestions
+    return [s for s in suggestions if s.cancer_type == CancerType.breast]
+
+
+def test_breast_schedule_follows_moh_3898():
+    """Bộ Y tế QĐ 3898/QĐ-BYT: 25–39 khám lâm sàng 1–3 năm; 40–70 khám + X-quang vú hằng năm; trên 70 trao đổi."""
+    young = _breast(age=30)
+    assert len(young) == 1 and young[0].interval_months is None and "1-3 năm" in young[0].method
+    mid = _breast(age=45)
+    assert len(mid) == 1 and mid[0].interval_months == 12 and "X-quang" in mid[0].method
+    assert mid[0].sources[0].doc_id == "breast_moh_2025"
+    old = _breast(age=75)
+    assert len(old) == 1 and old[0].interval_months is None
+    assert _breast(age=20) == []
+
+
+def test_first_degree_family_history_uses_moh_high_risk_schedule_from_25():
+    high = _breast(age=28, family_history=[CancerType.breast])
+    assert len(high) == 1 and high[0].rule_id == "breast_moh_high_risk_family"
+    assert high[0].interval_months == 12 and high[0].elevated_risk and high[0].note
+    assert len(_breast(age=45, family_history=[CancerType.breast])) == 1  # không kèm luật nguy cơ trung bình
 
 
 def test_former_smoker_quit_over_15_years_is_not_eligible_for_lung():

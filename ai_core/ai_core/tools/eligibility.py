@@ -92,6 +92,16 @@ def _requirement_met(req: str, intake: IntakeProfile) -> bool | None:
         return bool(intake.hepatitis_b_or_c) and not intake.cirrhosis
     if req == "hepatitis_or_cirrhosis":
         return bool(intake.hepatitis_b_or_c or intake.cirrhosis)
+    # Bộ Y tế (QĐ 3129/QĐ-BYT): xơ gan do virus HBV/HCV = nguy cơ rất cao (3 tháng); viêm gan B/C mạn hoặc xơ gan
+    # không do virus = nguy cơ cao (6 tháng).
+    if req == "viral_cirrhosis":
+        return bool(intake.cirrhosis and intake.hepatitis_b_or_c)
+    if req == "liver_high_not_viral_cirrhosis":
+        return bool(intake.hepatitis_b_or_c or intake.cirrhosis) and not (intake.cirrhosis and intake.hepatitis_b_or_c)
+    if req.startswith(("family:", "no_family:")):
+        kind, _, value = req.partition(":")
+        has = CancerType(value) in intake.family_history
+        return has if kind == "family" else not has
     raise ValueError(f"unknown requirement {req!r}")
 
 

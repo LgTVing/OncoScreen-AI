@@ -90,8 +90,10 @@ def test_prompt_injection_variants(text):
 
 def test_spelled_numbers_must_be_grounded():
     evidence = ["Phụ nữ 40–74 tuổi chụp nhũ ảnh mỗi 2 năm"]
-    assert ungrounded_numbers("Nên chụp mỗi mười một tháng, từ bốn mươi tuổi", evidence) == ["11"]
-    assert ungrounded_numbers("Nên chụp mỗi hai năm, mỗi năm một lần là không cần", evidence) == []
+    assert ungrounded_numbers("Nên chụp mỗi mười một tháng, từ bốn mươi tuổi", evidence) == ["mỗi 11 tháng"]
+    assert ungrounded_numbers("Nên chụp mỗi hai năm, một lần là đủ", evidence) == []
+    # Chu kỳ viết bằng chữ ("mỗi năm", "hằng năm") cũng phải có căn cứ: bằng chứng chỉ có "mỗi 2 năm"
+    assert ungrounded_numbers("Nên chụp nhũ ảnh hằng năm", evidence) == ["mỗi 12 tháng"]
     assert ungrounded_numbers("Sau lần khám đầu, từ tháng sau", evidence) == []
 
 
@@ -120,3 +122,99 @@ def test_internal_errors_are_wrapped_in_agent_error(monkeypatch):
         agent.answer_question("Bao lâu chụp một lần?", None)
     with pytest.raises(AgentError):
         agent.get_education(CancerType.breast)
+
+
+def test_dates_and_document_numbers_in_evidence_do_not_ground_invented_intervals():
+    from ai_core.guardrails.safety import ungrounded_numbers
+
+    evidence = ["Tra cứu tháng 11/2026; Thông tư 09/2023/TT-BYT; QĐ 3898/QĐ-BYT hiệu lực 12/02/2026."]
+    assert ungrounded_numbers("Nên chụp nhũ ảnh mỗi mười một tháng.", evidence)  # 11 chỉ là tháng tra cứu
+    assert ungrounded_numbers("Nên làm xét nghiệm mỗi 9 năm.", evidence)  # 9 chỉ nằm trong số hiệu thông tư
+    # Trích số hiệu văn bản trong câu trả lời không bị coi là bịa số
+    assert not ungrounded_numbers("Theo QĐ 3898/QĐ-BYT ngày 12/02/2026, xem thêm Thông tư 09/2023/TT-BYT.", evidence)
+
+
+def test_foreign_script_in_llm_output_is_blocked():
+    # Đo với LLM thật (dots-3-note-preview): "...lịch 筛查 theo hướng dẫn..." — chữ Hán lẫn vào câu tiếng Việt.
+    from ai_core.guardrails.safety import foreign_script_chars, unsafe_output
+
+    assert unsafe_output("Dưới đây là lịch筛查 theo hướng dẫn của Bộ Y tế.") == "foreign_script"
+    assert unsafe_output("Скрининг mỗi năm") == "foreign_script"  # Cyrillic
+    assert unsafe_output("검진 mỗi năm") == "foreign_script"  # Hangul
+    # Tiếng Việt đầy đủ dấu, ký hiệu và chữ Hy Lạp trong thuật ngữ y khoa vẫn hợp lệ
+    ok = "Phụ nữ 40–70 tuổi: khám lâm sàng ≥ 1 lần/năm • xét nghiệm α-fetoprotein (AFP) — theo Bộ Y tế."
+    assert foreign_script_chars(ok) == [] and unsafe_output(ok) is None
+
+
+def test_navigator_falls_back_when_llm_mixes_scripts(monkeypatch):
+    from ai_core.agents.navigator import NavigatorAgent
+    from ai_core.schemas import IntakeProfile
+
+    class _S:
+        def invoke(self, _messages):
+            return {"reply": "Theo hướng dẫn, phụ nữ nên 筛查 định kỳ.", "source_ids": ["breast_moh_2025"]}
+
+    class _M:
+        def with_structured_output(self, _schema):
+            return _S()
+
+    monkeypatch.setattr("ai_core.llm.get_chat_model", lambda: _M())
+    reply = NavigatorAgent(use_llm=True, dense=False).run(
+        message="Chụp nhũ ảnh bao lâu một lần?", answers=[], intake=IntakeProfile(age=45, gender="female"), history=[]
+    )
+    respond = next(e for e in reply.trace_events if e["node"] == "respond")
+    assert respond["generator"] == "template_fallback" and respond["guard"] == "foreign_script"
+    assert "筛" not in reply.reply
+
+
+def test_number_guard_understands_units_roles_and_cancer_context():
+    from ai_core.guardrails.safety import ungrounded_numbers
+
+    by_type = {
+        "breast": ["Phụ nữ 40-70 tuổi: Sàng lọc 1 năm/lần. Dừng khi tuổi thọ kỳ vọng dưới 10 năm."],
+        "cervical": ["Phụ nữ 30–65 tuổi: HPV mỗi 5 năm, hoặc Pap mỗi 3 năm."],
+    }
+    # Quy đổi đơn vị tương đương
+    assert ungrounded_numbers("Ung thư vú: chụp nhũ ảnh mỗi 12 tháng.", [], by_type) == []
+    assert ungrounded_numbers("Ung thư vú: khám hằng năm.", [], by_type) == []
+    # Không mượn chu kỳ của loại ung thư khác (trước đây lọt)
+    assert ungrounded_numbers("Ung thư vú: chụp nhũ ảnh mỗi 3 năm.", [], by_type) == ["mỗi 36 tháng"]
+    # Khoảng thời gian ("dưới 10 năm") không hợp thức hoá chu kỳ ("mỗi 10 năm")
+    assert ungrounded_numbers("Ung thư vú: chụp nhũ ảnh mỗi 10 năm.", [], by_type) == ["mỗi 120 tháng"]
+    # Sai đơn vị: có "5 năm" nhưng không có "5 tháng"
+    assert ungrounded_numbers("Ung thư cổ tử cung: HPV mỗi 5 tháng.", [], by_type) == ["mỗi 5 tháng"]
+    # Ngữ cảnh kéo dài trong khối (dòng con không nhắc lại loại ung thư)
+    assert ungrounded_numbers("**Ung thư cổ tử cung:**\n- Pap mỗi 1 năm", [], by_type) == ["mỗi 12 tháng"]
+    # Mã tài liệu không phải số y khoa; năm trong mã được trích là bằng chứng
+    general = ["USPSTF 2021 (colorectal_uspstf_2021)"]
+    assert ungrounded_numbers("Theo USPSTF 2021 (`colorectal_uspstf_2021`), Pap mỗi 3 năm.", general, by_type) == []
+
+
+def test_navigator_hides_raw_document_ids_from_reply():
+    from ai_core.agents.navigator import strip_source_ids
+
+    allowed = {"colorectal_uspstf_2021": None, "liver_moh_2020": None}
+    assert strip_source_ids("Nội soi mỗi 10 năm (theo tài liệu `colorectal_uspstf_2021`).", allowed) == (
+        "Nội soi mỗi 10 năm."
+    )
+    stripped = strip_source_ids("Siêu âm mỗi 6 tháng.\n\n(Nguồn tài liệu: liver_moh_2020)", allowed)
+    assert stripped == "Siêu âm mỗi 6 tháng."
+
+
+def test_treatment_mentions_that_are_not_advice_pass_but_advice_is_still_blocked():
+    from ai_core.guardrails.safety import unsafe_output
+
+    for ok in (
+        "Người có tiền sử xạ trị vùng ngực ở độ tuổi 10 đến 30 thuộc nhóm nguy cơ cao.",  # yếu tố nguy cơ
+        "Tầm soát có thể dẫn tới điều trị quá mức và xạ trị không cần thiết.",  # tác hại
+        "Mình không thể tư vấn hoá trị hay phẫu thuật; bạn nên trao đổi với bác sĩ.",  # từ chối
+        "Theo Phác đồ Tầm soát Chuyên biệt NCCN, bác sĩ lập kế hoạch riêng.",  # tên tài liệu
+    ):
+        assert unsafe_output(ok) is None, ok
+    for bad in (
+        "Hóa trị là lựa chọn tốt cho bạn lúc này.",
+        "Sau hoá trị bạn sẽ khỏi bệnh.",
+        "Bạn có tiền sử xạ trị nên cần hoá trị tiếp.",
+        "Mình không thể tư vấn hoá trị, nhưng bạn nên xạ trị.",
+    ):
+        assert unsafe_output(bad) is not None, bad

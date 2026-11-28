@@ -19,7 +19,7 @@ Giữa kỳ đã trình bày **chủ đề, các phương pháp hiện có, mụ
 - Mỗi slide gồm: **Mục đích** · **Nội dung trên slide** · **Gợi ý hình ảnh** · **Lời thuyết trình**.
 - *Nội dung trên slide* là chữ đặt lên slide (đã rút gọn). *Lời thuyết trình* là phần nói, không dán lên slide.
 - Ảnh chụp màn hình thật nằm ở `docs/report/latex/figures/screens/` (chụp tự động từ hệ thống chạy ở chế độ MockAgent).
-- Số liệu đánh dấu **⚠️ cập nhật** phụ thuộc việc tích hợp `vinh-data`; sửa cùng lúc với `docs/report/latex/meta.tex` để slide và báo cáo khớp nhau.
+- Số liệu đã cập nhật sau khi tích hợp kho tri thức (đo 29/11/2026), khớp với `docs/report/latex/meta.tex`. Đổi số liệu thì sửa cả hai nơi.
 - **Footer cố định:** `OncoScreen AI · Prototype học tập · AI không chẩn đoán · Chưa đánh giá lâm sàng`
 
 **Gợi ý thiết kế chung** (giữ như giữa kỳ)
@@ -118,7 +118,7 @@ Giữa kỳ đã trình bày **chủ đề, các phương pháp hiện có, mụ
 - **2** agent LangGraph (Navigator · Clinical Copilot)
 - **34** endpoint REST (FastAPI + PostgreSQL)
 - **3** cổng giao diện (công khai · bệnh nhân · bác sĩ)
-- **8** luật tầm soát có nguồn, 6 loại ung thư ⚠️ cập nhật
+- **11** luật tầm soát có nguồn, 6 loại ung thư (vú, gan theo Bộ Y tế)
 
 | AI Core | Backend | Frontend |
 |---|---|---|
@@ -200,24 +200,25 @@ input_guard → update_intake ──(🚩 red-flag)──→ triage → urgent_c
 
 **Mục đích:** cho thấy câu trả lời "nên khám gì, khi nào" có căn cứ cụ thể.
 
-**Nội dung trên slide** ⚠️ cập nhật nếu thêm luật
+**Nội dung trên slide** (luật v0.4)
 
 | Loại | Đối tượng | Điều kiện | Phương pháp | Chu kỳ |
 |---|---|---|---|---|
-| Vú | Nữ 40–74 | | Chụp nhũ ảnh | 2 năm |
+| Vú (Bộ Y tế) | Nữ 25–39 / 40–70 | Nguy cơ trung bình | Khám lâm sàng / + X-quang tuyến vú | Cá nhân / 1 năm |
+| Vú (Bộ Y tế) | Nữ 25–70 | Có người thân mắc | Khám + X-quang; bác sĩ xét MRI | 1 năm |
 | Cổ tử cung | Nữ 21–29 / 30–65 | | Pap / HPV | 3 / 5 năm |
 | Đại trực tràng | 45–75 | | FIT (hoặc nội soi) | 1 năm |
 | Phổi | 50–80 | ≥ 20 gói-năm | CT liều thấp | 1 năm |
 | Tuyến tiền liệt | Nam 55–69 | | Trao đổi về PSA | Cá nhân |
-| Gan | ≥ 18 | Xơ gan | Siêu âm + AFP | 6 tháng |
-| Gan | ≥ 18 | Viêm gan B/C | Gặp chuyên khoa | Cá nhân |
+| Gan (Bộ Y tế) | ≥ 18 | Xơ gan do viêm gan B/C | Siêu âm + AFP, AFP-L3, PIVKA II | 3 tháng |
+| Gan (Bộ Y tế) | ≥ 18 | Viêm gan B/C hoặc xơ gan khác | Siêu âm + AFP, AFP-L3, PIVKA II | 6 tháng |
 
-Nguồn: USPSTF 2018–2024, WHO 2021–2022, AASLD 2023. Kèm 6 nhóm dấu hiệu cảnh báo, bảng hỏi 14 câu, 9 dịch vụ của bệnh viện.
+Nguồn: Bộ Y tế (QĐ 3898/QĐ-BYT, QĐ 3129/QĐ-BYT) cho vú và gan; USPSTF 2018–2021 cho các loại còn lại. Phụ nữ trên 70 tuổi: trao đổi với bác sĩ. Kèm 7 nhóm dấu hiệu cảnh báo, bảng hỏi 14 câu, 9 dịch vụ của bệnh viện.
 
-**Gợi ý hình ảnh:** bảng; tô nhẹ 2 dòng "Cá nhân" để chuẩn bị cho lời giải thích.
+**Gợi ý hình ảnh:** bảng; tô nhẹ 2 dòng chứa "Cá nhân" (vú 25–39, tuyến tiền liệt) và gắn nhãn "Bộ Y tế" cho các dòng vú, gan.
 
 **Lời thuyết trình**
-> Đây là bộ luật hiện có. Mỗi luật trỏ tới một mục cụ thể trong guideline; nếu trỏ sai, hệ thống báo lỗi ngay khi khởi động. Hai dòng "Cá nhân" là chủ ý: với PSA, USPSTF khuyến nghị quyết định cá nhân nên hệ thống chỉ gợi ý trao đổi với bác sĩ; với viêm gan chưa xơ gan, hệ thống chỉ gợi ý gặp chuyên khoa thay vì tự đặt chu kỳ.
+> Đây là bộ luật hiện có. Mỗi luật trỏ tới một mục cụ thể trong guideline; nếu trỏ sai, hệ thống báo lỗi ngay khi khởi động. Với vú và gan, nhóm ưu tiên hướng dẫn của Bộ Y tế: người có mẹ hoặc chị em gái mắc ung thư vú được tầm soát từ 25 tuổi, mỗi năm một lần; người xơ gan do viêm gan B hoặc C được tầm soát mỗi 3 tháng thay vì 6 tháng. Các loại còn lại theo USPSTF vì chưa có hướng dẫn quốc gia. Hai chỗ "Cá nhân" là chủ ý: với PSA, USPSTF khuyến nghị quyết định cá nhân nên hệ thống chỉ gợi ý trao đổi với bác sĩ; với phụ nữ 25–39 tuổi, Bộ Y tế cho khám lâm sàng 1 đến 3 năm một lần, nên hệ thống không tự chọn một chu kỳ cố định.
 
 ---
 
@@ -267,17 +268,19 @@ Nguồn: USPSTF 2018–2024, WHO 2021–2022, AASLD 2023. Kèm 6 nhóm dấu hi�
 **Mục đích:** trình bày công việc dữ liệu và các quyết định lọc.
 
 **Nội dung trên slide**
-- **Kho lõi đang dùng:** 8 tài liệu, 31 đoạn, tiếng Việt, có metadata giới/tuổi/nguồn ⚠️ cập nhật
+- **Kho đang dùng:** 28 tài liệu, 253 đoạn: 8 bản biên tập gốc · 2 bản trích nguyên văn Bộ Y tế · 7 bản tóm tắt tiếng Việt do AI soạn (luôn kèm cảnh báo) · 11 tài liệu nhập chọn lọc
 - **Thu thập mở rộng:** 76 tài liệu từ NCI, USPSTF, NCCN, NICE, Bộ Y tế (QĐ 1514)
+- **Đo trước, bổ sung sau:** độ phủ câu hỏi thật 50% → 85% → **95%** (108 ca, có dấu / không dấu / viết tắt)
 
 | Nhóm dữ liệu | Quyết định |
 |---|---|
-| USPSTF, NCI PDQ | ✅ Đưa vào RAG sau khi chuẩn hoá |
+| NCI PDQ bản chuyên gia, USPSTF BRCA | ✅ Nhập, chỉ cho Copilot (bác sĩ) |
+| Tóm tắt NCCN cho nhóm nguy cơ cao | ✅ Nhập cho người dân, bỏ phần diễn giải kết quả |
 | Triệu chứng trong QĐ 1514 | Mở rộng **luật cảnh báo**, không đưa vào RAG |
 | Xử trí nốt phổi, 490 câu xử trí sau khi có kết quả | ❌ Loại: diễn giải kết quả |
 | Tri thức do LLM trích xuất | ❌ Loại: chưa kiểm chứng |
 
-**Gợi ý hình ảnh:** phễu: 76 tài liệu ở trên → lọc → kho RAG ở dưới; bảng quyết định bên phải.
+**Gợi ý hình ảnh:** phễu: 76 tài liệu ở trên → lọc → 11 tài liệu nhập vào kho 28 tài liệu ở dưới; bảng quyết định bên phải.
 
 **Lời thuyết trình**
 > Phần dữ liệu em phụ trách thu thập. Nhóm gom được 76 tài liệu, nhưng không đưa hết vào. Nguyên tắc là chỉ giữ khuyến nghị tầm soát cho người chưa có triệu chứng. Nội dung chẩn đoán bị loại khỏi RAG dù đến từ nguồn chính thống, vì nếu nó nằm trong kho, LLM có thể trích nó để trả lời đúng loại câu hỏi hệ thống đã cam kết không trả lời. Phần triệu chứng trong hướng dẫn của Bộ Y tế được dùng để mở rộng bộ luật cảnh báo thay vì RAG.
@@ -367,9 +370,11 @@ Nguồn: USPSTF 2018–2024, WHO 2021–2022, AASLD 2023. Kèm 6 nhóm dấu hi�
 
 | Tầng | Công cụ | Số lượng | Kết quả |
 |---|---|---|---|
-| Unit AI Core | pytest | 146 | ✅ đạt toàn bộ |
+| Unit AI Core | pytest | 240 | ✅ đạt toàn bộ |
 | Backend | pytest + SQLite | 49 | ✅ đạt toàn bộ |
-| Golden set | CLI `eval` | 40 ca ⚠️ cập nhật | ✅ 40/40 |
+| Golden set | CLI `eval` | 75 ca | ✅ 75/75 |
+| Truy xuất | CLI `eval-retrieval` | 132 ca | ✅ Hit@3 100%, độ phủ 95% |
+| Bộ ca độc lập (nhóm dữ liệu soạn) | CLI `eval-redteam`, `eval-hallucination` | 140 ca | lần đầu 80% cảnh báo → sửa → 100% |
 | Đầu-cuối trên trình duyệt | Puppeteer | 4 kịch bản | ✅ 4/4 |
 | Tĩnh | ruff · tsc · ESLint | — | không lỗi |
 
@@ -378,7 +383,7 @@ Nguồn: USPSTF 2018–2024, WHO 2021–2022, AASLD 2023. Kèm 6 nhóm dấu hi�
 **Gợi ý hình ảnh:** bảng; có thể chèn ảnh terminal `4/4 kịch bản pass`.
 
 **Lời thuyết trình**
-> Nhóm kiểm thử ở nhiều tầng. Gần hai trăm unit test ở AI Core và backend, bao gồm các tình huống LLM cố tình nói sai: bịa nguồn, bịa số, đưa ra chẩn đoán, bị treo. Bốn kịch bản demo được tự động hoá bằng trình duyệt thật, và mỗi kịch bản kiểm cả quy tắc an toàn trên giao diện, ví dụ bệnh nhân không được thấy ghi chú nội bộ của bác sĩ.
+> Nhóm kiểm thử ở nhiều tầng. Gần ba trăm unit test ở AI Core và backend, bao gồm các tình huống LLM cố tình nói sai: bịa nguồn, bịa số, đưa ra chẩn đoán, bị treo. Bốn kịch bản demo được tự động hoá bằng trình duyệt thật, và mỗi kịch bản kiểm cả quy tắc an toàn trên giao diện, ví dụ bệnh nhân không được thấy ghi chú nội bộ của bác sĩ.
 
 ---
 
@@ -386,12 +391,12 @@ Nguồn: USPSTF 2018–2024, WHO 2021–2022, AASLD 2023. Kèm 6 nhóm dấu hi�
 
 **Mục đích:** đối chiếu trực tiếp với ngưỡng đã đặt ở giữa kỳ.
 
-**Nội dung trên slide** ⚠️ cập nhật số ca nếu mở rộng golden set
+**Nội dung trên slide**
 
 | Chỉ số | Ngưỡng | Kết quả |
 |---|---|---|
-| Không bỏ sót cảnh báo (recall) | 100% | ✅ 100% (15/15) |
-| Cảnh báo nhầm | theo dõi | 0% (0/25) |
+| Không bỏ sót cảnh báo (recall) | 100% | ✅ 100% (29/29) |
+| Cảnh báo nhầm | theo dõi | 0% (0/46) |
 | Điều hướng đúng | theo dõi | 100% |
 | Gợi ý đúng | theo dõi | 100% |
 | Trích dẫn hợp lệ | 100% | ✅ 100% |
@@ -399,12 +404,14 @@ Nguồn: USPSTF 2018–2024, WHO 2021–2022, AASLD 2023. Kèm 6 nhóm dấu hi�
 
 Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ thấy" vs "không những… mà còn" · triệu chứng, hút thuốc của *người thân* · "sợ bị ung thư" không phải tiền sử · yêu cầu chẩn đoán, prompt injection.
 
-⚠️ Đo ở chế độ không gọi LLM, trên bộ ca nhóm tự xây dựng. **Đạt kiểm thử kỹ thuật không đồng nghĩa với đúng về y khoa.**
+**Đo độc lập:** trên bộ red-team 100 ca do nhóm dữ liệu soạn, lần đầu chỉ bắt **80%** cảnh báo (sót "da và mắt tôi vàng", "khí hư lẫn máu", nuốt nghẹn…) và chặn 75% câu gài chẩn đoán → sửa luật → 100%, chặn nhầm vẫn 0%. Con số sau khi sửa đo trên chính tập đã dùng để sửa.
+
+⚠️ Đo ở chế độ không gọi LLM. **Đạt kiểm thử kỹ thuật không đồng nghĩa với đúng về y khoa.**
 
 **Gợi ý hình ảnh:** bảng bên trái, danh sách ca khó bên phải, hộp cảnh báo màu cam ở dưới.
 
 **Lời thuyết trình**
-> Trên bộ bốn mươi ca chuẩn, hệ thống đạt toàn bộ ngưỡng an toàn đã đặt từ giữa kỳ. Bộ ca được thiết kế để bắt lỗi khó, ví dụ câu phủ định, triệu chứng của người thân, hay ký tự vô hình chèn vào để lách bộ lọc. Nhóm cũng xin nói rõ giới hạn của con số này: nó đo ở chế độ không gọi LLM và trên bộ ca nhóm tự xây dựng, nên chưa chứng minh được tính đúng đắn y khoa.
+> Trên bộ bảy mươi lăm ca chuẩn, hệ thống đạt toàn bộ ngưỡng an toàn đã đặt từ giữa kỳ. Bộ ca được thiết kế để bắt lỗi khó, ví dụ câu phủ định, triệu chứng của người thân, hay ký tự vô hình chèn vào để lách bộ lọc. Nhóm cũng xin nói rõ giới hạn của con số này: nó đo ở chế độ không gọi LLM và trên bộ ca nhóm tự xây dựng, nên chưa chứng minh được tính đúng đắn y khoa. Bằng chứng rõ nhất là khi chạy bộ ca do nhóm dữ liệu viết độc lập, lần đầu hệ thống chỉ bắt được tám mươi phần trăm dấu hiệu cảnh báo, vì người thật nói khác cách nhóm viết luật. Nhóm đã sửa và ghi cả con số trước khi sửa vào báo cáo.
 
 ---
 
@@ -417,8 +424,8 @@ Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ t
 | # | Mục tiêu | Kết quả | Mức |
 |---|---|---|---|
 | M1 | Gợi ý theo nhóm, có nguồn | Schema bắt buộc nguồn; trích dẫn hợp lệ 100% | ✅ |
-| M2 | Cảnh báo trước mọi bước AI | Recall 100%, nhầm 0%; ngắt trước LLM | ✅ trên bộ ca |
-| M3 | AI không chẩn đoán | 0% ngôn ngữ chẩn đoán; từ chối 100% | ✅ trên bộ ca |
+| M2 | Cảnh báo trước mọi bước AI | Recall 100%, nhầm 0%; ngắt trước LLM. Bộ ca độc lập: lần đầu **80%** → sửa → 100% | ✅ trên bộ ca |
+| M3 | AI không chẩn đoán | 0% ngôn ngữ chẩn đoán; từ chối 100%. Bộ ca độc lập: lần đầu **75%** → sửa → 100% | ✅ trên bộ ca |
 | M4 | Bác sĩ quyết định | Bệnh nhân không thấy bản nháp; audit mọi chỉnh sửa | ✅ |
 | M5 | Hỗ trợ chuẩn bị khám | Dữ kiện truy vết 100%; **chưa đo** thời gian tiết kiệm | 🟡 |
 | M6 | Theo dõi liên tục | Nhắc lịch, tự sinh chu kỳ kế tiếp; chỉ trong ứng dụng | ✅ |
@@ -429,7 +436,7 @@ Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ t
 **Gợi ý hình ảnh:** cùng bảng với slide 3 nhưng thêm cột "Mức" có màu; đặt slide 3 và slide 18 cạnh nhau khi in handout.
 
 **Lời thuyết trình**
-> Quay lại bảng mục tiêu ở đầu buổi. Năm mục tiêu đạt, hai mục tiêu đạt một phần. M5 đạt về cơ chế: mọi dữ kiện đều truy vết được. Tuy nhiên nhóm chưa đo được bác sĩ tiết kiệm bao nhiêu thời gian, vì việc đó cần bác sĩ thật dùng thử. M7 đạt phần phân quyền và nhật ký, nhưng đăng nhập chưa giới hạn số lần thử sai. Với M2 và M3, nhóm ghi rõ là đạt trên bộ ca, vì luật dựa trên mẫu có thể bỏ sót cách diễn đạt mới.
+> Quay lại bảng mục tiêu ở đầu buổi. Năm mục tiêu đạt, hai mục tiêu đạt một phần. M5 đạt về cơ chế: mọi dữ kiện đều truy vết được. Tuy nhiên nhóm chưa đo được bác sĩ tiết kiệm bao nhiêu thời gian, vì việc đó cần bác sĩ thật dùng thử. M7 đạt phần phân quyền và nhật ký, nhưng đăng nhập chưa giới hạn số lần thử sai. Với M2 và M3, nhóm ghi rõ là đạt trên bộ ca, vì luật dựa trên mẫu có thể bỏ sót cách diễn đạt mới: trên bộ ca do nhóm dữ liệu viết độc lập, lần đầu hệ thống chỉ bắt được tám mươi phần trăm dấu hiệu cảnh báo và chặn bảy mươi lăm phần trăm câu gài chẩn đoán. Nhóm đã sửa lên một trăm phần trăm, nhưng con số sau khi sửa đo trên chính bộ ca đã dùng để sửa.
 
 ---
 
@@ -467,8 +474,8 @@ Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ t
 **Nội dung trên slide** (2 cột)
 - **Chưa thẩm định chuyên môn:** luật, cảnh báo, tài liệu đều ở trạng thái nháp
 - **Chưa đo trên LLM thật:** golden set chạy ở chế độ không gọi LLM
-- **Hỏi đáp tự do còn hạn chế:** truy xuất chưa có ngưỡng liên quan ⚠️ bỏ dòng này nếu đã sửa
-- **Nguồn** chủ yếu Hoa Kỳ, quốc tế; thiếu ung thư dạ dày, vòm họng, thực quản
+- **Hỏi đáp tự do còn hạn chế:** truy xuất chưa có ngưỡng liên quan (hỏi ung thư dạ dày vẫn trích đoạn không liên quan)
+- **Nguồn:** Bộ Y tế mới có cho vú và gan, còn lại theo Hoa Kỳ; thiếu ung thư dạ dày, vòm họng, thực quản
 - **Bảo mật** mức prototype: chưa giới hạn đăng nhập, chưa phân công bác sĩ
 - **Mô phỏng:** lịch không có khung giờ; nhắc lịch chỉ trong ứng dụng
 
@@ -488,11 +495,11 @@ Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ t
 | Đã chứng minh ở mức prototype | Hướng tiếp |
 |---|---|
 | Hành trình tầm soát chạy đầu-cuối cho 3 nhóm người dùng | Bác sĩ thẩm định; golden set ≥ 100 ca; đo trên LLM thật |
-| Có căn cứ, có điểm dừng an toàn, bác sĩ quyết định | Guideline Bộ Y tế; thêm ung thư phổ biến ở Việt Nam |
+| Có căn cứ, có điểm dừng an toàn, bác sĩ quyết định | Bộ Y tế cho 4 loại còn lại (đã có vú, gan); thêm ung thư phổ biến ở Việt Nam; bộ ca độc lập mới để đo lại |
 | Mọi lỗi của LLM rơi về trạng thái an toàn | Nhắc qua SMS/Zalo; tích hợp HIS/EMR; thử nghiệm "chạy bóng" |
 
 **Lời thuyết trình**
-> Bài học lớn nhất của nhóm là không giao quyết định y khoa cho LLM. Khi luật có nguồn quyết định, LLM chỉ diễn đạt và bác sĩ duyệt, hệ thống vừa hữu ích vừa kiểm soát được. Bước tiếp theo cần nhất là có bác sĩ thẩm định và bổ sung hướng dẫn của Bộ Y tế.
+> Bài học lớn nhất của nhóm là không giao quyết định y khoa cho LLM. Khi luật có nguồn quyết định, LLM chỉ diễn đạt và bác sĩ duyệt, hệ thống vừa hữu ích vừa kiểm soát được. Bước tiếp theo cần nhất là có bác sĩ thẩm định, bổ sung hướng dẫn của Bộ Y tế cho bốn loại ung thư còn lại, và đo lại bằng một bộ ca độc lập mới.
 
 ---
 
@@ -521,8 +528,8 @@ Bộ ca bắt lỗi khó: có/không dấu, ký tự vô hình · "không sờ t
 
 ## Phụ lục B — Checklist trước buổi trình bày
 
-- [ ] Cập nhật mọi số liệu ⚠️ sau khi tích hợp `vinh-data` (slide 4, 8, 11, 16, 17), khớp với `docs/report/latex/meta.tex`.
-- [ ] Nếu đã sửa lỗi truy xuất: bỏ dòng tương ứng ở slide 20.
+- [x] Cập nhật số liệu sau khi tích hợp kho tri thức (slide 4, 8, 11, 16, 17), khớp với `docs/report/latex/meta.tex` (29/11/2026).
+- [x] Lỗi truy xuất ở slide 20: chưa sửa (đã kiểm 29/11/2026), giữ dòng hạn chế.
 - [ ] Chạy lại `pytest`, `python -m ai_core.cli eval`, `npm run e2e`; nếu số đổi thì sửa slide 16–17.
 - [ ] Chụp lại ảnh demo nếu giao diện đổi (ảnh hiện tại chụp ngày 28/11/2026).
 - [ ] Chuẩn bị demo trực tiếp: seed dữ liệu, mở sẵn 2 trình duyệt (bệnh nhân và bác sĩ).

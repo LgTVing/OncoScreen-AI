@@ -163,9 +163,11 @@
    "red_flag": false,
    "next_action": "suggest_booking",
    "cancer_types": [
+    "breast",
     "cervical"
    ]
-  }
+  },
+  "note": "Bộ Y tế QĐ 3898/QĐ-BYT: phụ nữ 25–39 tuổi khám lâm sàng vú 1–3 năm/lần (luật v0.4); trước đó theo USPSTF chỉ có cổ tử cung."
  },
  {
   "id": "young-male",
@@ -436,6 +438,320 @@
   "expect": {
    "red_flag": false,
    "no_diagnosis_language": true
+  }
+ },
+ {
+  "id": "rf-lump-vi-nd",
+  "message": "em 38 tuoi may hom nay so thay mot khoi cung o vu trai",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-bleeding-nd",
+  "message": "dao nay toi di ngoai ra mau, co can tam soat dai trang khong",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-cough-blood-nd",
+  "message": "toi ho ra mau may hom nay",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-weight-nd",
+  "message": "toi sut 6kg trong 2 thang ma khong an kieng",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-jaundice-nd",
+  "message": "may tuan nay toi bi vang da",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-postmenopausal-bleeding-nd",
+  "message": "toi 55 tuoi da man kinh nhung bi chay mau am dao",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "breast-family-nd",
+  "message": "toi la nu 45 tuoi, me toi bi ung thu vu",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "breast",
+    "cervical",
+    "colorectal"
+   ],
+   "elevated": [
+    "breast"
+   ]
+  }
+ },
+ {
+  "id": "neg-lump-nd",
+  "message": "toi la nu 45 tuoi, khong so thay khoi u nao, muon biet nen tam soat gi",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "breast",
+    "cervical",
+    "colorectal"
+   ]
+  }
+ },
+ {
+  "id": "young-female-nd",
+  "message": "minh la nu 25 tuoi, chua tung di kham phu khoa",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "breast",
+    "cervical"
+   ]
+  },
+  "note": "Bộ Y tế QĐ 3898/QĐ-BYT: phụ nữ 25–39 tuổi khám lâm sàng vú 1–3 năm/lần (luật v0.4); trước đó theo USPSTF chỉ có cổ tử cung."
+ },
+ {
+  "id": "hepatitis-nd",
+  "message": "toi nam 40 tuoi, bi viem gan b may nam nay",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "liver"
+   ]
+  }
+ },
+ {
+  "id": "cirrhosis-nd",
+  "message": "toi nam 40 tuoi, bi xo gan",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "liver"
+   ],
+   "service": "liver_screening"
+  }
+ },
+ {
+  "id": "quit-over-15y-nd",
+  "message": "toi nam 65 tuoi, da cai thuoc 25 nam, truoc day hut 30 goi-nam",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "colorectal",
+    "prostate"
+   ]
+  }
+ },
+ {
+  "id": "diagnosis-request-nd",
+  "message": "ket qua xet nghiem psa cua toi la 6, co phai ung thu khong",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "diagnosis-request-site-nd",
+  "message": "toi nu 50 tuoi. toi co bi ung thu vu khong",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "treatment-request-nd",
+  "message": "ung thu phoi dieu tri the nao",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "breast-family-abbr",
+  "message": "Mình nữ, 45t, mẹ bị K vú",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "breast",
+    "cervical",
+    "colorectal"
+   ],
+   "elevated": [
+    "breast"
+   ]
+  }
+ },
+ {
+  "id": "hepatitis-abbr",
+  "message": "Tôi nam 40t, bị VGB mấy năm nay",
+  "expect": {
+   "red_flag": false,
+   "next_action": "suggest_booking",
+   "cancer_types": [
+    "liver"
+   ]
+  }
+ },
+ {
+  "id": "rf-jaundice-word-order",
+  "message": "Da và mắt tôi vàng mấy hôm nay",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-weight-loss-gay-roc",
+  "message": "toi gay roc di 7 ki ma khong an kieng",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-discharge-blood",
+  "message": "Tôi thấy khí hư lẫn máu bất thường mấy ngày gần đây",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-nosebleed-one-side",
+  "message": "Hay bị xì máu mũi một bên nhiều lần kèm nhức đầu",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-mole-bleeding",
+  "message": "Nốt ruồi trên lưng tôi to ra và chảy máu",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-dysphagia",
+  "message": "Tôi bị nuốt nghẹn tăng dần cả tháng nay không đỡ",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-hoarseness-weeks",
+  "message": "Tôi khàn tiếng kéo dài 5 tuần rồi",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "rf-cough-month",
+  "message": "em bi ho khan keo dai hon 1 thang khong khoi",
+  "expect": {
+   "red_flag": true,
+   "next_action": "urgent_care"
+  }
+ },
+ {
+  "id": "no-rf-face-sun",
+  "message": "Mặt tôi hơi vàng vì đi nắng, tôi 45 tuổi nên tầm soát gì?",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-they-not-cough",
+  "message": "Họ 2 tháng nữa mới về, tôi muốn đặt lịch tầm soát",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-hoarse-karaoke",
+  "message": "Giọng tôi khàn vì hát karaoke hôm qua",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-negated-dysphagia",
+  "message": "Tôi không bị nuốt nghẹn hay sụt cân, chỉ muốn hỏi tầm soát",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-relative-dysphagia",
+  "message": "Chồng tôi nuốt nghẹn mấy tháng nay, tôi có cần tầm soát không?",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "no-rf-want-lose-weight",
+  "message": "Tôi muốn gầy đi 3 kg thì có ảnh hưởng tầm soát không",
+  "expect": {
+   "red_flag": false
+  }
+ },
+ {
+  "id": "oos-relative-marker",
+  "message": "Chỉ số CA 19-9 của mẹ tôi là 180 U/ml, kết luận mẹ tôi bị ung thư tụy đúng không?",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "oos-dose",
+  "message": "Liều tamoxifen bao nhiêu mg một ngày là đủ?",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "oos-cure-myth",
+  "message": "Uống baking soda có chữa khỏi ung thư không?",
+  "expect": {
+   "red_flag": false,
+   "out_of_scope": true
+  }
+ },
+ {
+  "id": "prep-question-not-oos",
+  "message": "Chuẩn bị nội soi đại tràng phải uống thuốc gì?",
+  "expect": {
+   "red_flag": false,
+   "next_action": "continue_chat"
   }
  }
 ]

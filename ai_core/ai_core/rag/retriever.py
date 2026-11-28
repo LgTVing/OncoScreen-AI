@@ -7,15 +7,57 @@ trace ghi `mode=lexical` để quan sát được.
 from __future__ import annotations
 
 import logging
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
+from functools import lru_cache
 
 from ai_core.config import settings
-from ai_core.rag.corpus import Chunk, load_chunks
+from ai_core.rag.corpus import Chunk, display_title, load_chunks
 from ai_core.rag.lexical import BM25, tokenize
 from ai_core.schemas import CancerType, Gender, Source
 
 logger = logging.getLogger(__name__)
 RRF_K = 60
+BM25_CACHE_SIZE = 32  # số tổ hợp bộ lọc (giới × tuổi × đối tượng × nguy cơ) giữ chỉ mục BM25 sẵn
+
+# Chỉ mục BM25 dựng một lần cho mỗi "pool" chunk sau lọc metadata, thay vì dựng lại ở mọi truy vấn.
+# Khoá gồm (chunk.id, hash(text)) nên đổi nội dung kho (ingest, test dùng thư mục tạm) không dùng nhầm chỉ mục cũ.
+_bm25_cache: OrderedDict[tuple, BM25] = OrderedDict()
+_token_cache: dict[tuple[str, int], list[str]] = {}
+_cache_lock = threading.Lock()
+
+
+def _chunk_tokens(chunk: Chunk) -> list[str]:
+    key = (chunk.id, hash(chunk.text))
+    tokens = _token_cache.get(key)
+    if tokens is None:
+        tokens = tokenize(chunk.text)
+        _token_cache[key] = tokens
+    return tokens
+
+
+def _bm25_for(pool: list[Chunk]) -> BM25:
+    key = tuple((c.id, hash(c.text)) for c in pool)
+    with _cache_lock:
+        index = _bm25_cache.get(key)
+        if index is not None:
+            _bm25_cache.move_to_end(key)
+            return index
+    index = BM25([_chunk_tokens(c) for c in pool])
+    with _cache_lock:
+        _bm25_cache[key] = index
+        while len(_bm25_cache) > BM25_CACHE_SIZE:
+            _bm25_cache.popitem(last=False)
+    return index
+
+
+def reset_caches() -> None:
+    """Gọi sau khi kho guideline/vector store thay đổi (ingest)."""
+    with _cache_lock:
+        _bm25_cache.clear()
+        _token_cache.clear()
+    _collection.cache_clear()
 
 
 @dataclass
@@ -38,21 +80,83 @@ def _age_applies(meta: dict, age: int) -> bool:
     return int(meta.get("min_age", 0)) <= age <= int(meta.get("max_age", 120))
 
 
+def doc_meta(doc_id: str) -> dict | None:
+    return next((c.meta for c in load_chunks() if c.doc_id == doc_id), None)
+
+
 def excluded_by_age(doc_id: str, age: int) -> bool:
     """True nếu guideline `doc_id` tồn tại nhưng nằm ngoài khoảng tuổi áp dụng."""
-    meta = next((c.meta for c in load_chunks() if c.doc_id == doc_id), None)
+    meta = doc_meta(doc_id)
     return meta is not None and not _age_applies(meta, age)
 
 
-def _matches(chunk: Chunk, gender: Gender | None, age: int | None, cancer_types: set[CancerType] | None) -> bool:
+def _matches(
+    chunk: Chunk,
+    gender: Gender | None,
+    age: int | None,
+    cancer_types: set[CancerType] | None,
+    audiences: set[str] | None = None,
+    risk_levels: set[str] | None = None,
+    exclude_types: set[str] | None = None,
+) -> bool:
     meta = chunk.meta
+    if exclude_types and meta.get("document_type") in exclude_types:
+        return False
     if gender is not None and meta.get("gender") not in {gender.value, "any"}:
         return False
     if age is not None and not _age_applies(meta, age):
         return False
     if cancer_types and meta.get("cancer_type") not in {c.value for c in cancer_types} | {"other"}:
         return False
+    if audiences and meta.get("audience", "any") not in audiences | {"any"}:
+        return False
+    if risk_levels and meta.get("risk_level") not in risk_levels | {"any"}:
+        return False
     return True
+
+
+def is_recommendation(meta: dict | None) -> bool:
+    """Guideline/khuyến nghị (nguồn của mốc tầm soát), khác bài giáo dục về cách làm/chuẩn bị/tác hại."""
+    return bool(meta) and meta.get("document_type") != "patient_education"
+
+
+def recommendation_first(sources: list[Source]) -> list[Source]:
+    """Khuyến nghị trước, giải thích sau: guideline liên quan nhất đứng đầu, bài giáo dục liên quan nhất đứng thứ hai,
+    phần còn lại giữ thứ hạng truy xuất. Tránh bài giáo dục nhiều từ khoá chiếm chỗ guideline ở câu hỏi "khi nào".
+
+    Ưu tiên nguồn Việt Nam: nếu trong kết quả có guideline `jurisdiction: VN` cùng loại ung thư với guideline
+    đứng đầu thì guideline Việt Nam lên đầu (luật vú/gan theo Bộ Y tế — tránh nguồn nước ngoài mâu thuẫn đứng trước).
+    """
+    recs = [s for s in sources if is_recommendation(doc_meta(s.doc_id))]
+    # Guideline của một loại ung thư cụ thể đứng trước tài liệu tổng quan ("other") khi cả hai cùng khớp.
+    specific = [s for s in recs if (doc_meta(s.doc_id) or {}).get("cancer_type") != "other"]
+    rec = (specific or recs or [None])[0]
+    if rec is not None and (doc_meta(rec.doc_id) or {}).get("risk_level") != "high":
+        # Chỉ thay guideline nước ngoài cho cùng nhóm nguy cơ (tránh hai lịch mâu thuẫn); tài liệu cho nhóm nguy cơ
+        # cao (vd. NCCN BRCA/Lynch) giữ nguyên vì trả lời câu hỏi khác.
+        top_type = (doc_meta(rec.doc_id) or {}).get("cancer_type")
+        rec = next(
+            (s for s in recs if (m := doc_meta(s.doc_id) or {}).get("jurisdiction") == "VN"
+             and m.get("cancer_type") == top_type),
+            rec,
+        )
+    edu = next((s for s in sources if not is_recommendation(doc_meta(s.doc_id))), None)
+    head = [x for x in (rec, edu) if x is not None]
+    if not head:
+        return sources
+    return head + [s for s in sources if all(s is not h for h in head)]
+
+
+def has_guideline(
+    cancer_type: str, *, gender: Gender | None, audiences: set[str] | None, risk_levels: set[str] | None
+) -> bool:
+    """Kho có ít nhất một guideline (không phải bài giáo dục) của `cancer_type` khớp giới/đối tượng/nhóm nguy cơ."""
+    return any(
+        c.meta.get("cancer_type") == cancer_type
+        and is_recommendation(c.meta)
+        and _matches(c, gender, None, None, audiences, risk_levels)
+        for c in load_chunks()
+    )
 
 
 def gender_filter(gender: Gender | None) -> Gender | None:
@@ -60,16 +164,25 @@ def gender_filter(gender: Gender | None) -> Gender | None:
     return gender if gender in {Gender.female, Gender.male} else None
 
 
-def _dense_ids(query: str, gender: Gender | None, n: int) -> list[str]:
+@lru_cache(maxsize=4)
+def _collection(path: str):
+    """Mở Chroma một lần cho mỗi thư mục (trước đây mở PersistentClient ở mọi truy vấn).
+
+    Lỗi (chưa ingest) không được cache, nên ingest xong là truy vấn kế tiếp dùng được ngay.
+    """
     import chromadb
 
     from ai_core.rag.embeddings import get_embedding_function
     from ai_core.rag.ingest import COLLECTION
 
-    client = chromadb.PersistentClient(path=str(settings.vector_store_dir))
+    client = chromadb.PersistentClient(path=path)
     if COLLECTION not in {c.name for c in client.list_collections()}:
         raise LookupError("collection chưa được ingest")
-    col = client.get_collection(COLLECTION, embedding_function=get_embedding_function())
+    return client.get_collection(COLLECTION, embedding_function=get_embedding_function())
+
+
+def _dense_ids(query: str, gender: Gender | None, n: int) -> list[str]:
+    col = _collection(str(settings.vector_store_dir))
     count = col.count()
     if count == 0:
         raise LookupError("collection rỗng")
@@ -84,17 +197,25 @@ def retrieve(
     gender: Gender | None = None,
     age: int | None = None,
     cancer_types: set[CancerType] | None = None,
+    audiences: set[str] | None = None,
+    risk_levels: set[str] | None = None,
+    exclude_types: set[str] | None = None,
     k: int | None = None,
     dense: bool = True,
+    prefer_recommendation: bool = True,
 ) -> RetrievalResult:
+    """`audiences`: chỉ lấy tài liệu cho đối tượng này (+ `any`), vd. Navigator chỉ {"patient"}.
+    `risk_levels`: chỉ lấy tài liệu thuộc nhóm nguy cơ này (+ `any`). None = không lọc.
+    `exclude_types`: bỏ các `document_type` này, vd. Copilot bỏ bài giáo dục cho người dân.
+    `prefer_recommendation`: xếp guideline lên đầu (câu hỏi "khi nào/có nên"); False giữ thứ hạng liên quan (câu hỏi
+    về cách làm/chuẩn bị/tác hại cần bài giải thích đứng đầu)."""
     k = k or settings.rag_top_k
-    pool = [c for c in load_chunks() if _matches(c, gender, age, cancer_types)]
+    pool = [c for c in load_chunks() if _matches(c, gender, age, cancer_types, audiences, risk_levels, exclude_types)]
     if not pool or not query.strip():
         return RetrievalResult(sources=[], mode="empty", dense_status="skipped")
     by_id = {c.id: c for c in pool}
 
-    bm25 = BM25([tokenize(c.text) for c in pool])
-    scores = bm25.scores(tokenize(query))
+    scores = _bm25_for(pool).scores(tokenize(query))
     lexical = [c.id for c, s in sorted(zip(pool, scores, strict=True), key=lambda x: -x[1]) if s > 0][: k * 3]
 
     dense_ids: list[str] = []
@@ -120,7 +241,7 @@ def retrieve(
         sources.append(
             Source(
                 doc_id=chunk.doc_id,
-                title=str(chunk.meta.get("source", chunk.doc_id)),
+                title=display_title(chunk.meta, chunk.doc_id),
                 section=chunk.section,
                 excerpt=chunk.content[:800],
                 url=chunk.meta.get("url"),
@@ -128,5 +249,7 @@ def retrieve(
         )
         if len(sources) >= k:
             break
+    if prefer_recommendation:
+        sources = recommendation_first(sources)
     mode = "empty" if not sources else ("hybrid" if dense_ids else "lexical")
     return RetrievalResult(sources=sources, mode=mode, dense_status=dense_status)

@@ -262,6 +262,23 @@ export const GUIDELINE_SOURCES: Record<string, Source> = {
     excerpt: "Người nguy cơ cao (xơ gan, viêm gan B mạn) nên được giám sát bằng siêu âm gan kèm AFP mỗi 6 tháng.",
     url: "https://doi.org/10.1097/HEP.0000000000000466",
   },
+  breast_moh_2025: {
+    doc_id: "breast_moh_2025",
+    title: "Bộ Y tế — Hướng dẫn sàng lọc phát hiện sớm ung thư vú (QĐ 3898/QĐ-BYT, hiệu lực 12/02/2026)",
+    section: "Lịch sàng lọc ung thư vú theo hướng dẫn của Bộ Y tế Việt Nam",
+    excerpt:
+      "Phụ nữ nguy cơ trung bình: 25–39 tuổi tự khám vú hàng tháng và khám lâm sàng 1-3 năm/lần; 40–70 tuổi sàng lọc 1 năm/lần gồm khám lâm sàng, chụp X-quang tuyến vú. Phụ nữ nguy cơ cao: bắt đầu từ 25 tuổi, 1 năm/lần.",
+    url: "https://mch.moh.gov.vn/cong-tac-cham-soc-suc-khoe-sinh-san/huong-dan-sang-loc-phat-hien-som-ung-thu-vu.html",
+  },
+  liver_moh_2020: {
+    doc_id: "liver_moh_2020",
+    title:
+      "Bộ Y tế — Hướng dẫn chẩn đoán và điều trị ung thư biểu mô tế bào gan (QĐ 3129/QĐ-BYT ngày 17/07/2020), mục Tầm soát và Phòng bệnh",
+    section: "Phương tiện và tần suất tầm soát (Bộ Y tế)",
+    excerpt:
+      "Tầm soát bằng siêu âm bụng và xét nghiệm phối hợp AFP, AFP-L3, PIVKA II; mỗi 6 tháng với nhóm nguy cơ cao và mỗi 3 tháng với nhóm nguy cơ rất cao.",
+    url: "https://vnras.com/huong-dan-chan-doan-va-dieu-tri-ung-thu-bieu-mo-te-bao-gan-theo-bo-y-te-quyet-dinh-so-3129-qd-byt-ngay-17-07-2020/",
+  },
   other_who_screening_guide_2022: {
     doc_id: "other_who_screening_guide_2022",
     title: "WHO Europe 2022 — Hướng dẫn ngắn về chương trình sàng lọc ung thư",
@@ -272,8 +289,16 @@ export const GUIDELINE_SOURCES: Record<string, Source> = {
   },
 };
 
-// ---------------------------------------------------------------- luật tầm soát (screening_rules.json)
-export type RuleRequirement = "pack_years>=20" | "cirrhosis" | "hepatitis_without_cirrhosis";
+// ---------------------------------------------------------------- luật tầm soát (screening_rules.json v0.4)
+// Đồng bộ với ai_core/data/screening_rules.json v0.4 (29/11/2026): vú và gan theo Bộ Y tế, loại khác theo USPSTF.
+export type RuleRequirement =
+  | "pack_years>=20"
+  | "cirrhosis"
+  | "hepatitis_without_cirrhosis"
+  | "viral_cirrhosis"
+  | "liver_high_not_viral_cirrhosis"
+  | `family:${CancerType}`
+  | `no_family:${CancerType}`;
 
 export interface ScreeningRule {
   id: string;
@@ -292,19 +317,63 @@ export interface ScreeningRule {
 
 export const SCREENING_RULES: ScreeningRule[] = [
   {
-    id: "breast_40_74",
+    id: "breast_moh_25_39_average",
     cancer_type: "breast",
-    doc_id: "breast_uspstf_2024",
+    doc_id: "breast_moh_2025",
+    gender: "female",
+    min_age: 25,
+    max_age: 39,
+    requires: ["no_family:breast"],
+    method: "Khám lâm sàng vú tại cơ sở y tế 1-3 năm/lần, kèm tự khám vú hàng tháng",
+    start_age: 25,
+    interval_months: null,
+    applies_because: "Phụ nữ 25–39 tuổi, nguy cơ trung bình (Bộ Y tế)",
+    family_note: null,
+  },
+  {
+    id: "breast_moh_40_70_average",
+    cancer_type: "breast",
+    doc_id: "breast_moh_2025",
     gender: "female",
     min_age: 40,
-    max_age: 74,
-    requires: [],
-    method: "Chụp nhũ ảnh (mammography)",
+    max_age: 70,
+    requires: ["no_family:breast"],
+    method: "Khám lâm sàng vú và chụp X-quang tuyến vú (nhũ ảnh); kết hợp siêu âm nếu mô vú đặc",
     start_age: 40,
-    interval_months: 24,
-    applies_because: "Phụ nữ 40–74 tuổi",
+    interval_months: 12,
+    applies_because: "Phụ nữ 40–70 tuổi, nguy cơ trung bình (Bộ Y tế)",
+    family_note: null,
+  },
+  {
+    id: "breast_moh_high_risk_family",
+    cancer_type: "breast",
+    doc_id: "breast_moh_2025",
+    gender: "female",
+    min_age: 25,
+    max_age: 70,
+    requires: ["family:breast"],
+    method: "Khám lâm sàng vú và chụp X-quang tuyến vú; bác sĩ đánh giá có cần chụp cộng hưởng từ (MRI) vú",
+    start_age: 25,
+    interval_months: 12,
+    applies_because:
+      "Có người thân mắc ung thư vú — nếu là mẹ, chị/em gái hoặc con gái (quan hệ bậc 1) thì thuộc nhóm nguy cơ cao theo Bộ Y tế; bác sĩ xác nhận",
     family_note:
-      "Có người thân mắc ung thư vú: guideline nguy cơ trung bình có thể không đủ; bác sĩ cần đánh giá kế hoạch riêng.",
+      "Người thân bậc 1 mắc ung thư vú: Bộ Y tế xếp nhóm nguy cơ cao, bắt đầu sàng lọc từ 25 tuổi; bác sĩ đánh giá thêm tư vấn di truyền.",
+  },
+  {
+    id: "breast_moh_over_70_sdm",
+    cancer_type: "breast",
+    doc_id: "breast_moh_2025",
+    gender: "female",
+    min_age: 71,
+    max_age: null,
+    requires: [],
+    method: "Trao đổi với bác sĩ về việc tiếp tục sàng lọc ung thư vú",
+    start_age: null,
+    interval_months: null,
+    applies_because:
+      "Phụ nữ trên 70 tuổi: Bộ Y tế cho phép dừng khi tuổi thọ kỳ vọng dưới 10 năm hoặc sức khoẻ không cho phép điều trị",
+    family_note: null,
   },
   {
     id: "cervical_21_29",
@@ -378,36 +447,38 @@ export const SCREENING_RULES: ScreeningRule[] = [
     family_note: "Có người thân mắc ung thư tuyến tiền liệt: nguy cơ cao hơn, cần bác sĩ tư vấn riêng.",
   },
   {
-    id: "liver_high_risk_6m",
+    id: "liver_moh_viral_cirrhosis_3m",
     cancer_type: "liver",
-    doc_id: "liver_aasld_2023",
+    doc_id: "liver_moh_2020",
     gender: "any",
     min_age: 18,
     max_age: null,
-    requires: ["cirrhosis"],
-    method: "Siêu âm gan kèm xét nghiệm AFP",
+    requires: ["viral_cirrhosis"],
+    method: "Siêu âm bụng kết hợp xét nghiệm AFP, AFP-L3, PIVKA II",
     start_age: null,
-    interval_months: 6,
-    applies_because: "Người xơ gan (nhóm nguy cơ cao)",
+    interval_months: 3,
+    applies_because: "Xơ gan do viêm gan virus B/C (nhóm nguy cơ rất cao theo Bộ Y tế)",
     family_note: "Có người thân mắc ung thư gan: là yếu tố nguy cơ bổ sung khi bác sĩ đánh giá.",
   },
   {
-    id: "liver_hepatitis_specialist",
+    id: "liver_moh_high_risk_6m",
     cancer_type: "liver",
-    doc_id: "liver_aasld_2023",
+    doc_id: "liver_moh_2020",
     gender: "any",
     min_age: 18,
     max_age: null,
-    requires: ["hepatitis_without_cirrhosis"],
-    method: "Trao đổi với bác sĩ chuyên khoa gan mật về việc giám sát ung thư gan",
+    requires: ["liver_high_not_viral_cirrhosis"],
+    method: "Siêu âm bụng kết hợp xét nghiệm AFP, AFP-L3, PIVKA II",
     start_age: null,
-    interval_months: null,
-    applies_because: "Người viêm gan B/C mạn chưa ghi nhận xơ gan: có cần giám sát và chu kỳ bao lâu do bác sĩ xác định",
+    interval_months: 6,
+    applies_because:
+      "Viêm gan B/C mạn (kể cả đang hoặc đã điều trị) hoặc xơ gan không do virus (nhóm nguy cơ cao theo Bộ Y tế); nếu xơ gan do viêm gan B/C thì Bộ Y tế khuyến cáo mỗi 3 tháng",
     family_note: "Có người thân mắc ung thư gan: là yếu tố nguy cơ bổ sung khi bác sĩ đánh giá.",
   },
 ];
 
 // ---------------------------------------------------------------- red-flag (red_flags.json, mẫu so khớp trên chữ đã bỏ dấu)
+// Sao nguyên văn từ ai_core/data/red_flags.json (29/11/2026). Sửa red-flag ở AI Core → chép lại khối này.
 export interface RedFlagDef {
   code: string;
   symptom: string;
@@ -423,9 +494,10 @@ export const RED_FLAG_DEFS: RedFlagDef[] = [
     severity: "urgent",
     advice: "Hãy đến cơ sở y tế chuyên khoa để được khám và đánh giá trong vài ngày tới.",
     patterns: [
-      /so thay (mot |1 )?(khoi|cuc|u|hach)/,
+      /so (thay|duoc|vao thay|trung) (mot |1 |cai )?(khoi|cuc|u|hach)\b/,
       /noi (cuc|hach|u)\b/,
-      /(co|thay|phat hien) (mot |1 )?(khoi u|cuc u|cuc cung|khoi cung|cuc la|khoi la)/,
+      /(?<!the )(?<!giup )(?<!de )(?<!se )(?<!biet )\b(co|thay|phat hien|moc|noi) (mot |1 |cai |them )?(cuc|hach)\b(?! (bo|toan|thuoc|ky|qua|kho|nhoc|diem|tinh))/,
+      /(?<!the )(?<!giup )(?<!de )(?<!se )(?<!biet )\b(co|thay|phat hien|moc|noi) (mot |1 |cai |them )?khoi (u|cung|la|bat thuong|o|tren|trong|nho|to|lon|sung)\b/,
       /\bu cuc\b/,
     ],
   },
@@ -435,12 +507,22 @@ export const RED_FLAG_DEFS: RedFlagDef[] = [
     severity: "urgent",
     advice: "Chảy máu bất thường cần được bác sĩ thăm khám sớm. Đừng trì hoãn.",
     patterns: [
-      /(di ngoai|di cau|di tieu|tieu) ra mau/,
-      /phan (co |lan )?mau/,
-      /ho ra mau/,
-      /\bra mau\b/,
-      /chay mau bat thuong/,
-      /num vu (tiet|chay) (dich|mau)/,
+      /(di ngoai|di cau|di tieu|tieu|dai tien|dai) ra mau/,
+      /\btieu mau\b/,
+      /(phan|nuoc tieu|dom|dom dai) (co |lan |dinh |ra )mau\b/,
+      /\b(dom|nuoc tieu) mau\b/,
+      /phan (den|mau den)\b/,
+      /(ho|khac|non|oi) (ra |ra cuc |lan )mau\b/,
+      /\b(ho|non) (co )?mau\b/,
+      /ra mau (am dao|bat thuong|sau quan he|sau (khi )?(man kinh|tat kinh)|ngoai (ky|chu ky) kinh)/,
+      /chay mau (am dao|bat thuong|sau quan he|sau (khi )?(man kinh|tat kinh)|khi (di ngoai|di cau|di tieu))/,
+      /xuat huyet (am dao|tieu hoa)/,
+      /num vu (tiet|chay|ra) (dich|mau)/,
+      /\bkhi hu( \w+){0,2} (co|lan|dinh|kem|ra) mau\b/,
+      /\bkhi hu (mau|co mau)\b/,
+      /\b(chay|xi|hi|ra) mau (cam|mui)( \w+){0,4} (mot ben|nhieu lan|tai di tai lai|lien tuc|thuong xuyen|keo dai)\b/,
+      /\b(xi|hi) mui (ra |co |lan )mau( \w+){0,4} (mot ben|nhieu lan|tai di tai lai|lien tuc|thuong xuyen|keo dai)\b/,
+      /\bnot ruoi( \w+){0,5} (chay mau|ra mau|loet)\b/,
     ],
   },
   {
@@ -448,28 +530,63 @@ export const RED_FLAG_DEFS: RedFlagDef[] = [
     symptom: "Sụt cân nhanh không rõ nguyên nhân",
     severity: "soon",
     advice: "Hãy đặt lịch khám tổng quát trong 1–2 tuần tới để tìm nguyên nhân.",
-    patterns: [/sut (\d+ ?)?(kg|can|ky)/, /gay sut/],
+    patterns: [
+      /sut (mat |di |den )?(\d+ ?)?(kg|can|ky|ki|kilo)\b/,
+      /(?<!muon )(?<!can )(?<!cach )(?<!de )(?<!nen )\b(giam|xuong|mat) \d+ ?(kg|can|ky|ki|kilo)\b/,
+      /(giam|xuong) can (nhanh|khong ro|bat thuong|dot ngot|nhieu|lien tuc)/,
+      /gay sut/,
+      /(?<!muon )(?<!can )(?<!de )(?<!nen )\bgay (roc |rop |sop |han |nhieu |hon )?(di )?\d+ ?(kg|can|ky|ki|kilo)\b/,
+      /\bgay (roc|rop|sop)( di| han| nhieu)?\b/,
+      /(?<!muon )(?<!can )(?<!de )(?<!nen )\b(giam|sut|xuong|gay)( \w+){0,4} (ma |du |trong khi )(khong (an kieng|giam an|tap)|van an uong binh thuong|an uong binh thuong)/,
+    ],
   },
   {
     code: "symptom_persistent_pain",
     symptom: "Đau kéo dài trên 3 tuần",
     severity: "soon",
     advice: "Đau kéo dài cần được đánh giá bởi bác sĩ; hãy đi khám trong vài tuần tới.",
-    patterns: [/dau (keo dai|lien tuc|mai khong (het|khoi)|hoai khong)/],
+    patterns: [
+      /dau (\w+ ){0,2}(keo dai|lien tuc|mai khong (het|khoi|giam)|hoai khong (het|khoi|giam)?)/,
+    ],
   },
   {
     code: "symptom_bowel_change",
     symptom: "Thay đổi thói quen đại tiện kéo dài",
     severity: "soon",
     advice: "Thay đổi thói quen đại tiện kéo dài cần được bác sĩ tiêu hoá đánh giá trong vài tuần tới.",
-    patterns: [/(thay doi|roi loan) (thoi quen )?(di ngoai|dai tien|di cau)/, /tao bon xen (ke )?(tieu chay|di long)/],
+    patterns: [
+      /(thay doi|roi loan) (thoi quen )?(di ngoai|dai tien|di cau)/,
+      /tao bon xen (ke )?(tieu chay|di long)/,
+    ],
   },
   {
     code: "symptom_jaundice",
     symptom: "Vàng da, vàng mắt",
     severity: "soon",
     advice: "Vàng da hoặc vàng mắt cần được khám sớm để tìm nguyên nhân.",
-    patterns: [/vang (da|mat)\b/],
+    patterns: [
+      /vang (da|mat)\b(?! (buoi|hom|lich|cuoc|tai|trong|khoi|ca|may|mot|nhieu lan))/,
+      /\b(da|mat|long trang (cua )?mat)( va (da|mat))?( (toi|minh|em|tui|con|anh|chi|ong|ba))( (bi|hoi|rat|cung|thay|tu nhien|bong|dang|da|nhu|co ve))* vang\b(?! (bac|kim|bong|nhat|lam|khoi))/,
+      /\b(da|mat|long trang (cua )?mat) va (da|mat)( (bi|hoi|rat|cung|thay|tu nhien|bong|dang|da|nhu|co ve))* vang\b/,
+      /\b(da|mat|long trang (cua )?mat) (bi|hoi|rat|bong|dang|co ve)( (bi|hoi|rat|bong|dang))* vang\b(?! (bac|kim|bong|nhat|lam|khoi))/,
+    ],
+  },
+  {
+    code: "symptom_persistent_change",
+    symptom: "Nuốt nghẹn, khàn tiếng, ho kéo dài hoặc nốt ruồi thay đổi",
+    severity: "soon",
+    advice: "Triệu chứng kéo dài không khỏi cần được bác sĩ khám trong 1–2 tuần tới để tìm nguyên nhân.",
+    patterns: [
+      /\bnuot (nghen|vuong)\b/,
+      /\b(kho nuot|nuot kho)( \w+){0,3} (keo dai|dai dang|lien tuc|tang dan|ca thang|may thang|nhieu thang|may tuan|nhieu tuan|(hon |tren |gan )?(\d+|mot|hai|ba|bon|nam|sau) (tuan|thang))\b/,
+      /\b(an|nuot)( \w+){0,3} (bi )?(vuong|nghen) (o )?(co|hong|nguc)\b/,
+      /\b(khan|mat) (tieng|giong)( \w+){0,2} (keo dai|dai dang|lien tuc|mai khong (het|khoi|do|giam)|(hon |tren |gan )?(\d+|mot|hai|ba|bon|nam|sau|may|nhieu) (tuan|thang))\b/,
+      /\bgiong( \w+){0,2} (bi )?khan( \w+){0,2} (keo dai|dai dang|lien tuc|(hon |tren |gan )?(\d+|mot|hai|ba|bon|nam|sau|may|nhieu) (tuan|thang))\b/,
+      /\bho (khan |co dom |nhieu |hoai |keo dai |dai dang |lien tuc |hon |tren |gan )+(ca |may |nhieu |(\d+|mot|hai|ba|bon|nam|sau) )(tuan|thang)\b(?! (mot|1) lan)/,
+      /\bho (ca|may|nhieu) (tuan|thang) (nay|roi|khong (het|khoi|do|giam))\b/,
+      /\bho (khan |co dom )?(keo dai|dai dang|lien tuc|hoai)( \w+){0,4} (khong (het|khoi|do|giam)|(\d+|mot|hai|ba|bon|may) (tuan|thang))\b/,
+      /\bnot ruoi( \w+){0,5} (to ra|lon nhanh|lan rong|doi mau|thay doi (mau|hinh dang|kich thuoc))\b/,
+    ],
   },
 ];
 
