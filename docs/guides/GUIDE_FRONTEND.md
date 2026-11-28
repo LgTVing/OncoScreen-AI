@@ -1,18 +1,24 @@
 # Guide: Module 3 — Frontend UI/UX
 
-> **Cập nhật 27/10/2026 — đổi scope:** luồng `screening_sessions` (bảng hỏi → AI soạn kế hoạch → duyệt) đã được thay bằng hành trình Navigator → đặt lịch → Clinical Copilot → theo dõi. Nguồn sự thật hiện hành: `docs/00_OVERVIEW.md`, `docs/02_BUSINESS_FLOW.md`, `docs/05_AGENT_RELIABILITY.md` và các file trong `docs/protocols/`. Checklist bên dưới là lịch sử triển khai giai đoạn trước.
-
-**Bạn sở hữu:** `frontend/`. **Bạn tiêu thụ:** REST API theo `API_CONTRACT.md` (mirror TS ở `src/types/api.ts`).
-**Không cần chờ Backend:** `NEXT_PUBLIC_USE_MOCK_API=true` → `src/lib/api.ts` trả dữ liệu từ `src/mocks/fixtures.ts`.
+**Bạn sở hữu:** `frontend/`. **Bạn tiêu thụ:** REST API theo [`API_CONTRACT.md`](../protocols/API_CONTRACT.md), mirror TS ở
+`src/types/api.ts` (contract — sửa phải qua PR `contract/*`). **Không cần chờ backend:** `NEXT_PUBLIC_USE_MOCK_API=true` → `src/lib/api.ts`
+trả dữ liệu từ `src/mocks/` (engine mô phỏng đủ 4 giai đoạn).
 
 ## 0. Chạy lần đầu
+
 ```bash
 cd frontend
-npm install
-cp ../.env.example .env.local     # hoặc tạo .env.local với 2 biến NEXT_PUBLIC_*
-npm run dev                       # http://localhost:3000
+npm ci
+npm run dev                       # http://localhost:3000, gọi backend http://localhost:8000/api/v1
+npm run typecheck && npm run lint
 ```
-(Khung chỉ có `package.json` tối thiểu — nếu muốn khởi tạo lại bằng `npx create-next-app@latest . --ts --tailwind --app --src-dir --eslint`, giữ nguyên `src/types`, `src/lib`, `src/mocks`.)
+
+Next.js **không** đọc `.env` ở gốc repo. Mặc định không cần file env nào; muốn đổi thì tạo `frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
+NEXT_PUBLIC_USE_MOCK_API=true     # chạy không cần backend
+```
 
 ## 0.1 E2E (Puppeteer) — 4 kịch bản demo
 
@@ -26,44 +32,52 @@ ghi chú nội bộ (S4), từ chối diễn giải kết quả (S1). Khi fail: 
 - Đổi text/nhãn UI mà kịch bản dựa vào (vd. "Tạo tài khoản để đặt lịch", "Duyệt và hoàn tất lượt khám", `#plan-next-due-0`) → sửa kèm `e2e/`.
 - CI chạy job `e2e` sau `python` và `frontend`.
 
-## 1. Màn hình cần làm
+## 1. Màn hình hiện có
 
-### Chung
-- [ ] `/login` (+ đăng ký): sau login lưu token (localStorage/cookie), redirect theo role: patient → `/patient`, doctor → `/doctor`.
-- [ ] Layout theo role: `src/app/patient/layout.tsx`, `src/app/doctor/layout.tsx` (guard: sai role → redirect).
-- [ ] `components/Disclaimer.tsx`: hộp cảnh báo cố định, nội dung từ API (`session.disclaimer`) — **hiển thị ở mọi màn kết quả**.
-- [ ] `components/RedFlagAlert.tsx`: cảnh báo đỏ, liệt kê triệu chứng + lời khuyên đi khám, giọng điệu bình tĩnh.
-
-### Luồng bệnh nhân (`/patient/*`)
+### Công khai
 | Route | Nội dung | API |
 |---|---|---|
-| `/patient` | Dashboard: hồ sơ, nút "Bắt đầu đánh giá", danh sách phiên + trạng thái, reminders sắp tới | `GET /patients/me/profile`, `GET /sessions`, `GET /reminders` |
-| `/patient/profile` | Form hồ sơ (tuổi, giới, tiền sử gia đình, lối sống) | `PUT /patients/me/profile` |
-| `/patient/survey` | **Khảo sát động**: render `questionnaire.questions`, ẩn/hiện theo `depends_on`, gửi answers, xử lý 3 nhánh trạng thái | `POST /sessions`, `POST /sessions/{id}/answers` |
-| `/patient/results/[id]` | `collecting`→ tiếp tục khảo sát; `red_flag`→ RedFlagAlert; `pending_review`→ "đang chờ bác sĩ" (poll 10s); `approved`→ bảng `final_plan` + sources + Disclaimer + reminders + link giáo dục; `rejected`→ note | `GET /sessions/{id}` |
-| `/patient/reminders` | Danh sách nhắc lịch, nút "Đã tầm soát" | `GET /reminders`, `POST /reminders/{id}/complete` |
-| `/patient/education/[type]` | Nội dung giáo dục | `GET /education/{type}` |
+| `/` | Navigator ẩn danh: chat + bảng hỏi nhanh, gợi ý có nguồn, CTA theo `next_action` (`NavigatorChat`, `QuickCheckForm`, `ResultPanel`) | `POST /navigator/consultations`, `…/messages`, `GET /navigator/questionnaire`, `GET /services` |
+| `/register` | Đăng ký, gắn phiên tư vấn đang mở (`?consult=<id>`) | `POST /auth/register`, `POST /auth/login` |
+| `/login` | Đăng nhập, claim phiên đang mở, chuyển theo role | `POST /auth/login`, `POST /navigator/consultations/{id}/claim` |
 
-### Dashboard bác sĩ (`/doctor/*`)
+### Bệnh nhân (`/patient/*`, `RoleGuard` role `patient`)
 | Route | Nội dung | API |
 |---|---|---|
-| `/doctor` | Hàng chờ `pending_review` (ưu tiên), tab tất cả, tag "khẩn" cho `red_flag` | `GET /doctor/sessions?status=` |
-| `/doctor/sessions/[id]` | Hồ sơ + câu trả lời + `risk_assessment` + **`draft_plan` có thể sửa** (bảng editable: method, interval, next_due, rationale; sources chỉ đọc) → nút Duyệt / Từ chối (bắt buộc note) | `GET /sessions/{id}`, `POST /sessions/{id}/review` |
-| `/doctor/patients/[id]` | Lịch sử bệnh nhân | `GET /doctor/patients/{id}` |
+| `/patient` | Tổng quan: lịch hẹn, huỷ lịch | `GET /appointments`, `POST /appointments/{id}/cancel` |
+| `/patient/chat` | Navigator khi đã đăng nhập (phiên gắn tài khoản) | như `/` |
+| `/patient/book` | Đặt lịch, dịch vụ chọn sẵn theo `booking_hint`, lý do điền sẵn | `GET /services`, `POST /appointments` |
+| `/patient/profile` | Hồ sơ nền | `GET/PUT /patients/me/profile` |
+| `/patient/record` | Hồ sơ xuyên suốt (timeline) | `GET /patients/me/record` |
+| `/patient/visits/[id]` | Kết luận + kế hoạch đã duyệt + hỏi đáp về kế hoạch (`PatientQuestionBox`) | `GET /encounters/{id}`, `POST /encounters/{id}/questions` |
+| `/patient/reminders` | Nhắc tái tầm soát, "Đã tầm soát" | `GET /reminders`, `POST /reminders/{id}/complete` |
+| `/patient/education` | Nội dung giáo dục theo loại ung thư | `GET /education`, `GET /education/{type}` |
+
+### Bác sĩ (`/doctor/*`, `RoleGuard` role `doctor`)
+| Route | Nội dung | API |
+|---|---|---|
+| `/doctor` | Hàng chờ (khẩn trước), xác nhận, bắt đầu khám, nhắc đến hạn, `MetricsCards`, `AgentRunsPanel` | `GET /doctor/appointments`, `…/confirm`, `…/start`, `GET /doctor/reminders/due`, `GET /doctor/metrics`, `GET /doctor/agent-runs` |
+| `/doctor/encounters/[id]` | Brief Copilot (`BriefPanel`, dữ kiện trỏ về mốc hồ sơ), `CopilotChat`, sửa kế hoạch (`PlanTable`), kết luận, **duyệt** | `GET /doctor/encounters/{id}`, `…/brief`, `…/copilot`, `…/finalize` |
+| `/doctor/patients`, `/doctor/patients/[id]` | Tìm bệnh nhân, hồ sơ đầy đủ | `GET /doctor/patients?q=`, `GET /doctor/patients/{id}/record` |
 
 ## 2. Kiến trúc FE
-- `src/lib/api.ts`: 1 client duy nhất — `apiFetch<T>(path, init)` gắn token, parse lỗi `{detail}`; nếu `USE_MOCK_API` → route sang `mocks/`.
-- `src/types/api.ts`: **mirror contract**, không tự thêm trường. Đề xuất sửa → PR `contract/*`.
-- State: React hooks + SWR/TanStack Query (tuỳ chọn) cho polling `pending_review`.
-- Components gợi ý: `QuestionForm`, `PlanTable` (readonly/editable prop), `SessionStatusBadge`, `SourceList`, `ReminderList`.
+
+- `src/lib/api.ts`: client duy nhất — gắn Bearer / `X-Consult-Token`, chuẩn hoá lỗi `{detail}` thành `ApiRequestError` (`lib/errors.ts`);
+  JWT bị từ chối (hết hạn) → xoá phiên + sự kiện `onSessionExpired` (`RoleGuard` chuyển về `/login?next=…`); 401 do mã phiên tư vấn sai
+  thì không đăng xuất. `USE_MOCK` → `src/mocks/handlers.ts`.
+- `src/lib/auth.ts` (token + user), `src/lib/consult.ts` (phiên Navigator `{id, access_token}`) — đều ở `localStorage`, bọc try/catch.
+- `src/types/api.ts`: mirror contract, **không tự thêm trường**.
+- Thành phần an toàn: `Disclaimer` (bắt buộc trên mọi màn có nội dung y tế), `RedFlagAlert`, `SourceList`.
 
 ## 3. UX & an toàn
-- Giọng điệu: bình tĩnh, không dùng từ "chẩn đoán", "bạn bị". Dùng "khuyến nghị tham khảo", "hãy trao đổi với bác sĩ".
-- Màn red-flag: không hiện bất kỳ plan nào; nút to "Tìm cơ sở y tế gần nhất" (mô phỏng).
-- Màn pending: giải thích rõ "bác sĩ sẽ xem xét trước khi bạn nhận kết quả".
-- Responsive 390px & 1280px.
+
+- Giọng điệu bình tĩnh; không dùng "chẩn đoán", "bạn bị". Dùng "gợi ý tham khảo", "hãy trao đổi với bác sĩ".
+- `urgent_care`: không hiện gợi ý tầm soát nào; CTA đặt lịch ưu tiên; nhắc gọi 115 khi triệu chứng nặng.
+- Bệnh nhân chỉ thấy kết quả khi encounter `finalized`; trước đó giải thích "bác sĩ sẽ xem xét".
+- Responsive tối thiểu 390px và 1280px.
 
 ## 4. Đừng làm
+
 - Đừng gọi `fetch` ngoài `api.ts`. Đừng định nghĩa lại type API.
-- Đừng tự tính khuyến nghị ở FE (mọi nội dung y tế đến từ API).
-- WebSocket là tuỳ chọn; polling đủ cho MVP.
+- Đừng tự tính khuyến nghị ở FE — mọi nội dung y tế đến từ API.
+- Đừng hiển thị `trace_events` hay nội dung nội bộ (brief, ghi chú) ở cổng bệnh nhân.

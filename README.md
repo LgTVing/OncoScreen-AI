@@ -14,7 +14,9 @@ phải qua bác sĩ duyệt. Chỉ dùng hồ sơ giả lập khi thử API LLM 
 
 | Bạn là… | Đọc theo thứ tự |
 |---|---|
-| Thành viên mới, muốn hiểu dự án | `docs/00_OVERVIEW.md` → `docs/02_BUSINESS_FLOW.md` → `docs/01_ARCHITECTURE.md` → `docs/05_AGENT_RELIABILITY.md` |
+| Thành viên mới, muốn hiểu dự án | `docs/00_OVERVIEW.md` → `docs/02_BUSINESS_FLOW.md` → `docs/01_ARCHITECTURE.md` → `docs/03_DATA_MODEL.md` → `docs/05_AGENT_RELIABILITY.md` → `docs/protocols/AI_CORE_CONTRACT.md` → `docs/protocols/API_CONTRACT.md` → `ai_core/FILE_MAP.md` |
+| Thuyết trình / báo cáo | `docs/07_AGENT_VS_CHATBOT.md` (khác chatbot ở đâu, HITL, chống hallucination, giới hạn) + `docs/report/` |
+| Làm dữ liệu tri thức | `docs/08_KNOWLEDGE_DATA.md` (hiện trạng `ai_core/data/` và `vinh-data/`) + `ai_core/data/guidelines/README.md` |
 | Làm **AI Core** (Tuyền) | `docs/guides/GUIDE_AI_CORE.md` + `docs/protocols/AI_CORE_CONTRACT.md` |
 | Làm **Backend** | `docs/guides/GUIDE_BACKEND.md` + `docs/protocols/API_CONTRACT.md` + `docs/protocols/DB_SCHEMA.md` |
 | Làm **Frontend** | `docs/guides/GUIDE_FRONTEND.md` + `docs/protocols/API_CONTRACT.md` |
@@ -29,6 +31,7 @@ phải qua bác sĩ duyệt. Chỉ dùng hồ sơ giả lập khi thử API LLM 
 ├── backend/      # [Module 2] FastAPI + PostgreSQL: tư vấn, đặt lịch, lần khám (HITL), hồ sơ xuyên suốt, scheduler
 ├── frontend/     # [Module 3] Next.js: Navigator công khai, cổng bệnh nhân, cổng bác sĩ
 ├── docs/         # Đặc tả, protocol, hướng dẫn từng khối, ADR
+├── vinh-data/    # Kho dữ liệu thu thập (PR #11) — CHƯA tích hợp, xem docs/08_KNOWLEDGE_DATA.md
 ├── scripts/      # Script tiện ích chạy toàn hệ thống
 ├── topic/        # Đề bài gốc (không sửa)
 └── docker-compose.yml  # PostgreSQL 16 cho dev/demo
@@ -68,6 +71,12 @@ Mặc định `.env.example` dùng PostgreSQL. Khi dùng PostgreSQL phải đặ
 docker compose up -d db
 ```
 
+Rồi tạo bảng bằng Alembic **trước** khi seed (seed gọi `create_all`, không ghi `alembic_version`; chạy seed trước sẽ làm lần migrate sau lỗi):
+
+```bash
+cd backend && alembic upgrade head && cd ..
+```
+
 Nếu chưa có Docker, có thể dùng SQLite cho dev: sửa dòng `DATABASE_URL` trong `.env` thành `DATABASE_URL=sqlite:///./dev.db`, rồi bỏ qua bước Docker. Đường dẫn tương đối tính từ thư mục chạy backend (file nằm ở `backend/dev.db`); backend tự khởi tạo schema.
 
 ### 3. Chạy backend và tạo tài khoản demo
@@ -80,7 +89,7 @@ python scripts/seed.py
 uvicorn app.main:app --reload --port 8000
 ```
 
-Script seed tạo schema và tài khoản demo nếu chưa có. Mở Swagger tại <http://localhost:8000/docs>.
+Script seed tạo tài khoản demo nếu chưa có (với SQLite thì tạo luôn schema). Mở Swagger tại <http://localhost:8000/docs>.
 
 ### 4. Chạy frontend
 
@@ -117,7 +126,7 @@ python -m ai_core.cli demo
 
 Có thể thay case bằng `python -m ai_core.cli demo --case lung` hoặc `python -m ai_core.cli demo --case red-flag`. Đây là lệnh demo độc lập; khi chạy full-stack, backend gọi MockAgent trực tiếp.
 
-`requirements.txt` cài dependencies cho Backend, AI Core, local embedding và OpenRouter/OpenAI provider. Để dùng agent thật: đặt `USE_MOCK_AGENT=false` và `LLM_API_KEY` trong `.env`, chạy `cd ai_core && python scripts/ingest.py` để nạp guideline vào vector store (không bắt buộc — thiếu vector store thì RAG tự dùng BM25), rồi khởi động lại backend; `http://localhost:8000/api/v1/health` báo `agent: "real"`. Chỉ dùng hồ sơ giả khi gọi LLM bên thứ ba.
+`requirements.txt` cài dependencies cho Backend, AI Core, local embedding và OpenRouter/OpenAI provider. Để dùng agent thật: đặt `USE_MOCK_AGENT=false` và `LLM_API_KEY` trong `.env`, chạy `cd ai_core && python scripts/ingest.py` để nạp guideline vào vector store (không bắt buộc — thiếu vector store thì RAG tự dùng BM25), rồi khởi động lại backend; `http://localhost:8000/api/v1/health` báo `agent: "real"`. Trước đó nên chạy `python -m ai_core.cli demo --real` trong `ai_core/`: kết quả phải có `"generator": "llm"` — thấy `template_fallback` nghĩa là key/model/quota có vấn đề (health vẫn báo `real`). Chi tiết và ma trận kiểm thử: [`docs/guides/GUIDE_INTEGRATION.md`](docs/guides/GUIDE_INTEGRATION.md). Chỉ dùng hồ sơ giả khi gọi LLM bên thứ ba.
 
 ### Thử hành trình (demo)
 

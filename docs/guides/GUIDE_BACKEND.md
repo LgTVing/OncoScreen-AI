@@ -1,65 +1,98 @@
 # Guide: Module 2 — Backend & Database
 
-> **Cập nhật 27/10/2026 — đổi scope:** luồng `screening_sessions` (bảng hỏi → AI soạn kế hoạch → duyệt) đã được thay bằng hành trình Navigator → đặt lịch → Clinical Copilot → theo dõi. Nguồn sự thật hiện hành: `docs/00_OVERVIEW.md`, `docs/02_BUSINESS_FLOW.md`, `docs/05_AGENT_RELIABILITY.md` và các file trong `docs/protocols/`. Checklist bên dưới là lịch sử triển khai giai đoạn trước.
-
-**Bạn sở hữu:** `backend/`. **Bạn cung cấp:** REST API theo `API_CONTRACT.md`. **Bạn tiêu thụ:** `ai_core` theo `AI_CORE_CONTRACT.md`.
-**Không cần chờ AI Core:** đặt `USE_MOCK_AGENT=true`.
+**Bạn sở hữu:** `backend/`. **Bạn cung cấp:** REST API theo [`API_CONTRACT.md`](../protocols/API_CONTRACT.md).
+**Bạn tiêu thụ:** `ai_core` theo [`AI_CORE_CONTRACT.md`](../protocols/AI_CORE_CONTRACT.md). Schema DB: [`DB_SCHEMA.md`](../protocols/DB_SCHEMA.md).
+**Không cần chờ AI Core:** `USE_MOCK_AGENT=true`.
 
 ## 0. Chạy lần đầu
+
 ```bash
+# từ gốc repo, venv ở .venv/ đã kích hoạt (xem README.md)
+python -m pip install -r requirements.txt     # backend + ai_core (editable) + local-embed + openai
+[ -f .env ] || cp .env.example .env            # backend đọc .env ở GỐC repo, chạy từ thư mục nào cũng vậy
 cd backend
-python -m venv .venv && source .venv/Scripts/activate
-pip install -r requirements.txt
-pip install -e ../ai_core            # để import được package ai_core
-cp ../.env.example ../.env           # DATABASE_URL mặc định trỏ tới Postgres của docker compose
-#                                      Postgres: đặt SECRET_KEY ≥ 32 ký tự ngẫu nhiên, nếu không backend từ chối khởi động
-(cd .. && docker compose up -d)      # PostgreSQL 16; hoặc SQLite: DATABASE_URL=sqlite:///./dev.db
-uvicorn app.main:app --reload        # http://localhost:8000/docs
+```
+
+**SQLite (nhanh nhất cho dev/test):** `DATABASE_URL=sqlite:///./dev.db` → file `backend/dev.db`, schema tự tạo lúc startup.
+
+```bash
+python scripts/seed.py
+uvicorn app.main:app --reload --port 8000     # Swagger: http://localhost:8000/docs
 pytest -q
 ```
 
-## 1. Việc cần làm
+**PostgreSQL:** bắt buộc `SECRET_KEY` ngẫu nhiên ≥ 32 ký tự (nếu không backend từ chối khởi động), và **chạy Alembic trước seed**:
 
-### 1.1 Nền (M0–M1)
-- [ ] `config.py`: `Settings` (pydantic-settings) đọc `.env` ở root repo.
-- [ ] `database.py`: engine từ `DATABASE_URL`; nếu sqlite → `create_all` lúc startup; Postgres → Alembic (`alembic upgrade head` sau khi `docker compose up -d`).
-- [ ] `models/`: 5 bảng theo `DB_SCHEMA.md`. `alembic init` + migration đầu tiên.
-- [ ] `core/security.py`: `bcrypt`, JWT (`python-jose`), `create_access_token`.
-- [ ] `api/deps.py`: `get_db`, `get_current_user`, `require_role("doctor")`.
-- [ ] `api/v1/auth.py`: register / login / me.
+```bash
+(cd .. && docker compose up -d db)
+alembic upgrade head          # tạo bảng + alembic_version
+python scripts/seed.py        # seed gọi create_all — trên DB đã migrate thì không đổi gì
+uvicorn app.main:app --reload --port 8000
+```
 
-### 1.2 Luồng session (M1)
-- [ ] `api/v1/patients.py`: GET/PUT profile.
-- [ ] `services/agent_service.py`: bọc `ai_core.api.get_agent()`; gọi trong `run_in_threadpool`; map `AgentError` → 502.
-- [ ] `api/v1/sessions.py`:
-  - `POST /sessions`: tạo session `collecting`, gọi `get_questionnaire(profile)`, lưu snapshot.
-  - `POST /sessions/{id}/answers`: merge answers → `check_red_flags` → nếu detected: `red_flag`, lưu, trả. Nếu chưa đủ câu (`collect` báo thiếu) → giữ `collecting`. Đủ → `run_screening` → `pending_review`, lưu `draft_plan`, `risk_assessment`, `trace_id`.
-  - `GET /sessions/{id}`: **áp dụng quy tắc lộ dữ liệu** (serializer khác nhau theo role) — viết test.
-- [ ] `schemas/`: Pydantic response khớp API_CONTRACT. Với `ScreeningPlan` v.v. **import thẳng từ `ai_core.schemas`**, đừng định nghĩa lại.
+> Đừng chạy `seed.py` trên Postgres trống khi chưa `alembic upgrade head`: seed sẽ `create_all` mà không ghi `alembic_version`,
+> lần migrate sau sẽ lỗi "relation already exists". Lỡ rồi: `docker compose down -v` rồi làm lại theo thứ tự trên.
 
-### 1.3 HITL (M1–M2)
-- [ ] `api/v1/doctor.py` + `services/hitl_service.py`: list pending, review approve/reject, gán `doctor_id`, `reviewed_at`, ghi `audit_logs` (diff `draft_plan` vs `final_plan`).
-- [ ] Approve → `services/scheduler.py::create_reminders_for_plan(session)` sinh reminders từ `final_plan.items[].next_due`.
+## 1. Cấu trúc
 
-### 1.4 Scheduler (M2)
-- [ ] APScheduler `BackgroundScheduler` khởi động trong lifespan của FastAPI; job mỗi `REMINDER_TICK_SECONDS`: reminders `scheduled` có `due_date <= today` → `due` + `message` (dùng `ai_core.tools.recall_reminder` hoặc template).
-- [ ] `POST /reminders/{id}/complete` → `done`; (nâng cao) tạo reminder kế tiếp theo `interval_months`.
+```
+app/api/v1/*        router mỏng: navigator (+ catalog /services, /education), auth, patients, appointments,
+                    encounters, doctor, reminders, health
+app/api/deps.py     DB, CurrentUser, OptionalUser, Patient, Doctor (require_role), ConsultToken (X-Consult-Token)
+app/services/*      toàn bộ nghiệp vụ (bảng dưới)
+app/models/*        ORM: users, patient_profiles, consultations, appointments, encounters, reminders,
+                    record_events, agent_runs, audit_logs
+app/schemas/*       response/request Pydantic; kiểu AI import thẳng từ ai_core.schemas, không định nghĩa lại
+app/core/           security.py (bcrypt, JWT), rate_limit.py (sliding window trong bộ nhớ)
+alembic/versions/   e4ae8d137edf_init → 7b3c9d2e1f40_navigator_copilot_journey (một chiều, xoá schema cũ)
+```
 
-### 1.5 Khác
-- [ ] `api/v1/education.py`: proxy `agent.get_education`.
-- [ ] `GET /health`.
-- [ ] `scripts/seed.py`: tạo 1 doctor + 2 patient demo (`doctor@demo.vn / 123456`, …) để FE và demo dùng.
-- [ ] CORS cho `CORS_ORIGINS`.
+| Service | Trách nhiệm chính |
+|---|---|
+| `navigator_service` | Tạo phiên ẩn danh (token chỉ lưu SHA-256), xác thực `X-Consult-Token`/Bearer, gửi lượt (≤ 40), gắn phiên khi đăng ký/claim, rate limit tạo phiên |
+| `appointment_service` | Đặt lịch (≤ 3 lịch mở, ngày ≥ hôm nay), `priority=urgent` khi phiên có red-flag, nâng ưu tiên khi red-flag xuất hiện sau, hàng chờ bác sĩ, xác nhận, huỷ |
+| `encounter_service` | Bắt đầu khám (tạo encounter + brief, idempotent), sinh lại brief, hỏi Copilot, **finalize (HITL)**, quy tắc lộ dữ liệu `to_out`, hỏi đáp của bệnh nhân |
+| `record_service` | Hồ sơ xuyên suốt (`record_events`), dựng `PatientRecord` cho Copilot, góc nhìn bệnh nhân vs bác sĩ |
+| `agent_service` | Cầu nối `ai_core.api` (gọi trong threadpool, `AgentError` → 502), ghi `agent_runs` |
+| `scheduler` | APScheduler: `tick()` mỗi `REMINDER_TICK_SECONDS` chuyển reminder `scheduled → due`; `complete()` sinh chu kỳ kế tiếp |
+| `metrics_service` | `/doctor/metrics` (tỉ lệ red-flag, chuyển đổi, fallback rate, latency p50/p95…), `/doctor/agent-runs` |
+| `auth_service` | Đăng ký (chỉ role `patient`), đăng nhập, phát JWT |
 
-## 2. Test tối thiểu (`backend/tests/`)
-- `test_auth.py`: register/login/me; sai mật khẩu → 401.
-- `test_sessions_flow.py` (với MockAgent): tạo session → trả lời bình thường → `pending_review`; trả lời có red-flag → `red_flag`.
-- `test_visibility.py`: patient không thấy `draft_plan`; patient B 403/404 với session của A; doctor thấy đủ.
-- `test_hitl.py`: approve → `approved` + reminders được tạo; review khi status sai → 409.
+## 2. Quy tắc nghiệp vụ phải giữ (đều có test)
 
-Dùng SQLite in-memory + `TestClient`; fixture trong `conftest.py`.
+- **Lộ dữ liệu:** bệnh nhân không bao giờ thấy `brief`, `draft_plan`, `clinical_notes`, trace; `final_plan`/`conclusion`/reminders chỉ
+  hiện khi encounter `finalized`; dữ liệu của người khác → 404.
+- **Máy trạng thái:** appointment `requested → confirmed → completed | cancelled`; finalize chỉ khi lịch `confirmed` và đúng bác sĩ
+  đã bắt đầu khám (403 nếu khác); encounter đã `finalized` → 409.
+- **HITL:** kế hoạch bác sĩ gửi lên phải qua `ai_core.guardrails.validate_plan` (nguồn có thật, không ngôn ngữ chẩn đoán) → 400;
+  khác bản nháp → audit `plan.edit` before/after; reminder chỉ sinh cho item có `next_due`.
+- **Red-flag fail-safe:** cờ red-flag của phiên không bị gỡ; lịch mở của phiên đó được nâng `urgent` (`appointment.escalated`).
 
-## 3. Đừng làm
-- Đừng import `ai_core.graph/*`, `ai_core.rag/*` — chỉ `ai_core.api` và `ai_core.schemas`.
+## 3. Test (`backend/tests/`)
+
+SQLite + `TestClient`, fixture trong `conftest.py`, luôn chạy với MockAgent.
+
+| File | Nội dung |
+|---|---|
+| `test_auth.py` | register/login/me, sai mật khẩu, không cho tự đăng ký role `doctor` |
+| `test_navigator.py` | phiên ẩn danh cần token, gợi ý có nguồn, red-flag → `urgent_care` và không bị gỡ, bảng hỏi, đăng ký/claim gắn phiên + điền sẵn hồ sơ, không lộ lỗi AI |
+| `test_journey.py` | hành trình đầy đủ, phân quyền, HITL, máy trạng thái, audit, nâng ưu tiên |
+| `test_profile.py`, `test_config.py` | hồ sơ, kiểm `SECRET_KEY` |
+| `test_rate_limit.py` | 429 + `Retry-After` khi tạo phiên quá nhanh |
+| `test_scheduler_metrics.py` | `scheduler.tick()`, `metrics_service` |
+
+## 4. Biến môi trường riêng của backend
+
+`DATABASE_URL`, `SECRET_KEY`, `ACCESS_TOKEN_EXPIRE_MINUTES` (480), `CORS_ORIGINS`, `USE_MOCK_AGENT`, `REMINDER_TICK_SECONDS` (60),
+`CONSULT_CREATE_LIMIT` (10) / `CONSULT_CREATE_WINDOW_SECONDS` (600; `0` = tắt). Đổi env → cập nhật `.env.example`.
+
+## 5. Giới hạn đã biết
+
+- `POST /auth/login` **chưa có rate limit** (dò mật khẩu được); rate limiter hiện là bộ nhớ một tiến trình — nhiều worker cần Redis/proxy.
+- JWT không có refresh/thu hồi; mọi bác sĩ xem được mọi bệnh nhân (chưa phân công); tài khoản bác sĩ chỉ tạo qua seed.
+
+## 6. Đừng làm
+
+- Đừng import `ai_core.agents/*`, `ai_core.rag/*` — chỉ `ai_core.api`, `ai_core.schemas`, `ai_core.guardrails`.
 - Đừng nhét logic vào router. Router → service.
-- Đừng trả `draft_plan` cho patient dù chỉ để "tiện debug".
+- Đừng trả `brief`/`draft_plan` cho bệnh nhân dù chỉ để "tiện debug". Đừng sửa migration đã merge — tạo migration mới.
