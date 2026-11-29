@@ -50,7 +50,7 @@ Tĩnh & ruff, tsc, ESLint & --- & Lint Python, kiểu TypeScript strict & Không
 Bốn kịch bản đầu-cuối dựng backend với cơ sở dữ liệu tạm, dựng frontend bản build, rồi điều khiển trình duyệt headless:
 \begin{enumerate}
   \item \textbf{Nữ 45 tuổi, mẹ ung thư vú} (14,5 giây): nhận gợi ý, đăng ký, đặt lịch, bác sĩ hỏi Copilot, điền ngày hẹn, duyệt; bệnh nhân thấy kết luận và nhắc lịch nhưng không thấy ghi chú nội bộ hay brief.
-  \item \textbf{Nam 55 tuổi, 30 gói-năm qua bảng hỏi nhanh} (7,2 giây): gợi ý phổi và đại trực tràng; brief của Copilot hỏi thêm thời gian bỏ thuốc (tiêu chí LDCT).
+  \item \textbf{Nam 55 tuổi, 30 gói-năm qua bảng hỏi nhanh} (7,2 giây): gợi ý phổi, đại trực tràng (và trao đổi về tuyến tiền liệt); brief của Copilot hỏi thêm thời gian bỏ thuốc (tiêu chí LDCT).
   \item \textbf{Dấu hiệu cảnh báo} (7,3 giây): không có gợi ý tầm soát; lịch ưu tiên đứng đầu hàng chờ; brief không có bản nháp kế hoạch.
   \item \textbf{Hỏi diễn giải PSA} (2,1 giây): từ chối chẩn đoán, mời đặt lịch, có disclaimer.
 \end{enumerate}
@@ -90,12 +90,12 @@ Bộ 132 ca gồm 24 ca kiểm theo tài liệu (Hit@3, Top-1, tỷ lệ trả v
 \caption{Độ phủ nội dung qua ba bước (BM25, MockAgent)}
 \label{tab:do-phu}
 \small
-\begin{tabularx}{\textwidth}{@{}L{4.4cm} Y l@{}}
+\begin{tabularx}{\textwidth}{@{}L{3.9cm} Y r r@{}}
 \toprule
-\textbf{Bước} & \textbf{Thay đổi} & \textbf{Độ phủ (ô phủ đủ / 36)} \\ \midrule
-P1 Đo nhu cầu & Kho 19 tài liệu (8 bản gốc và 11 tài liệu nhập chọn lọc) & 50\% (16/36) \\
-P2 Bổ sung tri thức & Hai văn bản Bộ Y tế, 7 bản tóm tắt về cách làm, chuẩn bị, tác hại & 85\% \\
-P3 Độ bền với cách hỏi thật & Chuẩn hoá viết tắt, nhận diện loại ung thư trong câu hỏi, từ đồng nghĩa & 95\% (31/36) \\
+\textbf{Bước} & \textbf{Thay đổi} & \textbf{Độ phủ ca (/108)} & \textbf{Ô phủ đủ (/36)} \\ \midrule
+P1 Đo nhu cầu & Kho 19 tài liệu (8 bản gốc và 11 tài liệu nhập chọn lọc) & 50\% & 16/36 \\
+P2 Bổ sung tri thức & Hai văn bản Bộ Y tế, 7 bản tóm tắt về cách làm, chuẩn bị, tác hại & 85\% & --- \\
+P3 Độ bền với cách hỏi thật & Chuẩn hoá viết tắt, nhận diện loại ung thư trong câu hỏi, từ đồng nghĩa & 95\% & 31/36 \\
 \bottomrule
 \end{tabularx}
 \end{table}
