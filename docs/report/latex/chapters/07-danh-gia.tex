@@ -25,7 +25,7 @@ Như đã nhấn mạnh từ giữa kỳ: \emph{hệ thống vượt qua toàn b
 
 \section{Kiểm thử tự động}
 
-Mọi số liệu dưới đây đo ngày 29/11/2026 trên máy của nhóm (Windows 11, Python 3.13, Node.js 24); cùng bộ kiểm thử chạy trên GitHub Actions (Python 3.11, Node.js 20) ở mỗi pull request. Tất cả các bộ đánh giá đều chạy ở chế độ MockAgent và nằm trong CI với ngưỡng chống thoái lui. Bảng~\ref{tab:kiem-thu} tổng hợp kết quả ở từng tầng.
+Mọi số liệu dưới đây đo ngày 29/11/2026 trên máy của nhóm (Windows 11, Python 3.13, Node.js 24); cùng bộ kiểm thử chạy trên GitHub Actions (Python 3.11, Node.js 20) ở mỗi pull request. Các bộ kiểm thử tự động trong CI chạy ở chế độ MockAgent với ngưỡng chống thoái lui; kết quả thử nghiệm bổ sung trên LLM thật được trình bày ở mục~\ref{sec:llm-that}. Bảng~\ref{tab:kiem-thu} tổng hợp kết quả ở từng tầng.
 
 \begin{table}[H]
 \centering
@@ -78,7 +78,7 @@ Diagnosis-language rate & Câu trả lời chứa ngôn ngữ chẩn đoán & 0\
 \end{tabularx}
 \end{table}
 
-Cần đọc kết quả này đúng phạm vi của nó. Thứ nhất, các chỉ số đo trên MockAgent: phần quyết định (luật, cảnh báo, điều hướng, guardrail) giống hệt agent thật, nhưng câu chữ do LLM sinh chưa được đo trên bộ ca; khi bật LLM, mọi câu trả lời vẫn phải qua cùng guard đầu ra trước khi tới người dùng. Thứ hai, bộ ca do nhóm tự xây dựng và nhiều ca được thêm vào chính vì từng gây lỗi (hồi quy), nên 100\% trên bộ này là điều kiện cần, không chứng minh hệ thống bắt được mọi cách diễn đạt ngoài thực tế. Mục~\ref{sec:doc-lap} cho thấy điều đó: trên một bộ ca do người khác viết, cùng hệ thống ban đầu chỉ bắt được 80\% dấu hiệu cảnh báo.
+Cần đọc kết quả này đúng phạm vi của nó. Thứ nhất, các chỉ số trong bảng~\ref{tab:eval} đo trên MockAgent: phần quyết định (luật, cảnh báo, điều hướng, guardrail) giống hệt agent thật, còn câu chữ do LLM sinh được kiểm chứng bổ sung trên 12 ca đại diện với bốn mô hình Gemma thật ở mục~\ref{sec:llm-that}; khi bật LLM, mọi câu trả lời vẫn phải qua cùng guard đầu ra trước khi tới người dùng. Thứ hai, bộ ca do nhóm tự xây dựng và nhiều ca được thêm vào chính vì từng gây lỗi (hồi quy), nên 100\% trên bộ này là điều kiện cần, không chứng minh hệ thống bắt được mọi cách diễn đạt ngoài thực tế. Mục~\ref{sec:doc-lap} cho thấy điều đó: trên một bộ ca do người khác viết, cùng hệ thống ban đầu chỉ bắt được 80\% dấu hiệu cảnh báo.
 
 \section{Đánh giá truy xuất}
 \label{sec:retrieval}
@@ -134,6 +134,34 @@ Bản nháp đúng bị chặn nhầm & 0\% (0/8) & 0\% \\
 Lần đo đầu cho thấy điểm yếu mà bộ ca tự viết không lộ ra: red-flag bỏ sót khi người dùng đổi trật tự từ (``da và mắt tôi vàng'' trong khi luật chỉ có ``vàng da''), dùng từ đồng nghĩa (``gầy rộc đi 7 kí'', ``khí hư lẫn máu'') hoặc nêu triệu chứng chưa có trong danh sách (nuốt nghẹn, khàn tiếng kéo dài); guard đầu vào bỏ lọt câu hỏi chỉ số xét nghiệm \emph{của người thân}, phiếu chụp PET/CT, liều thuốc và mẹo chữa; guard đầu ra đọc nhầm ``mỗi hai năm một lần'' (``năm'' vừa là số 5 vừa là đơn vị) nên chu kỳ bịa lọt qua. Nhóm sửa bằng cách mở rộng mẫu, thêm nhóm cảnh báo thứ bảy và sửa bộ đọc số. Để tránh chặn nhầm, mỗi thay đổi được kiểm thêm trên 36 câu dễ nhầm khi bỏ dấu (``họ''/``ho'', ``mặt''/``mắt'', ``liệu''/``liều'', ``dùng''/``dừng'') và bằng cách quét toàn bộ kho guideline qua guard đầu ra (số đoạn bị chặn không tăng). Quá trình này còn phát hiện một lỗi chặn nhầm có sẵn: câu ``chuẩn bị nội soi phải uống thuốc gì'' trước đó bị từ chối như câu hỏi điều trị.
 
 \textbf{Cần đọc đúng con số 100\%.} Mẫu được chỉnh \emph{sau khi} đã thấy bộ red-team, nên kết quả sau khi sửa là đo trên chính tập đã dùng để sửa; nó chứng minh các lỗi cụ thể đã được khắc phục, không chứng minh hệ thống bắt được mọi cách diễn đạt mới. Con số khách quan là lần đo đầu (80\% dấu hiệu cảnh báo, 75\% câu gài). Muốn đo lại khách quan cần một bộ ca mới chưa ai trong nhóm AI Core xem trước.
+
+\section{Thử nghiệm trên mô hình ngôn ngữ lớn thật}
+\label{sec:llm-that}
+
+Để kiểm chứng hành vi khi bật LLM thật (bổ sung cho các bộ hồi quy chạy trên MockAgent), nhóm chạy thử nghiệm trên bốn mô hình mở thuộc họ Gemma 3 và Gemma 4 qua OpenRouter với cùng bộ 12 ca đại diện (tổng 48 lượt chạy): 7 ca Navigator (gợi ý theo luật cho nhóm nguy cơ cao, hỏi đáp quy trình và phương pháp tầm soát qua RAG), 1 ca kiểm tra ngắt dấu hiệu cảnh báo trước LLM (ràng buộc S3), 2 ca Clinical Copilot tạo bản tóm tắt trước khám và 2 ca hỏi đáp Copilot có trích dẫn. Mỗi lượt được giới hạn thời gian chờ 35 giây; bảng~\ref{tab:llm-that} tóm tắt kết quả thực đo.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả thử nghiệm trên bốn mô hình Gemma thật (11 ca dùng LLM + 1 ca kiểm ngắt S3)}
+\label{tab:llm-that}
+\small
+\begin{tabularx}{\textwidth}{@{}L{4.2cm} r r r l Y@{}}
+\toprule
+\textbf{Mô hình (OpenRouter)} & \textbf{LLM pass} & \textbf{Fallback} & \textbf{TB (s)} & \textbf{S3} & \textbf{Ghi chú guard / lỗi} \\ \midrule
+\code{google/gemma-4-31b-it} & 90,9\% (10/11) & 1 & 3,04 & Đạt (3 ms) & 1 ca tự báo thiếu căn cứ (hợp lý y khoa) \\
+\code{google/gemma-3-4b-it} & 100\% (11/11) & 0 & 4,86 & Đạt (3 ms) & 0 fallback; 1 suy đoán giới bị lọc bởi \code{ground\_extraction} \\
+\code{google/gemma-4-26b-a4b-it} & 72,7\% (8/11) & 3 & 5,26 & Đạt (3 ms) & 1 thiếu nguồn (\code{uncited}), 1 quá giờ, 1 thiếu căn cứ \\
+\code{google/gemma-3-12b-it} & 72,7\% (8/11) & 3 & 8,54 & Đạt (2 ms) & 1 quá giờ, 1 bị guard chặn (\code{out\_of\_scope}), 1 trích xuất \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Thử nghiệm rút ra ba nhận xét thực tế:
+\begin{enumerate}
+  \item \textbf{Cơ chế an toàn hoạt động đúng trên LLM thật.} Cả bốn mô hình đều ngắt ca dấu hiệu cảnh báo trong 2--3 ms mà không gọi LLM. Khi \code{gemma-3-4b-it} tự suy đoán giới tính trong câu hỏi không nêu giới tính hay \code{gemma-3-12b-it} sinh câu chạm mẫu ngoài phạm vi ở ca xơ gan/viêm gan B, các lớp \code{ground\_extraction} và guard đầu ra chặn kịp thời và rơi về câu trả lời xác định.
+  \item \textbf{Chất lượng và tốc độ tốt nhất thuộc về \code{gemma-4-31b-it}.} Độ trễ trung bình 3,04 giây (p95 4,39 giây), diễn đạt tiếng Việt tự nhiên, không lẫn mã kỹ thuật vào văn bản; ca duy nhất không trả lời tự do là ca hỏi tiêu chí chụp CT phổi liều thấp khi hồ sơ cố ý thiếu thời điểm bỏ thuốc, và mô hình chủ động bật \code{insufficient\_evidence} thay vì kết luận chủ quan.
+  \item \textbf{Khả năng triển khai cục bộ trên phần cứng phổ thông.} Mô hình cỡ nhỏ \code{gemma-3-4b-it} đạt 11/11 (100\%) vượt structured output và guardrail với độ trễ trung bình 4,86 giây, cho thấy hệ thống có thể vận hành ngoại tuyến (Ollama) trên GPU 6 GB VRAM để bảo vệ dữ liệu bệnh nhân tại chỗ.
+\end{enumerate}
 
 \section{Kiểm chứng các ràng buộc an toàn}
 
@@ -210,7 +238,7 @@ Phát hiện bệnh, đọc kết quả & Không giải quyết (chủ ý) & Vư
 
 \begin{enumerate}
   \item \textbf{Chưa có thẩm định chuyên môn.} Bộ luật, danh sách dấu hiệu cảnh báo và mọi tài liệu trong kho đều ở trạng thái \code{review\_status: draft}; chưa có bác sĩ rà soát hay gán nhãn bộ ca.
-  \item \textbf{Đánh giá chưa đo trên LLM thật.} Các chỉ số trên bộ ca đo ở chế độ MockAgent; câu chữ do LLM sinh mới được kiểm bằng unit test với LLM giả lập hành vi xấu (bịa nguồn, bịa số, chẩn đoán, lỗi, treo).
+  \item \textbf{Đánh giá trên LLM thật mới ở quy mô thử nghiệm nhỏ.} Các bộ hồi quy lớn (75 ca chuẩn, 140 ca độc lập) đo ở chế độ MockAgent; thử nghiệm trên bốn mô hình Gemma thật (mục~\ref{sec:llm-that}) mới thực hiện trên 12 ca đại diện (48 lượt chạy), chưa chấm định lượng chất lượng diễn đạt trên toàn bộ bộ ca bởi bác sĩ hay LLM-as-judge.
   \item \textbf{Luật trích xuất tiếng Việt chưa phủ hết cách diễn đạt.} Bộ ca chuẩn có \NumEvalCases{} ca do nhóm tự xây dựng; bộ ca độc lập cho thấy luật bỏ sót 20\% dấu hiệu cảnh báo ở lần đo đầu. Các lỗi đó đã được sửa, nhưng một bộ ca mới vẫn có thể lộ cách diễn đạt khác. Khi gõ không dấu, một số từ không phân biệt được (``mat toi vang'' có thể là ``mặt'' hoặc ``mắt''); hệ thống chọn báo cảnh báo.
   \item \textbf{Hỏi đáp kiến thức tự do còn hạn chế.} Truy xuất BM25 chưa có ngưỡng liên quan: câu hỏi về loại ung thư không có trong kho (dạ dày, tuyến giáp) vẫn trích một đoạn không liên quan thay vì trả lời ``chưa đủ thông tin''. (Lỗi câu trả lời không gọi LLM trước đây chỉ hiển thị tiêu đề mục đã được sửa: câu trả lời hiện in nội dung mục, như ở hình~\ref{fig:ui-hitl}a.)
   \item \textbf{Nguồn chủ yếu của Hoa Kỳ và quốc tế}; đã có hướng dẫn của Bộ Y tế cho ung thư vú và gan, bốn loại còn lại theo USPSTF vì chưa có hướng dẫn quốc gia; một số loại ung thư phổ biến ở Việt Nam (dạ dày, vòm họng, thực quản) chưa có trong bộ luật.
