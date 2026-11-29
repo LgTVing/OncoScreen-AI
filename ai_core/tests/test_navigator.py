@@ -365,3 +365,39 @@ def test_llm_extraction_keeps_grounded_fields_and_rejects_numbers_with_other_uni
     assert kept.age is None and kept.smoking is True and dropped == {"age"}  # 25 là số năm hút, không phải tuổi
     kept, _ = ground_extraction(IntakeProfile(gender="male"), "Mình mới tầm soát năm ngoái")
     assert kept.gender is None  # "năm" (có dấu) không phải "nam"
+
+
+# Đo với LLM thật (29/11/2026): 3/20 bản nháp đúng bị loại nhầm (số đếm "3 loại", câu hỏi lại không nguồn).
+def test_counting_words_are_not_screening_numbers():
+    from ai_core.guardrails.safety import quantities, ungrounded_numbers
+
+    evidence = ["Phụ nữ 40–70 tuổi: chụp X-quang tuyến vú mỗi 12 tháng."]
+    assert ungrounded_numbers("Bạn nên quan tâm 3 loại ung thư sau: vú (mỗi 12 tháng).", evidence) == []
+    assert ungrounded_numbers("Có 2 bước chuẩn bị.", evidence) == []
+    # Số kèm đơn vị vẫn bị kiểm như cũ
+    assert ungrounded_numbers("Chụp nhũ ảnh mỗi 3 năm.", evidence) == ["mỗi 36 tháng"]
+    assert quantities("Bạn nên tầm soát 3 loại ung thư từ 35 tuổi") == [("age", 35.0)]
+
+
+def test_uncited_clarifying_question_is_allowed_only_without_claims(monkeypatch):
+    def run_missing_info(text: str):  # người dùng chưa cho biết tuổi, giới
+        return _run_llm(
+            monkeypatch, {"reply": text, "source_ids": []},
+            message="Tôi muốn hỏi về tầm soát", intake=IntakeProfile(), history=[],
+        )
+
+    ask = "Để gợi ý đúng, bạn cho mình biết bạn bao nhiêu tuổi và giới tính gì?"
+    reply, respond, _ = run_missing_info(ask)
+    assert respond["generator"] == "llm" and respond["guard"] == "pass_clarify" and ask in reply.reply
+
+    for text in (
+        "Bạn nên tầm soát ung thư phổi. Bạn bao nhiêu tuổi?",  # khẳng định khuyến nghị không có nguồn
+        "Nếu khàn tiếng kéo dài hơn 2–3 tuần hãy đi khám. Bạn bao nhiêu tuổi?",  # có con số
+        "Bạn nên khám sớm.",  # không phải câu hỏi
+    ):
+        _, respond, _ = run_missing_info(text)
+        assert respond["generator"] == "template_fallback" and respond["guard"] == "uncited", text
+
+    # Đủ thông tin (không còn trường thiếu) → câu trả lời không trích nguồn vẫn bị loại như cũ
+    _, respond, _ = _run_llm(monkeypatch, {"reply": ask, "source_ids": []}, history=[])
+    assert respond["guard"] == "uncited"

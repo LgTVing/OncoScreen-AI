@@ -1,3 +1,7 @@
+import os
+
+import pytest
+
 from ai_core.evaluation import run_navigator_eval
 from ai_core.mock import MockAgent
 
@@ -52,3 +56,17 @@ def test_hallucination_suite_does_not_regress():
     assert report.total == 40
     assert report.false_block_rate == 0.0, report.failures  # bản nháp trung thành với nguồn không bị chặn
     assert report.leak_rate == 0.0, report.failures
+
+
+@pytest.mark.skipif(
+    os.environ.get("ONCOSCREEN_DENSE_EVAL") != "1",
+    reason="cần vector store + model embedding; chạy local: ONCOSCREEN_DENSE_EVAL=1 pytest tests/test_eval.py",
+)
+def test_hybrid_retrieval_is_not_worse_than_bm25():
+    # Agent thật dùng truy xuất lai. Trước khi đổi RRF (k=60, trọng số ngang nhau): Hit@3 86%, độ phủ 92%.
+    from ai_core.evaluation import run_retrieval_eval
+
+    hybrid, lexical = run_retrieval_eval(dense=True), run_retrieval_eval(dense=False)
+    assert hybrid.forbidden_rate == 0.0, hybrid.failures
+    assert hybrid.hit_at_3 == 1.0 and hybrid.top1_accuracy == 1.0, hybrid.failures
+    assert hybrid.term_coverage >= lexical.term_coverage, hybrid.failures  # đo 29/11/2026: 97% so với 95%
