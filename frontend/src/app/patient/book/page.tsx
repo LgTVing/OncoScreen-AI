@@ -7,8 +7,9 @@ import { getUser } from "@/lib/auth";
 import { anonymousConsultToken, clearConsult, saveConsult } from "@/lib/consult";
 import { errorMessage } from "@/lib/errors";
 import { cancerLabel, DEFAULT_DISCLAIMER } from "@/lib/labels";
-import { formatDate, todayISO } from "@/lib/format";
+import { addDaysISO, formatDate, todayISO } from "@/lib/format";
 import type { AppointmentOut, ConsultationOut, ServiceOut } from "@/types/api";
+import { DateInput } from "@/components/DateInput";
 import { Disclaimer } from "@/components/Disclaimer";
 import { RedFlagAlert } from "@/components/RedFlagAlert";
 import { AppointmentStatusBadge, PriorityBadge } from "@/components/StatusBadge";
@@ -16,6 +17,7 @@ import { InlineError, SkeletonList } from "@/components/ui";
 import { CalendarCheck, CalendarPlus, CheckCircle2, Info, LayoutDashboard, MessageSquare, Sparkles } from "@/components/icons";
 
 const MAX_OPEN = 3;
+const MAX_BOOKING_DAYS = 180;
 
 function BookingForm() {
   const params = useSearchParams();
@@ -94,6 +96,8 @@ function BookingForm() {
   const redFlag = consult?.last_reply?.red_flag.detected ? consult.last_reply.red_flag : null;
   const urgent = Boolean(redFlag) || hint?.priority === "urgent" || selected.includes("oncology_priority");
   const remaining = Math.max(0, MAX_OPEN - openCount);
+  const minDate = todayISO();
+  const maxDate = addDaysISO(minDate, MAX_BOOKING_DAYS);
   // Trang hiển thị cảnh báo / lý do khám do trợ lý soạn → luôn kèm lưu ý y khoa (S6)
   const disclaimer = <Disclaimer text={consult?.last_reply?.disclaimer ?? DEFAULT_DISCLAIMER} compact />;
 
@@ -107,7 +111,10 @@ function BookingForm() {
     setError("");
     if (selected.length === 0) return setError("Vui lòng chọn ít nhất một dịch vụ.");
     if (!date) return setError("Vui lòng chọn ngày mong muốn.");
-    if (date < todayISO()) return setError("Ngày mong muốn phải từ hôm nay trở đi.");
+    if (date < minDate) return setError("Ngày mong muốn phải từ hôm nay trở đi.");
+    if (date > maxDate) {
+      return setError(`Ngày mong muốn chỉ được đặt trong vòng ${MAX_BOOKING_DAYS} ngày tới (tối đa ${formatDate(maxDate)}).`);
+    }
     if (selected.length > remaining) {
       return setError(
         remaining === 0
@@ -266,18 +273,17 @@ function BookingForm() {
           <label htmlFor="book-date" className="label">
             Ngày mong muốn
           </label>
-          <input
+          <DateInput
             id="book-date"
-            type="date"
             required
-            min={todayISO()}
+            min={minDate}
+            max={maxDate}
             value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="input"
+            onChange={setDate}
             aria-describedby="book-date-hint"
           />
           <p id="book-date-hint" className="mt-1 text-xs text-slate-500">
-            Bệnh viện sẽ xác nhận ngày khám chính thức.
+            Đặt trước tối đa {MAX_BOOKING_DAYS} ngày (đến {formatDate(maxDate)}). Bệnh viện sẽ xác nhận ngày khám chính thức.
           </p>
         </div>
         <div>

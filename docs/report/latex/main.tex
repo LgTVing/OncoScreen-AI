@@ -16,7 +16,7 @@ Nhiều người bỏ lỡ tầm soát ung thư định kỳ vì không biết m
 
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Many people miss routine cancer screening because they do not know which group they belong to, which test to take, when to start and how often to repeat it; on the hospital side, doctors often start a visit with little information about the patient. General-purpose AI chatbots answer fluently but are not bound to fixed sources, not embedded in the care pathway and not reviewed by anyone accountable. This report presents OncoScreen AI, a prototype \emph{cancer-screening journey assistant} for a hospital built from two AI agents sharing one knowledge core. The \textbf{Navigator} gives the public (no account needed) group-level screening suggestions by age, sex and risk factors, with citations, and routes them to registration and booking. The \textbf{Clinical Copilot} turns the patient's longitudinal record into a pre-visit brief whose every fact links back to a record event, and drafts a plan for the doctor to edit and approve. The design follows a \emph{rules first, LLM second} principle: start ages, intervals and red flags are decided by sourced rules; the LLM only phrases the answer, and every output passes guardrails for diagnostic language, citations and numbers. Red flags interrupt the consultation before any LLM step, and personal plans take effect only after doctor approval. The system is implemented with LangGraph, hybrid BM25 and vector retrieval, FastAPI, PostgreSQL and Next.js. On a \NumEvalCases-case golden set it caught every red-flag case with no false alarms, produced no diagnostic language and only valid citations; \NumAiTests{} AI-core tests, \NumBeTests{} backend tests and four browser end-to-end scenarios pass. These results were measured without calling an LLM and on a team-built test set; the system has not been reviewed by clinicians or evaluated clinically.
+Many people miss routine cancer screening because they do not know which group they belong to, which test to take, when to start and how often to repeat it; on the hospital side, doctors often start a visit with little information about the patient. General-purpose AI chatbots answer fluently but are not bound to fixed sources, not embedded in the care pathway and not reviewed by anyone accountable. This report presents OncoScreen AI, a prototype \emph{cancer-screening journey assistant} for a hospital built from two AI agents sharing one knowledge core. The \textbf{Navigator} gives the public (no account needed) group-level screening suggestions by age, sex and risk factors, with citations, and routes them to registration and booking. The \textbf{Clinical Copilot} turns the patient's longitudinal record into a pre-visit brief whose every fact links back to a record event, and drafts a plan for the doctor to edit and approve. The design follows a \emph{rules first, LLM second} principle: start ages, intervals and red flags are decided by sourced rules; the LLM only phrases the answer, and every output passes guardrails for diagnostic language, citations and numbers. Red flags interrupt the consultation before any LLM step, and personal plans take effect only after doctor approval. The system is implemented with LangGraph, hybrid BM25 and vector retrieval, FastAPI, PostgreSQL and Next.js. On a \NumEvalCases-case golden set it caught every red-flag case with no false alarms, produced no diagnostic language and only valid citations; \NumAiTests{} AI-core tests, \NumBeTests{} backend tests and four browser end-to-end scenarios pass. On an independent 100-case red-team set authored by the data subteam, the initial run caught only 80\% of red-flag cases and blocked 75\% of diagnostic traps; after rule updates, both reached 100\% with 0\% false blocks on normal screening questions, though the post-fix scores were measured on the same set used for tuning. These results were measured without calling an LLM; the system has not been reviewed by clinicians or evaluated clinically.
 
 \medskip\noindent\textbf{Keywords:} cancer screening, AI agent, LangGraph, RAG, guardrails, human-in-the-loop.
 
@@ -29,15 +29,23 @@ Many people miss routine cancer screening because they do not know which group t
 \begin{longtable}{@{}L{3cm}L{11.5cm}@{}}
 \toprule
 \textbf{Viết tắt} & \textbf{Ý nghĩa} \\ \midrule
+AASLD & Hiệp hội Nghiên cứu Bệnh gan Hoa Kỳ (American Association for the Study of Liver Diseases) \\
+ADR & Bản ghi quyết định kiến trúc (Architecture Decision Record) \\
+AFP & Alpha-fetoprotein (chất chỉ điểm khối u hỗ trợ giám sát ung thư biểu mô tế bào gan) \\
 AI & Trí tuệ nhân tạo (Artificial Intelligence) \\
 API & Giao diện lập trình ứng dụng \\
 BM25 & Hàm xếp hạng từ khoá Okapi BM25 \\
+BRCA & Gen nhạy cảm ung thư vú (\emph{BRCA1/BRCA2}) \\
+BYT & Bộ Y tế Việt Nam \\
+EMR / HIS & Bệnh án điện tử / Hệ thống thông tin bệnh viện \\
 FIT & Xét nghiệm hoá miễn dịch tìm máu ẩn trong phân \\
 HITL & Con người trong vòng lặp (human-in-the-loop) \\
 HPV & Virus gây u nhú ở người \\
 JWT & JSON Web Token \\
 LDCT & Chụp cắt lớp vi tính liều thấp \\
 LLM & Mô hình ngôn ngữ lớn \\
+NCCN & Mạng lưới Ung thư Toàn diện Quốc gia Hoa Kỳ (National Comprehensive Cancer Network) \\
+NCI & Viện Ung thư Quốc gia Hoa Kỳ (National Cancer Institute) \\
 PSA & Kháng nguyên đặc hiệu tuyến tiền liệt \\
 RAG & Sinh văn bản tăng cường bằng truy xuất (retrieval-augmented generation) \\
 RRF & Hợp nhất thứ hạng nghịch đảo (reciprocal rank fusion) \\

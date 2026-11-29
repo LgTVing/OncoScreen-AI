@@ -36,9 +36,12 @@ export function RedFlagAlert({
       {result.flags.length > 0 && (
         <ul className="space-y-2">
           {result.flags.map((f) => (
-            <li key={f.code} className="flex flex-col gap-2 rounded-lg border border-red-100 bg-white p-3 text-sm sm:flex-row sm:items-start">
+            <li
+              key={f.code}
+              className="flex flex-col gap-2.5 rounded-lg border border-red-100 bg-white p-3 text-sm sm:flex-row sm:items-center"
+            >
               <span
-                className={`badge shrink-0 self-start ${
+                className={`badge shrink-0 self-start sm:self-center ${
                   f.severity === "urgent" ? "bg-red-600 text-white" : "bg-amber-100 text-amber-900"
                 }`}
               >
@@ -55,20 +58,20 @@ export function RedFlagAlert({
       )}
 
       {(action || showEmergency) && (
-        <div className="flex flex-col gap-3 border-t border-red-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-red-100 pt-3">
           {showEmergency && (
-            <p className="flex items-start gap-2 text-sm font-medium text-red-900">
-              <Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>
+            <div className="flex w-full items-start gap-2 rounded-lg border border-red-200/80 bg-white/80 px-3 py-2.5 text-sm font-medium leading-relaxed text-red-900">
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+              <p className="min-w-0 flex-1">
                 Nếu triệu chứng nặng lên đột ngột, hãy gọi cấp cứu{" "}
                 <a href="tel:115" className="font-bold underline underline-offset-2">
                   115
                 </a>{" "}
                 hoặc đến cơ sở y tế gần nhất.
-              </span>
-            </p>
+              </p>
+            </div>
           )}
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="w-full">{action}</div>}
         </div>
       )}
     </section>

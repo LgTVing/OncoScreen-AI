@@ -165,12 +165,12 @@ export function ResultPanel({
                 Đặt lịch ưu tiên
               </Link>
             ) : (
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Link href={`/register?consult=${encodeURIComponent(consultId)}`} className="btn-danger w-full sm:w-auto">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={`/register?consult=${encodeURIComponent(consultId)}`} className="btn-danger flex-1 whitespace-nowrap px-3">
                   <CalendarPlus className="h-4 w-4" aria-hidden="true" />
                   Tạo tài khoản, đặt lịch ưu tiên
                 </Link>
-                <Link href={`/login?consult=${encodeURIComponent(consultId)}`} className="btn-secondary w-full sm:w-auto">
+                <Link href={`/login?consult=${encodeURIComponent(consultId)}`} className="btn-secondary flex-1 whitespace-nowrap px-3">
                   <LogIn className="h-4 w-4" aria-hidden="true" />
                   Đã có tài khoản
                 </Link>

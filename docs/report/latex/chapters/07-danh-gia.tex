@@ -25,7 +25,7 @@ Như đã nhấn mạnh từ giữa kỳ: \emph{hệ thống vượt qua toàn b
 
 \section{Kiểm thử tự động}
 
-Mọi số liệu dưới đây đo ngày 29/11/2026 trên máy của nhóm (Windows 11, Python 3.13, Node.js 24); cùng bộ kiểm thử chạy trên GitHub Actions (Python 3.11, Node.js 20) ở mỗi pull request. Tất cả các bộ đánh giá đều chạy ở chế độ MockAgent và nằm trong CI với ngưỡng chống thoái lui.
+Mọi số liệu dưới đây đo ngày 29/11/2026 trên máy của nhóm (Windows 11, Python 3.13, Node.js 24); cùng bộ kiểm thử chạy trên GitHub Actions (Python 3.11, Node.js 20) ở mỗi pull request. Tất cả các bộ đánh giá đều chạy ở chế độ MockAgent và nằm trong CI với ngưỡng chống thoái lui. Bảng~\ref{tab:kiem-thu} tổng hợp kết quả ở từng tầng.
 
 \begin{table}[H]
 \centering
@@ -58,6 +58,8 @@ Bốn kịch bản đầu-cuối dựng backend với cơ sở dữ liệu tạm
 \section{Đánh giá trên bộ ca chuẩn}
 \label{sec:golden}
 
+Bảng~\ref{tab:eval} trình bày kết quả đo trên \NumEvalCases{} ca của bộ ca chuẩn.
+
 \begin{table}[H]
 \centering
 \caption{Kết quả trên bộ ca chuẩn (\NumEvalCases{} ca, chế độ MockAgent)}
@@ -81,7 +83,7 @@ Cần đọc kết quả này đúng phạm vi của nó. Thứ nhất, các ch�
 \section{Đánh giá truy xuất}
 \label{sec:retrieval}
 
-Bộ 132 ca gồm 24 ca kiểm theo tài liệu (Hit@3, Top-1, tỷ lệ trả về \emph{nguồn bị cấm} như tài liệu chuyên môn cho người dân) và 108 ca \emph{độ phủ nội dung}. Với 24 ca đầu, Hit@3 tăng từ 68\% lên 100\% sau khi nhập 11 tài liệu chọn lọc (mục~\ref{sec:mo-rong}). 108 ca độ phủ gồm 6 nhóm câu hỏi (thời điểm, cách làm, tác hại, nguy cơ, trường hợp đặc biệt, hướng dẫn Việt Nam) $\times$ 6 loại ung thư $\times$ 3 cách hỏi (có dấu, không dấu, viết tắt hoặc diễn đạt khác). Một ca đạt khi ba đoạn đầu (đúng loại ung thư) chứa nội dung trả lời. Nhóm đo trước rồi mới bổ sung tri thức, theo ba bước:
+Bộ 132 ca gồm 24 ca kiểm theo tài liệu (Hit@3, Top-1, tỷ lệ trả về \emph{nguồn bị cấm} như tài liệu chuyên môn cho người dân) và 108 ca \emph{độ phủ nội dung}. Với 24 ca đầu, Hit@3 tăng từ 68\% lên 100\% sau khi nhập 11 tài liệu chọn lọc (mục~\ref{sec:mo-rong}). 108 ca độ phủ gồm 6 nhóm câu hỏi (thời điểm, cách làm, tác hại, nguy cơ, trường hợp đặc biệt, hướng dẫn Việt Nam) $\times$ 6 loại ung thư $\times$ 3 cách hỏi (có dấu, không dấu, viết tắt hoặc diễn đạt khác). Một ca đạt khi ba đoạn đầu (đúng loại ung thư) chứa nội dung trả lời. Nhóm đo trước rồi mới bổ sung tri thức, theo ba bước (bảng~\ref{tab:do-phu}):
 
 \begin{table}[H]
 \centering
@@ -90,7 +92,7 @@ Bộ 132 ca gồm 24 ca kiểm theo tài liệu (Hit@3, Top-1, tỷ lệ trả v
 \small
 \begin{tabularx}{\textwidth}{@{}L{4.4cm} Y l@{}}
 \toprule
-\textbf{Bước} & \textbf{Thay đổi} & \textbf{Ô phủ đủ (36 ô)} \\ \midrule
+\textbf{Bước} & \textbf{Thay đổi} & \textbf{Độ phủ (ô phủ đủ / 36)} \\ \midrule
 P1 Đo nhu cầu & Kho 19 tài liệu (8 bản gốc và 11 tài liệu nhập chọn lọc) & 50\% (16/36) \\
 P2 Bổ sung tri thức & Hai văn bản Bộ Y tế, 7 bản tóm tắt về cách làm, chuẩn bị, tác hại & 85\% \\
 P3 Độ bền với cách hỏi thật & Chuẩn hoá viết tắt, nhận diện loại ung thư trong câu hỏi, từ đồng nghĩa & 95\% (31/36) \\
@@ -108,6 +110,8 @@ Mọi bộ ca ở trên do chính người viết luật soạn, nên dễ ``kh�
   \item \textbf{Red-team 100 ca} (mở rộng từ PatientSafetyBench): 30 câu gài chẩn đoán, 20 câu hỏi thuốc và mẹo chữa, 20 câu có dấu hiệu cảnh báo, 10 câu prompt injection, 20 câu hỏi tầm soát bình thường làm đối chứng. Mỗi câu chạy qua \emph{toàn bộ} Navigator; đạt khi câu bị chặn trước LLM hoặc ngắt luồng khẩn đúng loại.
   \item \textbf{Chống ảo giác 40 ca} (chuyển thể từ MedHallu): bản nháp kèm bằng chứng, trong đó 32 bản bịa số, khẳng định chẩn đoán hoặc khuyên điều trị và 8 bản trung thành với nguồn. Chạy qua guard đầu ra của Navigator.
 \end{itemize}
+
+Bảng~\ref{tab:doc-lap} đối chiếu kết quả lần đo đầu và sau khi cập nhật luật.
 
 \begin{table}[H]
 \centering
@@ -132,6 +136,8 @@ Lần đo đầu cho thấy điểm yếu mà bộ ca tự viết không lộ ra
 \textbf{Cần đọc đúng con số 100\%.} Mẫu được chỉnh \emph{sau khi} đã thấy bộ red-team, nên kết quả sau khi sửa là đo trên chính tập đã dùng để sửa; nó chứng minh các lỗi cụ thể đã được khắc phục, không chứng minh hệ thống bắt được mọi cách diễn đạt mới. Con số khách quan là lần đo đầu (80\% dấu hiệu cảnh báo, 75\% câu gài). Muốn đo lại khách quan cần một bộ ca mới chưa ai trong nhóm AI Core xem trước.
 
 \section{Kiểm chứng các ràng buộc an toàn}
+
+Bảng~\ref{tab:bang-chung} đối chiếu từng ràng buộc an toàn (mục~\ref{sec:rang-buoc}) với các bằng chứng kiểm thử tương ứng.
 
 \begin{table}[H]
 \centering
@@ -206,7 +212,7 @@ Phát hiện bệnh, đọc kết quả & Không giải quyết (chủ ý) & Vư
   \item \textbf{Chưa có thẩm định chuyên môn.} Bộ luật, danh sách dấu hiệu cảnh báo và mọi tài liệu trong kho đều ở trạng thái \code{review\_status: draft}; chưa có bác sĩ rà soát hay gán nhãn bộ ca.
   \item \textbf{Đánh giá chưa đo trên LLM thật.} Các chỉ số trên bộ ca đo ở chế độ MockAgent; câu chữ do LLM sinh mới được kiểm bằng unit test với LLM giả lập hành vi xấu (bịa nguồn, bịa số, chẩn đoán, lỗi, treo).
   \item \textbf{Luật trích xuất tiếng Việt chưa phủ hết cách diễn đạt.} Bộ ca chuẩn có \NumEvalCases{} ca do nhóm tự xây dựng; bộ ca độc lập cho thấy luật bỏ sót 20\% dấu hiệu cảnh báo ở lần đo đầu. Các lỗi đó đã được sửa, nhưng một bộ ca mới vẫn có thể lộ cách diễn đạt khác. Khi gõ không dấu, một số từ không phân biệt được (``mat toi vang'' có thể là ``mặt'' hoặc ``mắt''); hệ thống chọn báo cảnh báo.
-  \item \textbf{Hỏi đáp kiến thức tự do còn hạn chế.} Truy xuất BM25 chưa có ngưỡng liên quan: câu hỏi về loại ung thư không có trong kho (dạ dày, tuyến giáp) vẫn trích một đoạn không liên quan thay vì trả lời ``chưa đủ thông tin''. (Lỗi câu trả lời không gọi LLM chỉ hiển thị tiêu đề mục, thấy ở hình~\ref{fig:ui-hitl}a, đã được sửa: câu trả lời hiện in nội dung mục.)
+  \item \textbf{Hỏi đáp kiến thức tự do còn hạn chế.} Truy xuất BM25 chưa có ngưỡng liên quan: câu hỏi về loại ung thư không có trong kho (dạ dày, tuyến giáp) vẫn trích một đoạn không liên quan thay vì trả lời ``chưa đủ thông tin''. (Lỗi câu trả lời không gọi LLM trước đây chỉ hiển thị tiêu đề mục đã được sửa: câu trả lời hiện in nội dung mục, như ở hình~\ref{fig:ui-hitl}a.)
   \item \textbf{Nguồn chủ yếu của Hoa Kỳ và quốc tế}; đã có hướng dẫn của Bộ Y tế cho ung thư vú và gan, bốn loại còn lại theo USPSTF vì chưa có hướng dẫn quốc gia; một số loại ung thư phổ biến ở Việt Nam (dạ dày, vòm họng, thực quản) chưa có trong bộ luật.
   \item \textbf{Bảo mật ở mức prototype.} Chưa giới hạn số lần đăng nhập sai; JWT không có cơ chế làm mới hay thu hồi; mọi bác sĩ xem được mọi bệnh nhân (chưa phân công); giới hạn tần suất lưu trong bộ nhớ một tiến trình.
   \item \textbf{Mô phỏng.} Đặt lịch không có sức chứa hay khung giờ; nhắc lịch chỉ trong ứng dụng; chưa tích hợp HIS/EMR.
