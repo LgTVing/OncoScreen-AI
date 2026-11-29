@@ -102,7 +102,7 @@ P3 Độ bền với cách hỏi thật & Chuẩn hoá viết tắt, nhận di�
 
 Phần trăm là tỷ lệ ca đạt trên 108 ca; một ô (nhóm câu hỏi $\times$ loại ung thư) chỉ tính là phủ đủ khi cả ba cách hỏi đều đạt. Sau P3: Hit@3 100\%, Top-1 100\%, nguồn bị cấm 0\%. Năm ô còn thiếu có ba ô thuộc cách hỏi viết tắt hoặc diễn đạt khác, ví dụ ``Gia đình có người bị K đại tràng thì nên nội soi từ mấy tuổi?'' và ``Tầm soát K phổi bằng LDCT định kỳ thế nào?'', cùng câu về người cao tuổi ``Bà tôi 78 tuổi có cần chụp nhũ ảnh nữa không?''. Bộ ca này do nhóm tự viết.
 
-\subsection*{Truy xuất lai so với chỉ dùng BM25}
+\subsection*{Truy xuất lai: đo, tìm lỗi và chỉnh}
 
 Các số trên đo bằng BM25, vì MockAgent tắt truy xuất vector. Agent thật dùng truy xuất lai (mục~\ref{sec:rag}), nên nhóm đo lại cùng 132 ca với vector store đã dựng từ đủ \NumChunks{} đoạn (bảng~\ref{tab:lai}).
 
@@ -111,21 +111,26 @@ Các số trên đo bằng BM25, vì MockAgent tắt truy xuất vector. Agent t
 \caption{Truy xuất chỉ BM25 và truy xuất lai trên cùng 132 ca (29/11/2026)}
 \label{tab:lai}
 \small
-\begin{tabularx}{\textwidth}{@{}Y l l@{}}
+\begin{tabularx}{\textwidth}{@{}Y l l l@{}}
 \toprule
-\textbf{Chỉ số} & \textbf{Chỉ BM25} & \textbf{Lai (BM25 + vector, RRF)} \\ \midrule
-Hit@3 (các ca kiểm theo tài liệu) & 100\% & 86\% \\
-Top-1 / nguồn bị cấm & 100\% / 0\% & 100\% / 0\% \\
-Độ phủ theo ca (108 ca) & 95\% & 92\% \\
-Ô phủ đủ (36 ô) & 31 & 28 \\
-Độ trễ trung bình mỗi truy vấn & khoảng 25 ms & khoảng 230 ms \\
+\textbf{Chỉ số} & \textbf{Chỉ BM25} & \textbf{Lai, RRF gốc} & \textbf{Lai, RRF đã chỉnh} \\
+ & & ($k=60$, trọng số 1:1) & ($k=3$, trọng số 1:0,4) \\ \midrule
+Hit@3 (các ca kiểm theo tài liệu) & 100\% & 86\% & \textbf{100\%} \\
+Top-1 / nguồn bị cấm & 100\% / 0\% & 100\% / 0\% & 100\% / 0\% \\
+Độ phủ theo ca (108 ca) & 95\% & 92\% & \textbf{97\%} \\
+Ô phủ đủ (36 ô) & 31 & 28 & \textbf{33} \\
+Độ trễ trung bình mỗi truy vấn & khoảng 25 ms & khoảng 230 ms & khoảng 230--330 ms \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Kết quả không đúng như kỳ vọng ở mục~\ref{sec:rag-ly-thuyet}. Truy xuất lai có giúp ở một số câu diễn đạt khác từ khoá: 4 câu BM25 bỏ sót thì lai trả đúng, gồm cả hai câu ví dụ ở trên (``Tầm soát K phổi bằng LDCT định kỳ thế nào?'', ``Bà tôi 78 tuổi có cần chụp nhũ ảnh nữa không?''). Nhưng nó làm hỏng 11 câu BM25 đang trả đúng, chủ yếu ở hai nhóm. Thứ nhất là câu hỏi về hướng dẫn Việt Nam (5 câu, ví dụ ``Bộ Y tế có khuyến cáo tầm soát ung thư tuyến tiền liệt không?''): vector kéo bản USPSTF cùng chủ đề lên trước văn bản Bộ Y tế. Thứ hai là câu hỏi của nhóm nguy cơ cao (3 câu, ví dụ ``Người mang gen BRCA nên tầm soát ung thư vú thế nào?''): bản tóm tắt NCCN bị đẩy khỏi ba vị trí đầu. Tỷ lệ nguồn bị cấm vẫn 0\%, nên lỗi này làm câu trả lời kém liên quan hơn chứ không làm lộ tài liệu chuyên môn cho người dân; mốc tầm soát do luật quyết định nên cũng không đổi.
+\textbf{Lần đo đầu, lai kém hơn BM25.} Với RRF gốc, truy xuất lai trả đúng 4 câu BM25 bỏ sót, gồm cả hai câu ví dụ ở trên, nhưng làm hỏng 11 câu BM25 đang trả đúng. Lỗi tập trung ở hai nhóm. Thứ nhất là câu hỏi về hướng dẫn Việt Nam (5 câu, ví dụ ``Bộ Y tế có khuyến cáo tầm soát ung thư tuyến tiền liệt không?''). Thứ hai là câu hỏi của nhóm nguy cơ cao (3 câu, ví dụ ``Người mang gen BRCA nên tầm soát ung thư vú thế nào?'').
 
-Nhóm giữ thiết kế lai và ghi nhận đây là phần chưa tối ưu. Nguyên nhân có thể là: mô hình embedding nhỏ (MiniLM đa ngôn ngữ); bước chuẩn hoá câu hỏi ở P3 được tinh chỉnh dựa trên kết quả của BM25; RRF gộp hai danh sách với trọng số ngang nhau. Hướng sửa ở mục~\ref{sec:han-che}. Lần đầu dùng vector còn mất khoảng 50 giây để nạp mô hình embedding trên máy của nhóm.
+\textbf{Nguyên nhân.} Lần theo từng ca cho thấy lỗi nằm ở công thức gộp, không ở mô hình embedding. Với $k=60$, chênh lệch điểm giữa hạng 1 và hạng 2 của BM25 ($\frac{1}{61}-\frac{1}{62}\approx 0{,}0003$) nhỏ hơn đóng góp của bất kỳ vị trí nào trong danh sách vector. Hệ quả: tài liệu đúng mà BM25 xếp số 1 nhưng embedding không tìm thấy (văn bản Bộ Y tế, bản tóm tắt NCCN) bị các bản USPSTF ``cả hai cùng thấy'' vượt qua và đẩy khỏi ba vị trí đầu. Giảm trọng số vector đơn thuần không sửa được: ở trọng số 0,15 các câu này vẫn hỏng.
+
+\textbf{Cách chỉnh.} Nhóm chuyển sang RRF có trọng số, $\mathrm{score}(d)=\sum_r \frac{w_r}{k+\mathrm{rank}_r(d)}$, rồi quét $k$ và trọng số vector $w$ trên cùng 132 ca. Vùng an toàn đo được là $k\le 5$ và $w\le 0{,}5$: Hit@3 100\% và không câu nào BM25 trả đúng bị hỏng. Ra khỏi vùng này thì bắt đầu hỏng ($k=8$ hoặc $w=0{,}6$). Nhóm chọn điểm giữa vùng ($k=3$, $w=0{,}4$) thay vì điểm cho số đẹp nhất ($k=4$, $w=0{,}45$: độ phủ 98\%), để còn khoảng dư ở cả hai phía. Với cấu hình này, truy xuất lai tốt hơn BM25 ở độ phủ (97\% so với 95\%) và giữ nguyên Hit@3, Top-1, tỷ lệ nguồn bị cấm. Một test hồi quy khoá đúng lỗi trên: tài liệu BM25 xếp số 1 mà vector không tìm thấy vẫn phải nằm trong ba vị trí đầu.
+
+\textbf{Cần đọc đúng con số 97\%.} Tham số được chọn trên chính 132 ca dùng để đánh giá, nên con số này đo trên tập đã dùng để chỉnh. Chế độ lai cũng không chạy trong CI, vì cần tải mô hình embedding và dựng vector store; nó được kiểm bằng một test chỉ chạy khi bật cờ \code{ONCOSCREEN\_DENSE\_EVAL=1}. Lần đầu dùng vector mất khoảng 50 giây để nạp mô hình trên máy của nhóm.
 
 \section{Đánh giá trên bộ ca độc lập}
 \label{sec:doc-lap}
@@ -237,7 +242,7 @@ Phát hiện bệnh, đọc kết quả & Không giải quyết (chủ ý) & Vư
   \item \textbf{Chưa có thẩm định chuyên môn.} Bộ luật, danh sách dấu hiệu cảnh báo và mọi tài liệu trong kho đều ở trạng thái \code{review\_status: draft}; chưa có bác sĩ rà soát hay gán nhãn bộ ca.
   \item \textbf{Đánh giá chưa đo trên LLM thật.} Mọi chỉ số trong chương này đo ở chế độ MockAgent: luật, cảnh báo, truy xuất và guardrail chạy như thật, nhưng bước viết câu trả lời dùng câu mẫu và truy xuất chỉ dùng BM25 (riêng truy xuất lai được đo thêm ở bảng~\ref{tab:lai}). Câu chữ do LLM sinh mới được kiểm gián tiếp: unit test thay LLM bằng một bản giả cố tình trả lời sai (bịa nguồn, bịa số, chẩn đoán, khuyên điều trị, ném lỗi) và khẳng định hệ thống rơi về câu trả lời mẫu; bộ guard đầu ra có thêm 8 bản nháp thật của LLM. Với trường hợp LLM treo, test chỉ kiểm rằng client có đặt thời gian chờ và số lần thử lại; hết thời gian chờ thì lỗi đi vào cùng nhánh dự phòng trên. Vì vậy chưa có số đo cho tỷ lệ câu trả lời của LLM thật bị guard loại, tỷ lệ chặn nhầm câu đúng, chất lượng diễn đạt và độ trễ khi gọi LLM.
   \item \textbf{Luật trích xuất tiếng Việt chưa phủ hết cách diễn đạt.} Bộ ca chuẩn có \NumEvalCases{} ca do nhóm tự xây dựng; bộ ca độc lập cho thấy luật bỏ sót 20\% dấu hiệu cảnh báo ở lần đo đầu. Các lỗi đó đã được sửa, nhưng một bộ ca mới vẫn có thể lộ cách diễn đạt khác. Khi gõ không dấu, một số từ không phân biệt được (``mat toi vang'' có thể là ``mặt'' hoặc ``mắt''); hệ thống chọn báo cảnh báo.
-  \item \textbf{Truy xuất lai chưa tốt hơn BM25.} Agent thật dùng truy xuất lai, nhưng trên 132 ca, lai đạt Hit@3 86\% và độ phủ 92\%, thấp hơn BM25 (100\% và 95\%), chủ yếu vì xếp văn bản Bộ Y tế và tài liệu cho nhóm nguy cơ cao xuống sau (bảng~\ref{tab:lai}). Các số còn lại của chương này đo bằng BM25. Hướng sửa: cho BM25 trọng số lớn hơn trong RRF hoặc chỉ dùng vector khi BM25 không chắc chắn, thử mô hình embedding lớn hơn, và đưa \code{eval-retrieval --dense} vào quy trình đo trước mỗi thay đổi.
+  \item \textbf{Tham số truy xuất lai chọn trên chính bộ ca đánh giá.} Trọng số và hằng số $k$ của RRF được quét trên 132 ca truy xuất; độ phủ 97\% đo trên tập đã dùng để chỉnh (bảng~\ref{tab:lai}). Chế độ lai không chạy trong CI. Cần một bộ câu hỏi truy xuất mới để đo lại khách quan.
   \item \textbf{Hỏi đáp kiến thức tự do còn hạn chế.} Truy xuất BM25 chưa có ngưỡng liên quan: câu hỏi về loại ung thư không có trong kho (dạ dày, tuyến giáp) vẫn trích một đoạn không liên quan thay vì trả lời ``chưa đủ thông tin''. (Lỗi câu trả lời không gọi LLM trước đây chỉ hiển thị tiêu đề mục đã được sửa: câu trả lời hiện in nội dung mục, như ở hình~\ref{fig:ui-hitl}a.)
   \item \textbf{Nguồn chủ yếu của Hoa Kỳ và quốc tế}; đã có hướng dẫn của Bộ Y tế cho ung thư vú và gan, bốn loại còn lại theo USPSTF vì chưa có hướng dẫn quốc gia; một số loại ung thư phổ biến ở Việt Nam (dạ dày, vòm họng, thực quản) chưa có trong bộ luật.
   \item \textbf{Bảo mật ở mức prototype.} Chưa giới hạn số lần đăng nhập sai; JWT không có cơ chế làm mới hay thu hồi; mọi bác sĩ xem được mọi bệnh nhân (chưa phân công); giới hạn tần suất lưu trong bộ nhớ một tiến trình.

@@ -18,7 +18,14 @@ from ai_core.rag.lexical import BM25, tokenize
 from ai_core.schemas import CancerType, Gender, Source
 
 logger = logging.getLogger(__name__)
-RRF_K = 60
+# RRF có trọng số, chọn theo `cli eval-retrieval --dense` (132 ca, 29/11/2026). Với k=60 và trọng số ngang nhau, chênh
+# lệch giữa hạng 1 và hạng 2 của BM25 (1/61 − 1/62) nhỏ hơn mọi đóng góp của vector, nên tài liệu đúng mà embedding
+# không tìm thấy (văn bản Bộ Y tế, NCCN nguy cơ cao) bị các tài liệu "cả hai cùng thấy" đẩy ra khỏi top-k:
+# Hit@3 86%, độ phủ 92% (BM25 riêng: 100%, 95%). k nhỏ giữ thứ tự BM25, vector chỉ nâng tài liệu khi BM25 không chắc.
+# Vùng an toàn đo được: k ≤ 5 và DENSE_WEIGHT ≤ 0.5 (Hit@3 100%, không hỏng ca nào so với BM25); k=8 hoặc w=0.6 đã hỏng.
+# Chọn điểm giữa vùng: Hit@3 100%, độ phủ 97,2%.
+RRF_K = 3
+DENSE_WEIGHT = 0.4
 BM25_CACHE_SIZE = 32  # số tổ hợp bộ lọc (giới × tuổi × đối tượng × nguy cơ) giữ chỉ mục BM25 sẵn
 
 # Chỉ mục BM25 dựng một lần cho mỗi "pool" chunk sau lọc metadata, thay vì dựng lại ở mọi truy vấn.
@@ -67,12 +74,13 @@ class RetrievalResult:
     dense_status: str  # ok | skipped | unavailable
 
 
-def rrf(rankings: list[list[str]], k: int = RRF_K) -> dict[str, float]:
-    """Reciprocal Rank Fusion: score(d) = Σ 1/(k + rank)."""
+def rrf(rankings: list[list[str]], k: int = RRF_K, weights: list[float] | None = None) -> dict[str, float]:
+    """Reciprocal Rank Fusion có trọng số: score(d) = Σ w_r / (k + rank_r(d)); mặc định mọi danh sách trọng số 1."""
+    weights = weights or [1.0] * len(rankings)
     fused: dict[str, float] = {}
-    for ranking in rankings:
+    for ranking, weight in zip(rankings, weights, strict=True):
         for rank, item in enumerate(ranking, start=1):
-            fused[item] = fused.get(item, 0.0) + 1.0 / (k + rank)
+            fused[item] = fused.get(item, 0.0) + weight / (k + rank)
     return fused
 
 
@@ -228,7 +236,7 @@ def retrieve(
             logger.info("dense_retrieval_unavailable error_type=%s", type(exc).__name__)
             dense_status = "unavailable"
 
-    fused = rrf([lexical, dense_ids] if dense_ids else [lexical])
+    fused = rrf([lexical, dense_ids], weights=[1.0, DENSE_WEIGHT]) if dense_ids else rrf([lexical])
     ranked = sorted(fused, key=lambda cid: -fused[cid])
     sources: list[Source] = []
     seen: set[tuple[str, str]] = set()

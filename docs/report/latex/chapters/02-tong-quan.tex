@@ -42,8 +42,8 @@ Một \emph{AI agent} ở đây là chương trình phối hợp nhiều bước
 RAG~\cite{lewis2020rag} truy xuất các đoạn tài liệu liên quan rồi mới sinh câu trả lời dựa trên các đoạn đó, giúp câu trả lời bám nguồn và trích dẫn được. Đề tài dùng truy xuất lai:
 \begin{itemize}
   \item \textbf{BM25}~\cite{robertson2009bm25}: xếp hạng theo từ khoá, mạnh với thuật ngữ chính xác như ``nhũ ảnh'', ``LDCT'', không cần mô hình.
-  \item \textbf{Truy xuất vector (dense)}: biểu diễn câu hỏi và đoạn văn bằng embedding đa ngôn ngữ~\cite{reimers2019sbert,reimers2020multilingual}, được kỳ vọng bắt được câu hỏi diễn đạt khác từ khoá. Kết quả đo trên hệ thống của nhóm (mục~\ref{sec:retrieval}) cho thấy kỳ vọng này chỉ đạt một phần.
-  \item \textbf{Reciprocal Rank Fusion (RRF)}~\cite{cormack2009rrf}: gộp hai danh sách xếp hạng theo công thức $\mathrm{score}(d) = \sum_{r} \frac{1}{k + \mathrm{rank}_r(d)}$ với $k = 60$, không cần chuẩn hoá điểm giữa hai phương pháp.
+  \item \textbf{Truy xuất vector (dense)}: biểu diễn câu hỏi và đoạn văn bằng embedding đa ngôn ngữ~\cite{reimers2019sbert,reimers2020multilingual}, bắt được câu hỏi diễn đạt khác từ khoá.
+  \item \textbf{Reciprocal Rank Fusion (RRF)}~\cite{cormack2009rrf}: gộp hai danh sách xếp hạng theo công thức $\mathrm{score}(d) = \sum_{r} \frac{1}{k + \mathrm{rank}_r(d)}$ với $k = 60$ là giá trị thường dùng, không cần chuẩn hoá điểm giữa hai phương pháp. Đề tài dùng biến thể có trọng số với $k$ nhỏ hơn, chọn bằng số đo (mục~\ref{sec:retrieval}).
 \end{itemize}
 
 \section{Guardrail và human-in-the-loop}
