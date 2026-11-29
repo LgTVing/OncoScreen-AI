@@ -122,7 +122,7 @@ Tin nhắn ──►  out-of-scope · injection · RED-FLAG ──►  luật t�
     Bản sửa vô tình bỏ được một chặn nhầm cũ: "nội soi cần uống thuốc gì trước" trước đây bị từ chối.
     **Hạn chế:** pattern được chỉnh khi đã thấy bộ red-team, nên 100% là đo trên tập đã dùng để sửa; cần bộ ca mới chưa thấy.
   - CI (`tests/test_eval.py`) giữ các mức trên làm **sàn chống thoái lui**.
-- Unit test: 240 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 49 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
+- Unit test: 240 test AI Core (luật, RAG + lọc metadata, guardrail vào/ra, fallback khi LLM bịa nguồn/bịa số/chẩn đoán/khuyên điều trị/lỗi/treo, CLI) + 50 test backend (hành trình đầy đủ, phân quyền, HITL, máy trạng thái lịch hẹn/lần khám, audit, nâng ưu tiên khi red-flag xuất hiện sau đặt lịch, rate limit, scheduler, metrics).
 - E2E: `cd frontend && npm run e2e` — 4 kịch bản demo qua trình duyệt headless (MockAgent), kiểm cả quy tắc hiển thị S1/S3/S4/S6.
 
 ## 8. Bảo mật & quyền riêng tư

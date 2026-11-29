@@ -231,14 +231,14 @@ Nguồn: Bộ Y tế (QĐ 3898/QĐ-BYT, QĐ 3129/QĐ-BYT) cho vú và gan; USPST
 | RAG lai | Guardrail |
 |---|---|
 | Chia đoạn theo mục guideline, có header ngữ cảnh | **Vào:** yêu cầu chẩn đoán, đọc kết quả, điều trị, prompt injection |
-| Lọc giới, tuổi, loại ung thư *trước* khi tìm | **Ra:** ngôn ngữ chẩn đoán, trích dẫn ngoài danh sách, **con số không có trong nguồn** |
+| Lọc *trước* khi tìm: **đối tượng đọc** (người dân không thấy tài liệu chuyên môn), giới, tuổi, loại ung thư | **Ra:** ngôn ngữ chẩn đoán, trích dẫn ngoài danh sách, **con số không có trong nguồn** |
 | BM25 bỏ dấu + bigram ⊕ vector đa ngôn ngữ, gộp bằng RRF | **HITL:** kế hoạch bác sĩ sửa vẫn phải có nguồn thật |
 | Chưa có vector store → tự hạ về BM25 | Vi phạm → câu trả lời xác định, trace ghi lý do |
 
 **Gợi ý hình ảnh:** sơ đồ phễu 3 lớp: Vào → Xử lý → Ra; mỗi lớp một màu.
 
 **Lời thuyết trình**
-> Không cơ chế nào loại bỏ hoàn toàn việc LLM bịa, nên nhóm chặn ở nhiều lớp. RAG lai tìm đúng đoạn guideline. Ở đầu ra, câu trả lời của LLM chỉ được trích những nguồn đã truy xuất, và mọi con số, kể cả số viết bằng chữ như "mười một tháng", phải có trong nguồn. Vi phạm bất kỳ lớp nào thì người dùng nhận câu trả lời dựng từ luật, không nhận nội dung chưa kiểm.
+> Không cơ chế nào loại bỏ hoàn toàn việc LLM bịa, nên nhóm chặn ở nhiều lớp. RAG lai tìm đúng đoạn guideline, và lọc theo đối tượng đọc ngay từ đầu: Navigator chỉ tìm trong tài liệu viết cho người dân, còn tài liệu chuyên môn tiếng Anh chỉ dành cho Copilot của bác sĩ. Ở đầu ra, câu trả lời của LLM chỉ được trích những nguồn đã truy xuất, và mọi con số, kể cả số viết bằng chữ như "mười một tháng", phải có trong nguồn. Vi phạm bất kỳ lớp nào thì người dùng nhận câu trả lời dựng từ luật, không nhận nội dung chưa kiểm.
 
 ---
 
@@ -371,7 +371,7 @@ Nguồn: Bộ Y tế (QĐ 3898/QĐ-BYT, QĐ 3129/QĐ-BYT) cho vú và gan; USPST
 | Tầng | Công cụ | Số lượng | Kết quả |
 |---|---|---|---|
 | Unit AI Core | pytest | 240 | ✅ đạt toàn bộ |
-| Backend | pytest + SQLite | 49 | ✅ đạt toàn bộ |
+| Backend | pytest + SQLite | 50 | ✅ đạt toàn bộ |
 | Golden set | CLI `eval` | 75 ca | ✅ 75/75 |
 | Truy xuất | CLI `eval-retrieval` | 132 ca | ✅ Hit@3 100%, độ phủ 95% |
 | Bộ ca độc lập (nhóm dữ liệu soạn) | CLI `eval-redteam`, `eval-hallucination` | 140 ca | lần đầu 80% cảnh báo → sửa → 100% |
