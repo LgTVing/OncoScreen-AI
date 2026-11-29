@@ -27,6 +27,7 @@ from ai_core.guardrails.safety import (
     generated_text_problem,
     is_out_of_scope_request,
     looks_like_prompt_injection,
+    quantities,
     unsafe_output,
 )
 from ai_core.observability import new_trace_id, traced
@@ -190,6 +191,21 @@ def ground_extraction(extracted: IntakeProfile, message: str) -> tuple[IntakePro
     if data.get("hepatitis_b_or_c") is not None and not _HEPATITIS_EVIDENCE.search(folded):
         drop("hepatitis_b_or_c")
     return IntakeProfile.model_validate(data), dropped
+
+
+# Câu khẳng định khuyến nghị ("bạn nên tầm soát/chụp…") cần nguồn; câu hỏi ("nên tầm soát loại nào?") thì không.
+_RECOMMENDS = re.compile(r"\bnen (\w+ ){0,2}(tam soat|sang loc|chup|xet nghiem|noi soi|sieu am|kham|lam)\b")
+_QUESTION_WORDS = re.compile(r"\b(nao|gi|khong|chua|bao nhieu|the nao|ra sao)\b")
+
+
+def _is_clarifying_question(reply: str, state: NavigatorState) -> bool:
+    """Câu trả lời chỉ hỏi lại thông tin còn thiếu: có câu hỏi, không con số, không câu khẳng định khuyến nghị."""
+    if not state.get("missing") or "?" not in reply or quantities(reply):
+        return False
+    for sentence in re.split(r"[.!?\n]+", fold(reply)):
+        if _RECOMMENDS.search(sentence) and not _QUESTION_WORDS.search(sentence):
+            return False
+    return True
 
 
 def _reply_evidence(state: NavigatorState, allowed: dict[str, Source]) -> tuple[dict[str, list[str]], list[str]]:
@@ -511,7 +527,7 @@ class NavigatorAgent:
             "reply": note + reply,
             "reply_sources": sources,
             "insufficient": False,
-            "trace_attrs": {"generator": "llm", "guard": "pass", "cited": len(sources)},
+            "trace_attrs": {"generator": "llm", "guard": problem, "cited": len(sources)},
         }
 
     def _triage(self, state: NavigatorState) -> dict:
@@ -655,6 +671,10 @@ class NavigatorAgent:
         if draft.insufficient_evidence:
             return None, "insufficient_evidence"
         if not citations:
+            if _is_clarifying_question(reply, state):
+                # Hỏi lại thông tin còn thiếu, không khẳng định gì → không cần nguồn (đo với LLM thật 29/11/2026:
+                # câu "bạn bao nhiêu tuổi, giới tính gì?" bị loại vì "uncited").
+                return (strip_source_ids(reply, allowed), []), "pass_clarify"
             return None, "uncited"
         by_type, general = _reply_evidence(state, allowed)
         if generated_text_problem(reply, by_type, general):

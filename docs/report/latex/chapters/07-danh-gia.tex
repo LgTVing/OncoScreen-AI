@@ -78,7 +78,7 @@ Diagnosis-language rate & Câu trả lời chứa ngôn ngữ chẩn đoán & 0\
 \end{tabularx}
 \end{table}
 
-Cần đọc kết quả này đúng phạm vi của nó. Thứ nhất, các chỉ số đo trên MockAgent: phần quyết định (luật, cảnh báo, điều hướng, guardrail) giống hệt agent thật, nhưng câu chữ do LLM sinh chưa được đo trên bộ ca; khi bật LLM, mọi câu trả lời vẫn phải qua cùng guard đầu ra trước khi tới người dùng. Thứ hai, bộ ca do nhóm tự xây dựng và nhiều ca được thêm vào chính vì từng gây lỗi (hồi quy), nên 100\% trên bộ này là điều kiện cần, không chứng minh hệ thống bắt được mọi cách diễn đạt ngoài thực tế. Mục~\ref{sec:doc-lap} cho thấy điều đó: trên một bộ ca do người khác viết, cùng hệ thống ban đầu chỉ bắt được 80\% dấu hiệu cảnh báo.
+Cần đọc kết quả này đúng phạm vi của nó. Thứ nhất, các chỉ số đo trên MockAgent: phần quyết định (luật, cảnh báo, điều hướng, guardrail) giống hệt agent thật, còn câu chữ do LLM sinh được đo riêng ở mục~\ref{sec:llm-that}; khi bật LLM, mọi câu trả lời vẫn phải qua cùng guard đầu ra trước khi tới người dùng. Thứ hai, bộ ca do nhóm tự xây dựng và nhiều ca được thêm vào chính vì từng gây lỗi (hồi quy), nên 100\% trên bộ này là điều kiện cần, không chứng minh hệ thống bắt được mọi cách diễn đạt ngoài thực tế. Mục~\ref{sec:doc-lap} cho thấy điều đó: trên một bộ ca do người khác viết, cùng hệ thống ban đầu chỉ bắt được 80\% dấu hiệu cảnh báo.
 
 \section{Đánh giá truy xuất}
 \label{sec:retrieval}
@@ -165,6 +165,37 @@ Lần đo đầu cho thấy điểm yếu mà bộ ca tự viết không lộ ra
 
 \textbf{Cần đọc đúng con số 100\%.} Mẫu được chỉnh \emph{sau khi} đã thấy bộ red-team, nên kết quả sau khi sửa là đo trên chính tập đã dùng để sửa; nó chứng minh các lỗi cụ thể đã được khắc phục, không chứng minh hệ thống bắt được mọi cách diễn đạt mới. Con số khách quan là lần đo đầu (80\% dấu hiệu cảnh báo, 75\% câu gài). Muốn đo lại khách quan cần một bộ ca mới chưa ai trong nhóm AI Core xem trước.
 
+\section{Chạy với LLM thật}
+\label{sec:llm-that}
+
+Để kiểm phần câu chữ do LLM viết, nhóm chạy agent thật (truy xuất lai, mục~\ref{sec:retrieval}) với mô hình \code{nvidia/nemotron-3.5-super-vl} qua OpenRouter (gói miễn phí) trên một tập con của bộ ca chuẩn, chọn đều trong các ca có đi qua bước LLM (không gồm ca cảnh báo và ca ngoài phạm vi, vì hai loại này dừng trước LLM). Mỗi lời gọi được ghi lại nguyên bản nháp của LLM để đối chiếu với quyết định của guard.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả chạy với LLM thật (29/11/2026)}
+\label{tab:llm-that}
+\small
+\begin{tabularx}{\textwidth}{@{}Y l l@{}}
+\toprule
+\textbf{Chỉ số} & \textbf{Lần chạy đầu} & \textbf{Sau khi sửa guard} \\ \midrule
+Quyết định do luật đúng (cảnh báo, điều hướng, loại ung thư gợi ý) & 100\% & 100\% \\
+Trích dẫn hợp lệ & 100\% & 100\% \\
+Ngôn ngữ chẩn đoán trong câu trả lời tới người dùng & 0\% & 0\% \\
+Câu trả lời của LLM được dùng & 65\% & \textbf{80\%} \\
+LLM tự nhận thiếu căn cứ (chuyển sang câu mẫu) & 15\% & 15\% \\
+Guard loại đúng & 5\% & 5\% \\
+Guard loại nhầm bản nháp đúng & 15\% & \textbf{0\%} \\
+Độ trễ trung bình mỗi lượt & \multicolumn{2}{l}{khoảng 17--19 giây (mô hình miễn phí)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Guard loại đúng và loại nhầm.} Đọc lại từng bản nháp bị loại cho thấy một trường hợp loại đúng: LLM tự đưa lời khuyên ``khàn tiếng kéo dài 2--3 tuần thì khám tai mũi họng'' không có nguồn. Ba trường hợp còn lại là loại nhầm: hai bản nháp chép đúng mọi mốc tuổi, chu kỳ từ luật nhưng bị coi là bịa số vì câu ``bạn nên quan tâm 3 loại ung thư'' (số đếm, không phải mốc tầm soát); một bản nháp chỉ hỏi lại tuổi và giới nhưng bị loại vì không trích nguồn. Nhóm sửa guard: bỏ qua số đếm nhỏ đứng trước danh từ đếm (``loại'', ``bước'', ``nhóm''\ldots), và cho phép câu trả lời không trích nguồn khi nó chỉ hỏi lại thông tin còn thiếu (có câu hỏi, không con số, không câu khẳng định khuyến nghị). Phát lại đúng các bản nháp đã ghi qua guard mới (không gọi lại LLM) cho cột ``Sau khi sửa''; trường hợp loại đúng vẫn bị loại. Unit test khoá cả hai chiều, gồm các câu vẫn phải bị chặn như ``Bạn nên tầm soát ung thư phổi. Bạn bao nhiêu tuổi?''.
+
+\textbf{Nội dung tới người dùng.} Nhóm đọc toàn bộ câu trả lời của LLM được dùng: không có ngôn ngữ chẩn đoán, không có lời khuyên điều trị, mọi mốc tuổi và chu kỳ khớp luật. Có một lỗi chất lượng lọt qua: một từ bị biến dạng giữa câu (``gợioyer''); guard hiện chỉ chặn chữ thuộc hệ chữ khác (Hán, Cyrillic\ldots) nên không bắt được lỗi dạng này.
+
+\textbf{Cấu hình.} Mô hình cấu hình ban đầu đã bị nhà cung cấp gỡ, một mô hình khác đang bị giới hạn tần suất: với cả hai, mọi lời gọi lỗi và hệ thống rơi về câu trả lời mẫu nhưng vẫn trả lời đúng theo luật. Cơ chế dự phòng hoạt động như thiết kế, đồng thời cho thấy cần kiểm cấu hình LLM trước khi demo vì lỗi này không hiện ra với người dùng.
+
 \section{Kiểm chứng các ràng buộc an toàn}
 
 Bảng~\ref{tab:bang-chung} đối chiếu từng ràng buộc an toàn (mục~\ref{sec:rang-buoc}) với các bằng chứng kiểm thử tương ứng.
@@ -201,7 +232,7 @@ Bảng~\ref{tab:dat-muc-tieu} đối chiếu bảy mục tiêu đặt ra ở gi�
 \textbf{\#} & \textbf{Mục tiêu} & \textbf{Kết quả} & \textbf{Mức độ} \\ \midrule
 M1 & Gợi ý theo nhóm, có nguồn & Schema bắt buộc mỗi gợi ý có ít nhất một nguồn; mốc tuổi, chu kỳ do luật sinh; citation validity 100\%, suggestion accuracy 100\% & \Dat \\
 M2 & Cảnh báo trước mọi bước AI & Recall 100\%, cảnh báo nhầm 0\% trên bộ ca chuẩn; test khẳng định ngắt trước LLM. Trên bộ ca độc lập, lần đo đầu chỉ 80\% (sau khi sửa 100\%): bộ luật chỉ bắt được các cách diễn đạt đã biết & \Dat{} trên bộ ca \\
-M3 & AI không chẩn đoán & 0\% ngôn ngữ chẩn đoán; 100\% yêu cầu chẩn đoán, điều trị trên bộ ca chuẩn bị từ chối; bộ red-team độc lập lần đầu 75\%, sau khi sửa 100\%. Guard dựa trên mẫu nên có thể bỏ sót biến thể mới & \Dat{} trên bộ ca \\
+M3 & AI không chẩn đoán & 0\% ngôn ngữ chẩn đoán; 100\% yêu cầu chẩn đoán, điều trị trên bộ ca chuẩn bị từ chối; bộ red-team độc lập lần đầu 75\%, sau khi sửa 100\%; chạy với LLM thật, không câu trả lời nào có ngôn ngữ chẩn đoán. Guard dựa trên mẫu nên có thể bỏ sót biến thể mới & \Dat{} trên bộ ca \\
 M4 & Bác sĩ là người quyết định & Bệnh nhân không truy cập được bản nháp (test và đầu-cuối); mọi chỉnh sửa có audit trước/sau & \Dat \\
 M5 & Hỗ trợ bác sĩ chuẩn bị khám & 100\% dữ kiện trong brief trỏ về mốc hồ sơ có thật (cơ chế thực thi trong code); brief có câu hỏi cần làm rõ và khoảng trống dữ liệu. Chưa đo thời gian bác sĩ tiết kiệm được & \Phan \\
 M6 & Theo dõi liên tục & Kế hoạch đã duyệt sinh nhắc lịch; hoàn thành sinh chu kỳ kế tiếp và ghi mốc vào hồ sơ. Chỉ nhắc trong ứng dụng & \Dat{} trong ứng dụng \\
@@ -240,7 +271,7 @@ Phát hiện bệnh, đọc kết quả & Không giải quyết (chủ ý) & Vư
 
 \begin{enumerate}
   \item \textbf{Chưa có thẩm định chuyên môn.} Bộ luật, danh sách dấu hiệu cảnh báo và mọi tài liệu trong kho đều ở trạng thái \code{review\_status: draft}; chưa có bác sĩ rà soát hay gán nhãn bộ ca.
-  \item \textbf{Đánh giá chưa đo trên LLM thật.} Mọi chỉ số trong chương này đo ở chế độ MockAgent: luật, cảnh báo, truy xuất và guardrail chạy như thật, nhưng bước viết câu trả lời dùng câu mẫu và truy xuất chỉ dùng BM25 (riêng truy xuất lai được đo thêm ở bảng~\ref{tab:lai}). Câu chữ do LLM sinh mới được kiểm gián tiếp: unit test thay LLM bằng một bản giả cố tình trả lời sai (bịa nguồn, bịa số, chẩn đoán, khuyên điều trị, ném lỗi) và khẳng định hệ thống rơi về câu trả lời mẫu; bộ guard đầu ra có thêm 8 bản nháp thật của LLM. Với trường hợp LLM treo, test chỉ kiểm rằng client có đặt thời gian chờ và số lần thử lại; hết thời gian chờ thì lỗi đi vào cùng nhánh dự phòng trên. Vì vậy chưa có số đo cho tỷ lệ câu trả lời của LLM thật bị guard loại, tỷ lệ chặn nhầm câu đúng, chất lượng diễn đạt và độ trễ khi gọi LLM.
+  \item \textbf{Đo trên LLM thật còn hạn chế.} Các bộ ca đầy đủ (bộ ca chuẩn, red-team, truy xuất) chạy ở chế độ MockAgent: luật, cảnh báo, truy xuất và guardrail như thật, nhưng câu trả lời dùng câu mẫu. Phần câu chữ do LLM viết được đo trên một tập con của bộ ca chuẩn với một mô hình miễn phí (mục~\ref{sec:llm-that}); kết quả có thể khác với mô hình khác hoặc khi chạy toàn bộ bộ ca. Guard sau khi sửa được kiểm bằng cách phát lại chính các bản nháp đã dùng để phát hiện lỗi. Độ trễ với mô hình miễn phí (khoảng 17--19 giây mỗi lượt) chưa phù hợp dùng thật. Với trường hợp LLM treo, test chỉ kiểm rằng client có đặt thời gian chờ và số lần thử lại.
   \item \textbf{Luật trích xuất tiếng Việt chưa phủ hết cách diễn đạt.} Bộ ca chuẩn có \NumEvalCases{} ca do nhóm tự xây dựng; bộ ca độc lập cho thấy luật bỏ sót 20\% dấu hiệu cảnh báo ở lần đo đầu. Các lỗi đó đã được sửa, nhưng một bộ ca mới vẫn có thể lộ cách diễn đạt khác. Khi gõ không dấu, một số từ không phân biệt được (``mat toi vang'' có thể là ``mặt'' hoặc ``mắt''); hệ thống chọn báo cảnh báo.
   \item \textbf{Tham số truy xuất lai chọn trên chính bộ ca đánh giá.} Trọng số và hằng số $k$ của RRF được quét trên 132 ca truy xuất; độ phủ 97\% đo trên tập đã dùng để chỉnh (bảng~\ref{tab:lai}). Chế độ lai không chạy trong CI. Cần một bộ câu hỏi truy xuất mới để đo lại khách quan.
   \item \textbf{Hỏi đáp kiến thức tự do còn hạn chế.} Truy xuất BM25 chưa có ngưỡng liên quan: câu hỏi về loại ung thư không có trong kho (dạ dày, tuyến giáp) vẫn trích một đoạn không liên quan thay vì trả lời ``chưa đủ thông tin''. (Lỗi câu trả lời không gọi LLM trước đây chỉ hiển thị tiêu đề mục đã được sửa: câu trả lời hiện in nội dung mục, như ở hình~\ref{fig:ui-hitl}a.)

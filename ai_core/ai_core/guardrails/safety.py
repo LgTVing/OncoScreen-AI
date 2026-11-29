@@ -285,12 +285,27 @@ def _quantity(value: float, unit: str | None, folded: str, start: int, end: int)
     return (kind or "plain", value)  # "lần", "kg"… và số trơn: so theo giá trị
 
 
+# Số đếm trong câu ("bạn nên quan tâm 3 loại ung thư", "2 bước") không phải mốc tầm soát. Đo với LLM thật (29/11/2026):
+# 2/20 bản nháp chép đúng mọi mốc từ luật vẫn bị loại chỉ vì "3 loại"/"2 loại". Chỉ bỏ số nhỏ, không đơn vị, đứng
+# ngay trước danh từ đếm — "3 năm", "3 tháng" vẫn được kiểm như cũ.
+_COUNT_AFTER = re.compile(r"\s*(loai|nhom|buoc|cau hoi|dieu|muc|cach|lua chon|diem|phuong phap|yeu to)\b")
+_MAX_COUNT = 10
+
+
 def quantities(text: str) -> list[Quantity]:
-    """Các con số (chữ số hoặc viết bằng chữ) kèm vai trò/đơn vị. Bỏ ngày tháng, số hiệu văn bản, mã tài liệu."""
+    """Các con số (chữ số hoặc viết bằng chữ) kèm vai trò/đơn vị. Bỏ ngày tháng, số hiệu văn bản, mã tài liệu,
+    số đếm ("3 loại ung thư")."""
     folded = fold(_DOC_ID.sub(" ", _IDENTIFIER.sub(" ", text)))
     folded = _LIST_MARKER.sub("", folded)
     out: list[Quantity] = []
     for m in _QTY.finditer(folded):
+        if (
+            m.group(2) is None
+            and m.group(3) is None
+            and _num(m.group(1)) <= _MAX_COUNT
+            and _COUNT_AFTER.match(folded, m.end())
+        ):
+            continue
         for raw in filter(None, (m.group(1), m.group(2))):
             if m.group(3) == "lan" and _num(raw) <= 1:
                 continue  # "1 lần" là cách nói thông thường, như "một lần"
