@@ -35,7 +35,7 @@ Mọi số liệu dưới đây đo ngày 29/11/2026 trên máy của nhóm (Win
 \begin{tabularx}{\textwidth}{@{}L{2.9cm} L{2.4cm} r Y l@{}}
 \toprule
 \textbf{Tầng} & \textbf{Công cụ} & \textbf{Số lượng} & \textbf{Nội dung chính} & \textbf{Kết quả} \\ \midrule
-Unit AI Core & pytest & \NumAiTests{} & Luật, trích xuất tiếng Việt, RAG và lọc metadata, guardrail vào/ra, dự phòng khi LLM bịa nguồn, bịa số, chẩn đoán, lỗi, treo & Đạt toàn bộ \\
+Unit AI Core & pytest & \NumAiTests{} & Luật, trích xuất tiếng Việt, RAG và lọc metadata, guardrail vào/ra, dự phòng khi LLM (giả lập) bịa nguồn, bịa số, chẩn đoán, lỗi; cấu hình thời gian chờ & Đạt toàn bộ \\
 Backend & pytest, SQLite & \NumBeTests{} & Hành trình đầy đủ, phân quyền, HITL, máy trạng thái, audit, nâng ưu tiên, giới hạn tần suất, scheduler & Đạt toàn bộ \\
 Bộ ca chuẩn & CLI \code{eval} & \NumEvalCases{} ca & Mục~\ref{sec:golden} & \NumEvalCases/\NumEvalCases \\
 Truy xuất & CLI & 132 ca & \code{eval-retrieval}; mục~\ref{sec:retrieval} & Hit@3 100\% \\
@@ -210,7 +210,7 @@ Phát hiện bệnh, đọc kết quả & Không giải quyết (chủ ý) & Vư
 
 \begin{enumerate}
   \item \textbf{Chưa có thẩm định chuyên môn.} Bộ luật, danh sách dấu hiệu cảnh báo và mọi tài liệu trong kho đều ở trạng thái \code{review\_status: draft}; chưa có bác sĩ rà soát hay gán nhãn bộ ca.
-  \item \textbf{Đánh giá chưa đo trên LLM thật.} Các chỉ số trên bộ ca đo ở chế độ MockAgent; câu chữ do LLM sinh mới được kiểm bằng unit test với LLM giả lập hành vi xấu (bịa nguồn, bịa số, chẩn đoán, lỗi, treo).
+  \item \textbf{Đánh giá chưa đo trên LLM thật.} Mọi chỉ số trong chương này đo ở chế độ MockAgent: luật, cảnh báo, truy xuất và guardrail chạy như thật, nhưng bước viết câu trả lời dùng câu mẫu và truy xuất chỉ dùng BM25. Câu chữ do LLM sinh mới được kiểm gián tiếp: unit test thay LLM bằng một bản giả cố tình trả lời sai (bịa nguồn, bịa số, chẩn đoán, khuyên điều trị, ném lỗi) và khẳng định hệ thống rơi về câu trả lời mẫu; bộ guard đầu ra có thêm 8 bản nháp thật của LLM. Với trường hợp LLM treo, test chỉ kiểm rằng client có đặt thời gian chờ và số lần thử lại; hết thời gian chờ thì lỗi đi vào cùng nhánh dự phòng trên. Vì vậy chưa có số đo cho tỷ lệ câu trả lời của LLM thật bị guard loại, tỷ lệ chặn nhầm câu đúng, chất lượng diễn đạt và độ trễ khi gọi LLM.
   \item \textbf{Luật trích xuất tiếng Việt chưa phủ hết cách diễn đạt.} Bộ ca chuẩn có \NumEvalCases{} ca do nhóm tự xây dựng; bộ ca độc lập cho thấy luật bỏ sót 20\% dấu hiệu cảnh báo ở lần đo đầu. Các lỗi đó đã được sửa, nhưng một bộ ca mới vẫn có thể lộ cách diễn đạt khác. Khi gõ không dấu, một số từ không phân biệt được (``mat toi vang'' có thể là ``mặt'' hoặc ``mắt''); hệ thống chọn báo cảnh báo.
   \item \textbf{Hỏi đáp kiến thức tự do còn hạn chế.} Truy xuất BM25 chưa có ngưỡng liên quan: câu hỏi về loại ung thư không có trong kho (dạ dày, tuyến giáp) vẫn trích một đoạn không liên quan thay vì trả lời ``chưa đủ thông tin''. (Lỗi câu trả lời không gọi LLM trước đây chỉ hiển thị tiêu đề mục đã được sửa: câu trả lời hiện in nội dung mục, như ở hình~\ref{fig:ui-hitl}a.)
   \item \textbf{Nguồn chủ yếu của Hoa Kỳ và quốc tế}; đã có hướng dẫn của Bộ Y tế cho ung thư vú và gan, bốn loại còn lại theo USPSTF vì chưa có hướng dẫn quốc gia; một số loại ung thư phổ biến ở Việt Nam (dạ dày, vòm họng, thực quản) chưa có trong bộ luật.
