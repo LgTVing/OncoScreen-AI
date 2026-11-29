@@ -22,7 +22,7 @@ Nhóm cũng xác định rõ giới hạn: kết quả là của một prototype
 \begin{enumerate}
   \item \textbf{Thẩm định chuyên môn}: bác sĩ rà bộ luật, dấu hiệu cảnh báo và kho tài liệu; mở rộng bộ ca chuẩn lên từ 100 ca có bác sĩ gán nhãn; đo trên agent thật.
   \item \textbf{Tri thức Việt Nam}: bổ sung hướng dẫn tầm soát của Bộ Y tế cho các loại còn lại (hiện mới có vú và gan) và các loại ung thư phổ biến ở Việt Nam; dùng nội dung triệu chứng trong hướng dẫn chính thống để mở rộng bộ dấu hiệu cảnh báo.
-  \item \textbf{Truy xuất}: thêm ngưỡng liên quan để từ chối khi kho không có nội dung phù hợp; reranker cross-encoder; LLM-as-judge để chấm chất lượng diễn đạt.
+  \item \textbf{Truy xuất}: cân lại trọng số giữa BM25 và vector trong RRF hoặc dùng mô hình embedding lớn hơn để truy xuất lai không kém BM25 (hiện Hit@3 86\% so với 100\%); thêm ngưỡng liên quan để từ chối khi kho không có nội dung phù hợp; reranker cross-encoder; LLM-as-judge để chấm chất lượng diễn đạt.
   \item \textbf{Bảo mật và vận hành}: giới hạn số lần đăng nhập, cơ chế làm mới và thu hồi token, phân công bác sĩ theo bệnh nhân, LLM đặt trong hạ tầng bệnh viện hoặc có thoả thuận xử lý dữ liệu theo Luật Bảo vệ dữ liệu cá nhân~\cite{luat_bvdlcn2025}.
   \item \textbf{Tiếp cận}: nhắc lịch qua SMS, Zalo; tổng đài cho người không dùng smartphone; tích hợp HIS/EMR.
   \item \textbf{Đánh giá người dùng}: thử nghiệm ``chạy bóng'' (AI chạy song song quy trình thật nhưng không ảnh hưởng quyết định), đo mức hiểu đúng, mức lo lắng và thời gian bác sĩ tiết kiệm.

@@ -94,6 +94,8 @@ Mỗi luật trong \code{screening\_rules.json} gồm giới, khoảng tuổi, �
   \item \textbf{Hạ cấp an toàn}: chưa có vector store hoặc thiếu mô hình embedding thì tự dùng BM25 và ghi \code{mode=lexical, dense=unavailable} vào trace thay vì báo lỗi.
 \end{enumerate}
 
+Agent thật chạy truy xuất lai; MockAgent chỉ dùng BM25. Đo trên cùng bộ ca, truy xuất lai hiện cho kết quả thấp hơn BM25 (mục~\ref{sec:retrieval}, bảng~\ref{tab:lai}).
+
 \section{Guardrail và cơ chế dự phòng}
 \label{sec:guardrail}
 
