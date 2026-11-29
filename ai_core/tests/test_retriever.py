@@ -1,6 +1,6 @@
 from ai_core.rag.corpus import load_chunks
 from ai_core.rag.lexical import tokenize
-from ai_core.rag.retriever import retrieve, rrf
+from ai_core.rag.retriever import DENSE_WEIGHT, retrieve, rrf
 from ai_core.schemas import CancerType, Gender
 
 
@@ -17,6 +17,16 @@ def test_tokenize_folds_diacritics_and_adds_bigrams():
 def test_rrf_rewards_agreement():
     fused = rrf([["a", "b"], ["b", "c"]])
     assert max(fused, key=fused.get) == "b"
+
+
+def test_weighted_rrf_keeps_bm25_top1_that_vector_misses():
+    # Lỗi đo được với k=60, trọng số ngang nhau: tài liệu đúng do BM25 xếp số 1 (vd. NCCN cho người mang BRCA) nhưng
+    # embedding không tìm thấy bị các tài liệu "cả hai cùng thấy" đẩy xuống hạng 4 → rơi khỏi top-3.
+    lexical, dense = ["nccn", "uspstf_1", "uspstf_2", "uspstf_3"], ["uspstf_1", "uspstf_2", "uspstf_3"]
+    old = rrf([lexical, dense], k=60)
+    assert sorted(old, key=lambda d: -old[d]).index("nccn") == 3
+    fused = rrf([lexical, dense], weights=[1.0, DENSE_WEIGHT])
+    assert sorted(fused, key=lambda d: -fused[d]).index("nccn") < 3
 
 
 def test_lexical_retrieval_without_vector_store():

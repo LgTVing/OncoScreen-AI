@@ -90,9 +90,11 @@ Mỗi luật trong \code{screening\_rules.json} gồm giới, khoảng tuổi, �
   \item \textbf{Lọc metadata trước}: theo đối tượng đọc (\code{audience}: Navigator chỉ lấy \code{patient} và \code{any}, ẩn tài liệu \code{clinician} ngoại ngữ; Copilot loại trừ bài giáo dục \code{patient\_education}), mức nguy cơ (\code{risk\_level}), giới, tuổi (Navigator) và loại ung thư (Copilot), dùng frontmatter của tài liệu.
   \item \textbf{BM25 thuần Python}: token là âm tiết đã bỏ dấu cộng bigram (bắt cụm ``nhũ ảnh'', ``cổ tử cung''), bỏ stopword tiếng Việt; chỉ mục BM25 được lưu đệm theo từng tập chunk sau lọc.
   \item \textbf{Dense}: Chroma với mô hình \code{paraphrase-multilingual-MiniLM-L12-v2}~\cite{reimers2020multilingual} chạy local.
-  \item \textbf{RRF} ($k=60$) gộp hai danh sách, khử trùng theo (tài liệu, mục), lấy top-$k$ (mặc định 6). Với câu hỏi về khuyến nghị, bước \code{recommendation\_first} đặt guideline lên trước bài giáo dục và ưu tiên nguồn Việt Nam (\code{jurisdiction: VN}) đứng trước nguồn nước ngoài cùng loại ung thư để tránh lệch chu kỳ.
+  \item \textbf{RRF có trọng số} ($k=3$, trọng số BM25 : vector = 1 : 0,4) gộp hai danh sách, khử trùng theo (tài liệu, mục), lấy top-$k$ (mặc định 6). Với câu hỏi về khuyến nghị, bước \code{recommendation\_first} đặt guideline lên trước bài giáo dục và ưu tiên nguồn Việt Nam (\code{jurisdiction: VN}) đứng trước nguồn nước ngoài cùng loại ung thư để tránh lệch chu kỳ.
   \item \textbf{Hạ cấp an toàn}: chưa có vector store hoặc thiếu mô hình embedding thì tự dùng BM25 và ghi \code{mode=lexical, dense=unavailable} vào trace thay vì báo lỗi.
 \end{enumerate}
+
+Agent thật chạy truy xuất lai; MockAgent chỉ dùng BM25. Tham số RRF được chọn bằng số đo: với RRF gốc ($k=60$, trọng số ngang nhau), truy xuất lai kém hơn BM25; sau khi chỉnh, lai đạt Hit@3 100\% và độ phủ 97\%, cao hơn BM25 (mục~\ref{sec:retrieval}, bảng~\ref{tab:lai}).
 
 \section{Guardrail và cơ chế dự phòng}
 \label{sec:guardrail}
