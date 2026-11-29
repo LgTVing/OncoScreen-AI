@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from ai_core.schemas import NavigatorReply
 from fastapi import HTTPException, status
@@ -15,6 +15,7 @@ from app.schemas.common import Page
 from app.services import agent_service, record_service
 
 MAX_OPEN = 3
+MAX_BOOKING_DAYS = 180  # tối đa đặt trước 180 ngày (6 tháng)
 OPEN_STATUSES = ("requested", "confirmed")
 
 
@@ -54,8 +55,13 @@ def create(db: Session, user: User, body: AppointmentIn) -> AppointmentOut:
     service = services_by_code().get(body.service_code)
     if not service:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Dịch vụ không tồn tại")
-    if body.preferred_date < date.today():
+    today = date.today()
+    if body.preferred_date < today:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ngày mong muốn không được ở quá khứ")
+    if body.preferred_date > today + timedelta(days=MAX_BOOKING_DAYS):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, f"Ngày mong muốn chỉ được đặt trong vòng {MAX_BOOKING_DAYS} ngày tới"
+        )
     open_count = db.scalar(
         select(func.count())
         .select_from(Appointment)
@@ -189,8 +195,13 @@ def confirm(db: Session, doctor: User, appointment_id: str, scheduled_date: date
     a = _get_or_404(db, appointment_id)
     if a.status != "requested":
         raise HTTPException(status.HTTP_409_CONFLICT, f"Lịch hẹn đang ở trạng thái {a.status}")
-    if scheduled_date < date.today():
+    today = date.today()
+    if scheduled_date < today:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Ngày hẹn không được ở quá khứ")
+    if scheduled_date > today + timedelta(days=MAX_BOOKING_DAYS):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, f"Ngày hẹn chỉ được đặt trong vòng {MAX_BOOKING_DAYS} ngày tới"
+        )
     a.status, a.scheduled_date, a.doctor_id = "confirmed", scheduled_date, doctor.id
     record_service.add_event(
         db,

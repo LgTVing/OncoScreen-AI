@@ -2,6 +2,7 @@
 import type { PlanItem, ScreeningPlan } from "@/types/api";
 import { cancerLabel } from "@/lib/labels";
 import { daysUntil, formatDate, intervalLabel, todayISO } from "@/lib/format";
+import { DateInput } from "@/components/DateInput";
 import { SourceList } from "@/components/SourceList";
 import { Calendar, Trash2 } from "@/components/icons";
 
@@ -106,13 +107,11 @@ export function PlanTable({
                 <label htmlFor={`plan-next-due-${i}`} className="label text-xs">
                   Ngày hẹn kế tiếp
                 </label>
-                <input
+                <DateInput
                   id={`plan-next-due-${i}`}
-                  type="date"
                   min={todayISO()}
                   value={it.next_due ?? ""}
-                  onChange={(e) => updateItem(i, { next_due: e.target.value || null })}
-                  className="input"
+                  onChange={(next) => updateItem(i, { next_due: next || null })}
                   aria-describedby={`plan-next-due-hint-${i}`}
                 />
                 <p id={`plan-next-due-hint-${i}`} className="mt-1 text-xs text-slate-500">

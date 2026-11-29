@@ -41,11 +41,17 @@ async def start(appointment_id: str, doctor: Doctor, db: DB):
 
 
 @router.get("/patients", response_model=list[PatientListItem])
-def patients(_: Doctor, db: DB, q: str | None = None):
+def patients(_: Doctor, db: DB, q: str | None = Query(None, max_length=100)):
     query = select(User).where(User.role == "patient")
     if q:
-        like = f"%{q.lower()}%"
-        query = query.where(or_(func.lower(User.full_name).like(like), func.lower(User.email).like(like)))
+        escaped = q.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        like = f"%{escaped}%"
+        query = query.where(
+            or_(
+                func.lower(User.full_name).like(like, escape="\\"),
+                func.lower(User.email).like(like, escape="\\"),
+            )
+        )
     out = []
     for user in db.scalars(query.order_by(User.created_at.desc()).limit(100)).all():
         profile = db.get(PatientProfile, user.id)

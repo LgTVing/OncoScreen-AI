@@ -1,0 +1,13 @@
+# Xuất xứ tài liệu nguồn cho ai_core/data/guidelines/breast_uspstf_2019_brca.md
+guideline_doc_id: breast_uspstf_2019_brca
+publisher: U.S. Preventive Services Task Force (USPSTF)
+title: 'USPSTF 2019 — BRCA-Related Cancer: Risk Assessment, Genetic Counseling, and Testing'
+url: https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/brca-related-cancer-risk-assessment-genetic-counseling-and-genetic-testing
+publication_date: '2019-08-20'
+version: Final Recommendation Statement (2019-08-20)
+accessed_on: '2026-10-28'
+jurisdiction: US
+language: en
+license: U.S. Government Work — xem thông báo bản quyền của USPSTF
+reuse_notes: 'Nhập chọn lọc qua ai_core/scripts/import_vinh_data.py (audience: clinician, chỉ Clinical Copilot truy xuất).'
+sha256: f9c5c2992e49e472c76f9ad0a69cb9f7465459d968962d04a4cdc6b8975648d9

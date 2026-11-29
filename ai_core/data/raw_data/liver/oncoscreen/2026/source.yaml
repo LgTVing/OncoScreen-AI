@@ -1,0 +1,13 @@
+# Xuất xứ tài liệu nguồn cho ai_core/data/guidelines/liver_oncoscreen_2026_procedure.md
+guideline_doc_id: liver_oncoscreen_2026_procedure
+publisher: OncoScreen AI (tổng hợp từ NCI, AASLD, Bộ Y tế)
+title: 'OncoScreen — Siêu âm gan và xét nghiệm AFP: chuẩn bị, cách thực hiện, lợi ích và hạn chế (tổng hợp từ RadiologyInfo, NCI, Bộ Y tế)'
+url: https://www.radiologyinfo.org/en/info/abdominus
+publication_date: '2026-11-05'
+version: 'Bản tóm tắt giáo dục v1 (authored_by: ai_summary, review_status: draft)'
+accessed_on: '2026-11-05'
+jurisdiction: US/VN
+language: vi
+license: Biên soạn nội bộ dự án dựa trên tài liệu công khai của NCI, AASLD và Bộ Y tế Việt Nam
+reuse_notes: Bài giáo dục quy trình siêu âm gan và AFP (không chứa chu kỳ định kỳ); luôn hiển thị cảnh báo chưa được bác sĩ thẩm định.
+sha256: ''

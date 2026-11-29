@@ -68,7 +68,7 @@ export function CopilotChat({ encounterId, onRecordClick }: { encounterId: strin
         </h2>
         <p className="text-xs text-slate-500">Trả lời có dẫn nguồn guideline và mốc hồ sơ. Không chẩn đoán.</p>
       </header>
-      <div ref={scrollRef} className="max-h-[26rem] min-h-[10rem] space-y-3 overflow-y-auto p-4" aria-live="polite">
+      <div ref={scrollRef} className="max-h-[36rem] min-h-[10rem] space-y-3 overflow-y-auto p-4" aria-live="polite">
         {turns.length === 0 && (
           <div className="flex flex-wrap gap-2">
             {PROMPTS.map((p) => (

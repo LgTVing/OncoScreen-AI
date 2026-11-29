@@ -5,9 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { cancerLabel } from "@/lib/labels";
-import { formatDate, formatDateTime, todayISO } from "@/lib/format";
+import { addDaysISO, formatDate, formatDateTime, todayISO } from "@/lib/format";
 import type { AppointmentOut, AppointmentStatus, MetricsOut, Page, ReminderOut } from "@/types/api";
 import { AgentRunsPanel } from "@/components/doctor/AgentRunsPanel";
+import { DateInput } from "@/components/DateInput";
 import { MetricsCards } from "@/components/doctor/MetricsCards";
 import { AppointmentStatusBadge, PriorityBadge } from "@/components/StatusBadge";
 import { EmptyState, InlineError, MetaDivider, SkeletonList } from "@/components/ui";
@@ -111,13 +112,13 @@ function QueueRow({
               <label htmlFor={`confirm-date-${appt.id}`} className="label text-xs">
                 Ngày khám xác nhận
               </label>
-              <input
+              <DateInput
                 id={`confirm-date-${appt.id}`}
-                type="date"
                 min={todayISO()}
+                max={addDaysISO(todayISO(), 180)}
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="input focus:border-indigo-600 focus:ring-indigo-600/20"
+                onChange={setDate}
+                className="focus-within:border-indigo-600 focus-within:ring-indigo-600/20"
               />
             </div>
             <button type="button" className="btn-secondary" onClick={() => void confirm()} disabled={busy !== null || !date}>

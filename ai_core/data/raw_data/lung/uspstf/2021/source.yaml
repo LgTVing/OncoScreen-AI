@@ -1,0 +1,13 @@
+# Xuất xứ tài liệu nguồn cho ai_core/data/guidelines/lung_uspstf_2021.md
+guideline_doc_id: lung_uspstf_2021
+publisher: U.S. Preventive Services Task Force (USPSTF)
+title: USPSTF 2021 — Tầm soát ung thư phổi
+url: https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/lung-cancer-screening
+publication_date: '2021-03-09'
+version: Final Recommendation Statement (2021-03-09)
+accessed_on: '2026-10-28'
+jurisdiction: US
+language: vi
+license: U.S. Government Work — xem thông báo bản quyền của USPSTF
+reuse_notes: Bản tóm tắt biên tập tiếng Việt từ khuyến nghị chính thức của USPSTF; dùng làm nguồn cho bộ luật tầm soát ung thư phổi.
+sha256: f85709a5d9496830692ac06d91d6147abd74db29c5b39280ab39f8eaaa450f8c

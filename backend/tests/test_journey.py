@@ -147,8 +147,17 @@ def test_booking_validation(client):
     assert client.post(f"{API}/appointments", json=bad_service, headers=auth).status_code == 400
     past = {"service_code": "general_screening", "preferred_date": (today - timedelta(days=1)).isoformat()}
     assert client.post(f"{API}/appointments", json=past, headers=auth).status_code == 400
+    too_far = {"service_code": "general_screening", "preferred_date": (today + timedelta(days=181)).isoformat()}
+    assert client.post(f"{API}/appointments", json=too_far, headers=auth).status_code == 400
+    year_2100 = {"service_code": "general_screening", "preferred_date": "2100-01-01"}
+    assert client.post(f"{API}/appointments", json=year_2100, headers=auth).status_code == 400
+    edge_ok = {"service_code": "general_screening", "preferred_date": (today + timedelta(days=180)).isoformat()}
     ok = {"service_code": "general_screening", "preferred_date": today.isoformat()}
-    ids = [client.post(f"{API}/appointments", json=ok, headers=auth).json()["id"] for _ in range(3)]
+    ids = [
+        client.post(f"{API}/appointments", json=edge_ok, headers=auth).json()["id"],
+        client.post(f"{API}/appointments", json=ok, headers=auth).json()["id"],
+        client.post(f"{API}/appointments", json=ok, headers=auth).json()["id"],
+    ]
     assert client.post(f"{API}/appointments", json=ok, headers=auth).status_code == 409
     assert client.post(f"{API}/appointments/{ids[0]}/cancel", headers=auth).json()["status"] == "cancelled"
     assert client.post(f"{API}/appointments/{ids[0]}/cancel", headers=auth).status_code == 409
@@ -287,3 +296,11 @@ def test_pagination_bounds(client, doctor):
         assert client.get(f"{API}/doctor/appointments?{query}", headers=doctor).status_code == 422
         assert client.get(f"{API}/doctor/agent-runs?{query}", headers=doctor).status_code == 422
     assert client.get(f"{API}/doctor/appointments?page=1&page_size=100", headers=doctor).status_code == 200
+
+
+def test_patient_search_escapes_like_wildcards(client, doctor):
+    register_and_login(client, "lan@test.vn")
+    assert len(client.get(f"{API}/doctor/patients?q=lan", headers=doctor).json()) == 1
+    assert client.get(f"{API}/doctor/patients?q=%25", headers=doctor).json() == []
+    assert client.get(f"{API}/doctor/patients?q=_", headers=doctor).json() == []
+    assert client.get(f"{API}/doctor/patients?q={'a' * 101}", headers=doctor).status_code == 422

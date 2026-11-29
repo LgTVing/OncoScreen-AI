@@ -1,0 +1,13 @@
+# Xuất xứ tài liệu nguồn cho ai_core/data/guidelines/colorectal_nccn_2025_high_risk.md
+guideline_doc_id: colorectal_nccn_2025_high_risk
+publisher: NCCN (National Comprehensive Cancer Network) — qua MedGUIDE-MCQA-8K
+title: NCCN 2025 — Đánh giá Nguy cơ Cao Di truyền Ung Thư Đại Trực Tràng (Hội chứng Lynch & Đa polyp)
+url: https://www.nccn.org/guidelines/guidelines-detail?category=1&id=1437
+publication_date: '2025-05-15'
+version: NCCN 2025 / MedGUIDE MCQA-8K
+accessed_on: '2026-10-28'
+jurisdiction: US
+language: vi
+license: NCCN Guidelines® có bản quyền; bản tóm tắt tiếng Việt trích từ dataset nghiên cứu/giáo dục (chỉ dùng cho prototype học tập)
+reuse_notes: Nhập chọn lọc qua ai_core/scripts/import_vinh_data.py từ commit 861a7cd; tập trung nguy cơ cao di truyền (Lynch, đa polyp).
+sha256: 1bf2721d90377dc0d8df62784aa3175fabf76355e5be58753a1c3a648e1d7577

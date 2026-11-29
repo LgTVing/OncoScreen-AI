@@ -418,7 +418,11 @@ class ClinicalCopilot:
                 insufficient_evidence=True,
                 trace_events=events,
             )
-        lines = [f"• [{s.title} — {s.section}] {s.excerpt.splitlines()[0][:280]}" for s in ranked[:3]]
+        def _first_content_line(excerpt: str) -> str:
+            content = [ln.strip() for ln in excerpt.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+            return (content[0] if content else excerpt.strip())[:280]
+
+        lines = [f"• [{s.title} — {s.section}] {_first_content_line(s.excerpt)}" for s in ranked[:3]]
         return QuestionAnswer(
             answer="Các căn cứ liên quan nhất:\n" + "\n".join(lines),
             sources=ranked[:3],

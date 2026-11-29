@@ -17,10 +17,10 @@ Backend cung cấp \NumEndpoints{} endpoint REST dưới tiền tố \code{/api/
 \begin{tabularx}{\textwidth}{@{}L{2.8cm} L{2.2cm} Y@{}}
 \toprule
 \textbf{Giai đoạn} & \textbf{Xác thực} & \textbf{Endpoint chính} \\ \midrule
-Tìm hiểu (ẩn danh) & Token phiên & \code{/navigator/consultations}, \code{…/messages}, \code{/navigator/questionnaire}, \code{/services}, \code{/education} \\
-Tài khoản, đặt lịch & JWT bệnh nhân & \code{/auth/register}, \code{/auth/login}, \code{…/claim}, \code{/appointments} \\
-Khám & JWT bác sĩ & \code{/doctor/appointments/…/confirm|start}, \code{/doctor/encounters/…/brief|copilot|finalize} \\
-Theo dõi & JWT bệnh nhân & \code{/patients/me/record}, \code{/encounters/\{id\}}, \code{…/questions}, \code{/reminders} \\
+Tìm hiểu (ẩn danh) & Token phiên & \code{/navigator/consultations}, \code{.../messages}, \code{/navigator/questionnaire}, \code{/services}, \code{/education} \\
+Tài khoản, đặt lịch & JWT bệnh nhân & \code{/auth/register}, \code{/auth/login}, \code{.../claim}, \code{/appointments} \\
+Khám & JWT bác sĩ & \code{/doctor/appointments/.../confirm|start}, \code{/doctor/encounters/.../brief|copilot|finalize} \\
+Theo dõi & JWT bệnh nhân & \code{/patients/me/record}, \code{/encounters/\{id\}}, \code{.../questions}, \code{/reminders} \\
 Vận hành & JWT bác sĩ & \code{/doctor/metrics}, \code{/doctor/agent-runs}, \code{/health} \\
 \bottomrule
 \end{tabularx}
@@ -70,7 +70,7 @@ Mọi lời gọi API đi qua một client duy nhất (\code{lib/api.ts}); kiể
 
 \section{Minh hoạ giao diện}
 
-Các hình dưới đây được chụp tự động từ hệ thống đang chạy ở chế độ MockAgent, đi theo kịch bản demo ``nữ 45 tuổi, mẹ bị ung thư vú''.
+Các hình dưới đây được chụp tự động từ hệ thống đang chạy ở chế độ MockAgent, đi theo kịch bản demo ``nữ 45 tuổi, mẹ bị ung thư vú'': gợi ý tầm soát trên Navigator (hình~\ref{fig:ui-navigator}), ngắt luồng khi có dấu hiệu cảnh báo (hình~\ref{fig:ui-redflag}), từ chối diễn giải kết quả xét nghiệm (hình~\ref{fig:ui-refuse}), hàng chờ bác sĩ (hình~\ref{fig:ui-queue}), bản tóm tắt trước khám (hình~\ref{fig:ui-brief}), hỏi đáp Copilot kèm duyệt kế hoạch (hình~\ref{fig:ui-hitl}), kết quả phía bệnh nhân (hình~\ref{fig:ui-visit}) và bảng quan sát vận hành AI (hình~\ref{fig:ui-observability}).
 
 \begin{figure}[H]
 \centering

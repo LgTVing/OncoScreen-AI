@@ -1,0 +1,13 @@
+# Xuất xứ tài liệu nguồn cho ai_core/data/guidelines/cervical_oncoscreen_2026_procedure.md
+guideline_doc_id: cervical_oncoscreen_2026_procedure
+publisher: OncoScreen AI (tổng hợp từ CDC, NCI, WHO)
+title: 'OncoScreen — Xét nghiệm Pap và HPV: chuẩn bị, cách thực hiện, lợi ích và tác hại (tổng hợp từ CDC, NCI, WHO)'
+url: https://www.cdc.gov/cervical-cancer/screening/index.html
+publication_date: '2026-11-05'
+version: 'Bản tóm tắt giáo dục v1 (authored_by: ai_summary, review_status: draft)'
+accessed_on: '2026-11-05'
+jurisdiction: US/INTL
+language: vi
+license: Biên soạn nội bộ dự án dựa trên tài liệu công khai của CDC, NCI và WHO
+reuse_notes: Bài giáo dục quy trình Pap và HPV (không chứa chu kỳ định kỳ); luôn hiển thị cảnh báo chưa được bác sĩ thẩm định.
+sha256: ''

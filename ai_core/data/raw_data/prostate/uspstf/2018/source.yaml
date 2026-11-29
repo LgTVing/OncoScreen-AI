@@ -1,0 +1,13 @@
+# Xuất xứ tài liệu nguồn cho ai_core/data/guidelines/prostate_uspstf_2018.md
+guideline_doc_id: prostate_uspstf_2018
+publisher: U.S. Preventive Services Task Force (USPSTF)
+title: USPSTF 2018 — Tầm soát ung thư tuyến tiền liệt
+url: https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/prostate-cancer-screening
+publication_date: '2018-05-08'
+version: Final Recommendation Statement (2018-05-08)
+accessed_on: '2026-10-28'
+jurisdiction: US
+language: vi
+license: U.S. Government Work — xem thông báo bản quyền của USPSTF
+reuse_notes: Bản tóm tắt biên tập tiếng Việt từ khuyến nghị chính thức của USPSTF; dùng làm nguồn cho bộ luật tư vấn PSA.
+sha256: 53f6e23e873c70036fe07e97fcf43f27e24ad7705736a5ab9703be6f8d87863b

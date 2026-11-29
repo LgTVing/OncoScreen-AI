@@ -33,6 +33,8 @@ Hình~\ref{fig:hanh-trinh} mô tả hành trình người dùng. Mọi mốc qua
 
 \section{Ca sử dụng chính}
 
+Bảng~\ref{tab:use-case} tóm tắt mười hai ca sử dụng chính theo bốn giai đoạn hành trình.
+
 \begin{table}[H]
 \centering
 \caption{Ca sử dụng chính}
@@ -90,13 +92,13 @@ Hệ thống chia ba khối độc lập trong một repository (hình~\ref{fig:
 \centering
 \begin{tikzpicture}[every node/.style={font=\footnotesize}]
 \tikzset{layer/.style={box,align=left,anchor=north}}
-\node[layer,fill=softgray,text width=15cm] (fe) at (0,0) {\textbf{Frontend} (Next.js, cổng 3000):\ \code{/} Navigator công khai · \code{/register}, \code{/login} · \code{/patient/*} · \code{/doctor/*}};
+\node[layer,fill=softgray,text width=15cm] (fe) at (0,0) {\textbf{Frontend} (Next.js, cổng 3000):\ \code{/} Navigator công khai $\cdot$ \code{/register}, \code{/login} $\cdot$ \code{/patient/*} $\cdot$ \code{/doctor/*}};
 \node[layer,text width=15cm] (be) at (0,-1.8) {\textbf{Backend} (FastAPI, \code{/api/v1}, cổng 8000)\\
-  Router: navigator · auth · patients · appointments · encounters · doctor · reminders\\
-  Service: navigator · appointment · encounter (HITL) · record · agent · metrics · scheduler};
-\node[layer,text width=7.1cm] (ai) at (-3.95,-4.4) {\textbf{AI Core} (package \code{ai\_core})\\ \code{api.py}: Agent / MockAgent\\ Navigator, Clinical Copilot (LangGraph)\\ tools · rag · guardrails · observability};
+  Router: health $\cdot$ navigator $\cdot$ auth $\cdot$ patients $\cdot$ appointments $\cdot$ encounters $\cdot$ doctor $\cdot$ reminders\\
+  Service: auth $\cdot$ navigator $\cdot$ appointment $\cdot$ encounter (HITL) $\cdot$ record $\cdot$ agent $\cdot$ metrics $\cdot$ scheduler};
+\node[layer,text width=7.1cm] (ai) at (-3.95,-4.4) {\textbf{AI Core} (package \code{ai\_core})\\ \code{api.py}: Agent / MockAgent\\ Navigator, Clinical Copilot (LangGraph)\\ tools $\cdot$ rag $\cdot$ guardrails $\cdot$ observability};
 \node[layer,text width=7.1cm] (db) at (3.95,-4.4) {\textbf{PostgreSQL / SQLite}\\ users, patient\_profiles, consultations, appointments, encounters, reminders, record\_events, agent\_runs, audit\_logs};
-\node[layer,fill=medblue!6,text width=7.1cm] (kb) at (-3.95,-7.2) {\textbf{Kho tri thức} (\code{ai\_core/data})\\ guidelines · screening\_rules · red\_flags · services · eval · Chroma};
+\node[layer,fill=medblue!6,text width=7.1cm] (kb) at (-3.95,-7.2) {\textbf{Kho tri thức} (\code{ai\_core/data})\\ guidelines $\cdot$ screening\_rules $\cdot$ red\_flags $\cdot$ services $\cdot$ eval $\cdot$ Chroma};
 \node[layer,fill=docviolet!6,text width=7.1cm] (llm) at (3.95,-7.2) {\textbf{Nhà cung cấp LLM} (tuỳ chọn)\\ OpenRouter, OpenAI, Anthropic, \mbox{Ollama}\\ \code{USE\_MOCK\_AGENT=true}: không gọi LLM};
 \draw[arr,<->] (fe.south) -- node[right,font=\scriptsize]{REST JSON, JWT, \code{X-Consult-Token}} (be.north);
 \draw[arr] (be.south -| ai.north) -- node[right,font=\scriptsize]{import Python} (ai.north);
@@ -108,11 +110,12 @@ Hệ thống chia ba khối độc lập trong một repository (hình~\ref{fig:
 \label{fig:kien-truc}
 \end{figure}
 
-Ba quyết định kiến trúc được ghi lại dưới dạng ADR (Architecture Decision Record):
+Bốn quyết định kiến trúc được ghi lại dưới dạng ADR (Architecture Decision Record):
 \begin{enumerate}
   \item \textbf{Monorepo ba khối với contract viết trước} (ADR-0001). Ba thành viên làm song song; giao tiếp giữa khối qua hai contract cố định (\code{AI\_CORE\_CONTRACT.md}, \code{API\_CONTRACT.md}) và mỗi khối có mock của khối kế bên: frontend có \code{NEXT\_PUBLIC\_USE\_MOCK\_API}, backend có \code{USE\_MOCK\_AGENT}. Nhờ vậy không khối nào phải chờ khối khác.
   \item \textbf{Backend import AI Core trực tiếp} (ADR-0002). Đề bài yêu cầu chạy local; tách AI Core thành dịch vụ HTTP riêng làm tăng số tiến trình và lỗi mạng. AI Core là package Python, backend gọi trong threadpool; hai bên dùng chung schema Pydantic nên kiểu dữ liệu nhất quán.
   \item \textbf{Chroma cho vector, PostgreSQL cho dữ liệu ứng dụng, SQLite cho test} (ADR-0003). AI Core sở hữu hoàn toàn kho vector nên chạy độc lập với cơ sở dữ liệu của backend.
+  \item \textbf{Giữ sáu loại ung thư cố định trong contract} (ADR-0004). Enum \code{CancerType} chỉ giữ sáu loại có khuyến nghị tầm soát cho người chưa có triệu chứng (cùng \code{other}); không mở rộng sang loại chỉ ở mức I hoặc tài liệu chẩn đoán để bảo toàn ràng buộc S1, S2 và tránh phá vỡ contract giữa ba khối.
 \end{enumerate}
 
 \section{Mô hình dữ liệu}
@@ -155,4 +158,4 @@ Các bảng còn lại: \code{users} và \code{patient\_profiles} (tài khoản,
 \label{fig:state}
 \end{figure}
 
-Lịch hẹn đi từ \code{requested} sang \code{confirmed} khi bác sĩ xác nhận ngày; bác sĩ bắt đầu khám tạo một \code{encounter} ở trạng thái \code{in\_progress} (thao tác idempotent); \code{finalize} chỉ hợp lệ khi lịch đang \code{confirmed} và do đúng bác sĩ đã bắt đầu khám, đưa lịch sang \code{completed}. Bệnh nhân huỷ được khi lịch chưa bắt đầu khám. Phiên tư vấn đi từ ẩn danh sang \emph{đã gắn tài khoản} khi đăng ký hoặc claim; \code{next\_action} là \code{continue\_chat}, \code{suggest\_booking} hoặc \code{urgent\_care}, và \code{urgent\_care} không quay lại trạng thái trước. Nhắc lịch đi từ \code{scheduled} sang \code{due} khi tới hạn rồi \code{done} khi bệnh nhân xác nhận, đồng thời sinh nhắc lịch cho chu kỳ kế tiếp.
+Hình~\ref{fig:state} minh hoạ vòng đời lịch hẹn và lần khám: lịch hẹn đi từ \code{requested} sang \code{confirmed} khi bác sĩ xác nhận ngày; bác sĩ bắt đầu khám tạo một \code{encounter} ở trạng thái \code{in\_progress} (thao tác idempotent); \code{finalize} chỉ hợp lệ khi lịch đang \code{confirmed} và do đúng bác sĩ đã bắt đầu khám, đưa lịch sang \code{completed}. Bệnh nhân huỷ được khi lịch chưa bắt đầu khám. Phiên tư vấn đi từ ẩn danh sang \emph{đã gắn tài khoản} khi đăng ký hoặc claim; \code{next\_action} là \code{continue\_chat}, \code{suggest\_booking} hoặc \code{urgent\_care}, và \code{urgent\_care} không quay lại trạng thái trước. Nhắc lịch đi từ \code{scheduled} sang \code{due} khi tới hạn rồi \code{done} khi bệnh nhân xác nhận, đồng thời sinh nhắc lịch cho chu kỳ kế tiếp.

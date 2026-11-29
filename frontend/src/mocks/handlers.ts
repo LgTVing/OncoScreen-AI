@@ -818,8 +818,13 @@ export const createAppointment = (b: AppointmentIn) =>
     const u = requirePatient();
     const d = getDb();
     const service = SERVICES.find((s) => s.code === b.service_code) ?? fail(400, "Dịch vụ không tồn tại.");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.preferred_date) || b.preferred_date < todayISO()) {
+    const today = todayISO();
+    const maxDate = addDaysISO(today, 180);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.preferred_date) || b.preferred_date < today) {
       fail(400, "Ngày mong muốn phải từ hôm nay trở đi.");
+    }
+    if (b.preferred_date > maxDate) {
+      fail(400, "Ngày mong muốn chỉ được đặt trong vòng 180 ngày tới.");
     }
     const open = d.appointments.filter((a) => a.patient_id === u.id && (a.status === "requested" || a.status === "confirmed"));
     if (open.length >= 3) fail(409, "Bạn đang có 3 lịch hẹn chưa hoàn tất. Hãy huỷ bớt hoặc chờ khám xong trước khi đặt thêm.");
@@ -959,7 +964,13 @@ export const confirmAppointment = (id: string, b: ConfirmAppointmentIn) =>
     requireDoctor();
     const appt = getDb().appointments.find((a) => a.id === id) ?? fail(404, "Không tìm thấy lịch hẹn.");
     if (appt.status !== "requested") fail(409, "Chỉ xác nhận được lịch đang chờ.");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.scheduled_date)) fail(400, "Ngày hẹn không hợp lệ.");
+    const today = todayISO();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(b.scheduled_date) || b.scheduled_date < today) {
+      fail(400, "Ngày hẹn không hợp lệ.");
+    }
+    if (b.scheduled_date > addDaysISO(today, 180)) {
+      fail(400, "Ngày hẹn chỉ được đặt trong vòng 180 ngày tới.");
+    }
     appt.status = "confirmed";
     appt.scheduled_date = b.scheduled_date;
     addEvent(appt.patient_id, "appointment.confirmed", `Lịch hẹn được xác nhận vào ngày ${b.scheduled_date}.`, {

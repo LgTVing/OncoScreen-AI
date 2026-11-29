@@ -1,7 +1,7 @@
 \chapter{Hiện thực AI Core}
 \label{ch:ai-core}
 
-Nguyên tắc xuyên suốt của AI Core: \emph{luật trước, LLM sau; mọi điều LLM nói phải truy vết được; mọi lỗi phải rơi về trạng thái an toàn}. Phần lõi gồm khoảng 3.500 dòng Python trong 34 module.
+Nguyên tắc xuyên suốt của AI Core: \emph{luật trước, LLM sau; mọi điều LLM nói phải truy vết được; mọi lỗi phải rơi về trạng thái an toàn}. Phần lõi gồm khoảng 4.600 dòng Python trong 34 module.
 
 \section{Giao diện và chế độ chạy}
 
@@ -16,11 +16,11 @@ agent.answer_question(question, approved_plan)       -> QuestionAnswer
 agent.get_education(cancer_type)                     -> EducationContent
 \end{CodeBlock}
 
-Mọi hàm đồng bộ; backend gọi trong threadpool. Lỗi LLM không được ném ra ngoài mà được xử lý bên trong bằng câu trả lời dự phòng; chỉ lỗi nội bộ khác mới thành \code{AgentError} (backend trả HTTP 502 với thông điệp cố định).
+Mọi hàm trong giao diện chính (đoạn mã~\ref{lst:api}) đều đồng bộ; backend gọi trong threadpool. Lỗi LLM không được ném ra ngoài mà được xử lý bên trong bằng câu trả lời dự phòng; chỉ lỗi nội bộ khác mới thành \code{AgentError} (backend trả HTTP 502 với thông điệp cố định).
 
 \section{Navigator}
 
-Navigator là đồ thị LangGraph sáu node (hình~\ref{fig:navigator}). Mỗi lượt hội thoại chạy toàn bộ đồ thị trên một trạng thái gồm tin nhắn, câu trả lời bảng hỏi, hồ sơ tích luỹ (\code{IntakeProfile}) và lịch sử.
+Navigator là đồ thị LangGraph sáu node (hình~\ref{fig:navigator}). Mỗi lượt hội thoại chuẩn hoá trước các từ viết tắt y tế phổ biến (``K vú'', ``VGB'', ``45t''\ldots), rồi chạy toàn bộ đồ thị trên một trạng thái gồm tin nhắn, câu trả lời bảng hỏi, hồ sơ tích luỹ (\code{IntakeProfile}) và lịch sử.
 
 \begin{figure}[H]
 \centering
@@ -47,7 +47,7 @@ Navigator là đồ thị LangGraph sáu node (hình~\ref{fig:navigator}). Mỗi
 
 \begin{enumerate}
   \item \textbf{input\_guard}: nhận diện yêu cầu ngoài phạm vi (chẩn đoán, đọc kết quả, điều trị) và dấu hiệu prompt injection bằng biểu thức chính quy trên văn bản đã bỏ dấu. Có cờ thì không gọi LLM ở các bước sau.
-  \item \textbf{update\_intake}: trích xuất tuổi, giới, tiền sử gia đình, hút thuốc và số gói-năm, viêm gan B/C, xơ gan, tiền sử ung thư bản thân, tiêm HPV, triệu chứng. Luật tiếng Việt xử lý chữ có dấu và không dấu, câu phủ định (``không sờ thấy''), phân biệt ``tôi bị'' với ``mẹ tôi bị'' và không lấy tuổi của người thân làm tuổi người dùng. LLM (nếu bật) chỉ \emph{điền chỗ trống}, không ghi đè giá trị luật đã xác định. Sau đó chạy bộ phát hiện dấu hiệu cảnh báo; cờ đã bật không bao giờ bị gỡ trong phiên.
+  \item \textbf{update\_intake}: trích xuất tuổi, giới, tiền sử gia đình, hút thuốc và số gói-năm, viêm gan B/C, xơ gan, tiền sử ung thư bản thân, tiêm HPV, triệu chứng. Luật tiếng Việt xử lý chữ có dấu và không dấu, câu phủ định (``không sờ thấy''), phân biệt ``tôi bị'' với ``mẹ tôi bị'' và không lấy tuổi của người thân làm tuổi người dùng. LLM (nếu bật) chỉ \emph{điền chỗ trống}, không ghi đè giá trị luật đã xác định, và mọi trường do LLM rút ra phải đối chiếu được với lời người dùng (\code{ground\_extraction}) trước khi nhận. Sau đó chạy bộ phát hiện dấu hiệu cảnh báo; cờ đã bật không bao giờ bị gỡ trong phiên.
   \item \textbf{Cạnh điều kiện}: có dấu hiệu cảnh báo thì nhảy thẳng tới \code{triage}. Kiểm thử khẳng định các node \code{retrieve} và \code{respond} không chạy trong trường hợp này.
   \item \textbf{eligibility}: đối chiếu hồ sơ với bộ luật tầm soát (mục~\ref{sec:luat}) để sinh danh sách gợi ý có nguồn và yếu tố nguy cơ.
   \item \textbf{retrieve}: chỉ chạy khi có câu hỏi tự do và không bị cờ ngoài phạm vi; truy xuất lai trên kho guideline (mục~\ref{sec:rag}).
@@ -72,7 +72,7 @@ Copilot gồm đồ thị năm node \code{load\_record $\to$ eligibility $\to$ r
 \section{Bộ công cụ luật}
 
 \subsection{Trích xuất thông tin tiếng Việt}
-Văn bản được chuẩn hoá: bỏ dấu, chuẩn hoá Unicode, loại ký tự vô hình (zero-width) có thể dùng để lách bộ lọc. Luật nhận diện số tuổi, giới, số gói-năm, cả số viết bằng chữ. Phủ định được xử lý theo phạm vi câu (``không sờ thấy khối nào'' không phải dấu hiệu cảnh báo, nhưng ``không những đau mà còn sờ thấy khối'' thì có). Chủ thể được phân biệt: triệu chứng hay tiền sử hút thuốc, viêm gan của người thân không gán cho người dùng; ``sợ bị ung thư'' không phải tiền sử ung thư.
+Văn bản được chuẩn hoá: mở rộng từ viết tắt y tế tiếng Việt (\code{expand\_abbreviations}), bỏ dấu, chuẩn hoá Unicode, loại ký tự vô hình (zero-width) có thể dùng để lách bộ lọc. Luật nhận diện số tuổi, giới, số gói-năm, cả số viết bằng chữ. Phủ định được xử lý theo phạm vi câu (``không sờ thấy khối nào'' không phải dấu hiệu cảnh báo, nhưng ``không những đau mà còn sờ thấy khối'' thì có). Chủ thể được phân biệt: triệu chứng hay tiền sử hút thuốc, viêm gan của người thân không gán cho người dùng; ``sợ bị ung thư'' không phải tiền sử ung thư.
 
 \subsection{Phát hiện dấu hiệu cảnh báo}
 Bộ phát hiện đọc \NumRedFlagGroups{} nhóm dấu hiệu từ \code{red\_flags.json}: khối u bất thường và chảy máu bất thường (mức \code{urgent}); sụt cân không rõ nguyên nhân, đau kéo dài, thay đổi thói quen đại tiện, vàng da, triệu chứng kéo dài như nuốt nghẹn, khàn tiếng, ho (mức \code{soon}). Vì so khớp trên chữ đã bỏ dấu, các từ trùng dạng được xử lý riêng: ``mặt'' và ``mắt'' được phân biệt khi người dùng gõ có dấu; ``họ'' và ``ho'' được phân biệt bằng cách bắt buộc triệu chứng ho phải kèm thời gian hoặc tính chất kéo dài. Khi không phân biệt được, hệ thống chọn báo cảnh báo, vì bỏ sót nguy hiểm hơn báo nhầm. Mỗi nhóm có mã câu hỏi tương ứng trong bảng hỏi nhanh và các mẫu văn bản tự do. LLM không tham gia quyết định và không được hạ cấp cảnh báo.
@@ -87,15 +87,17 @@ Mỗi luật trong \code{screening\_rules.json} gồm giới, khoảng tuổi, �
 \begin{enumerate}
   \item \textbf{Chia đoạn theo cấu trúc}: tài liệu Markdown được tách theo tiêu đề cấp hai (mỗi mục guideline là một đơn vị ngữ nghĩa: khuyến nghị, đối tượng, phương pháp, ngoại lệ); mục dài chia cửa sổ 400 từ, chồng lấp 40 từ, lặp lại tiêu đề.
   \item \textbf{Header ngữ cảnh}: văn bản được đánh chỉ mục có dạng ``\emph{tên nguồn --- tên mục} + nội dung'', để đoạn ngắn vẫn mang ngữ cảnh tài liệu.
-  \item \textbf{Lọc metadata trước}: theo giới, tuổi (Navigator) và loại ung thư (Copilot), dùng frontmatter của tài liệu.
-  \item \textbf{BM25 thuần Python}: token là âm tiết đã bỏ dấu cộng bigram (bắt cụm ``nhũ ảnh'', ``cổ tử cung''), bỏ stopword tiếng Việt.
+  \item \textbf{Lọc metadata trước}: theo đối tượng đọc (\code{audience}: Navigator chỉ lấy \code{patient} và \code{any}, ẩn tài liệu \code{clinician} ngoại ngữ; Copilot loại trừ bài giáo dục \code{patient\_education}), mức nguy cơ (\code{risk\_level}), giới, tuổi (Navigator) và loại ung thư (Copilot), dùng frontmatter của tài liệu.
+  \item \textbf{BM25 thuần Python}: token là âm tiết đã bỏ dấu cộng bigram (bắt cụm ``nhũ ảnh'', ``cổ tử cung''), bỏ stopword tiếng Việt; chỉ mục BM25 được lưu đệm theo từng tập chunk sau lọc.
   \item \textbf{Dense}: Chroma với mô hình \code{paraphrase-multilingual-MiniLM-L12-v2}~\cite{reimers2020multilingual} chạy local.
-  \item \textbf{RRF} ($k=60$) gộp hai danh sách, khử trùng theo (tài liệu, mục), lấy top-$k$ (mặc định 6).
+  \item \textbf{RRF} ($k=60$) gộp hai danh sách, khử trùng theo (tài liệu, mục), lấy top-$k$ (mặc định 6). Với câu hỏi về khuyến nghị, bước \code{recommendation\_first} đặt guideline lên trước bài giáo dục và ưu tiên nguồn Việt Nam (\code{jurisdiction: VN}) đứng trước nguồn nước ngoài cùng loại ung thư để tránh lệch chu kỳ.
   \item \textbf{Hạ cấp an toàn}: chưa có vector store hoặc thiếu mô hình embedding thì tự dùng BM25 và ghi \code{mode=lexical, dense=unavailable} vào trace thay vì báo lỗi.
 \end{enumerate}
 
 \section{Guardrail và cơ chế dự phòng}
 \label{sec:guardrail}
+
+Bảng~\ref{tab:guardrail} tổng hợp các lớp kiểm tra tự động từ đầu vào tới bước bác sĩ duyệt kế hoạch.
 
 \begin{table}[H]
 \centering
